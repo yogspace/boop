@@ -144,6 +144,10 @@ Boop uses **Satoshi** (Indian Type Foundry, ITF Free Font License) as a self-hos
 
 `make deploy` merges `development` into `main` and pushes; the pipeline (`.github/workflows/deploy.yml`) then runs lint, types and tests, builds the image and deploys it to `/opt/apps/boop` on the server.
 
+Before that, `make deploy` runs the same checks and the production build locally (`make check` = `make lint`, `make test`, `make build`) – a failure stops it before anything is pushed. At the end `make updatecheck` lists newer Next/React/Payload/Node versions and `pnpm audit` advisories for this repo (`scripts/updatecheck.mjs`, read-only). It only warns.
+
+`make update` (`scripts/update.mjs`; clean tree, on `development`) brings this repo up to date: it raises the versions `make updatecheck` lists, patches the `pnpm audit` modules, regenerates the Payload import map and types when Payload changed, and runs `make check` afterwards. Committing and deploying stay manual.
+
 Repository **variables** (public): `NEXT_PUBLIC_SERVER_URL`, `MAIL_FROM`, optional `GOOGLE_SITE_VERIFICATION`, `VAPID_PUBLIC_KEY` (or as a secret), `VAPID_SUBJECT`.
 Repository **secrets**: `HETZNER_HOST`, `HETZNER_USER`, `HETZNER_SSH_KEY`, `PAYLOAD_SECRET`, `RESEND_API_KEY`, `CRON_SECRET`, `MAIL_STATS_RECIPIENT`, `MAIL_CONTACT_RECIPIENT`, optional `PAYLOAD_ADMIN_EMAIL`/`PAYLOAD_ADMIN_PASSWORD` (first admin), optional `VAPID_PRIVATE_KEY` (notifications).
 
