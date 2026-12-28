@@ -7,6 +7,8 @@ export const ROUNDS = { min: 3, max: 10, usual: 4 } as const;
 /** The time to draw, in seconds. */
 export const DRAW_TIME = { min: 20, max: 120, step: 10, usual: 90 } as const;
 export const PLAYERS = { min: 2, max: 8 } as const;
+/** So many new words each may suggest after a game. */
+export const IDEAS = 3;
 
 /** “Who” struck a word when a turn ran out of time. */
 export const CHANCE = "chance";
@@ -21,10 +23,7 @@ export type Phase =
   | "guess"
   /** Who drew what. */
   | "reveal"
-  /** The game is over; everyone may suggest a new word … */
-  | "suggest"
-  /** … and votes for one. */
-  | "vote"
+  /** The game is over. Whoever likes suggests new words and votes for one. */
   | "end";
 
 export type Player = {
@@ -49,6 +48,15 @@ export type TableWord = {
   struck: string | null;
   /** Who drew it, or null for nobody – only once it is revealed. */
   by?: string | null;
+};
+
+export type Suggestion = {
+  id: number;
+  word: string;
+  /** Who had the idea. */
+  by: Player;
+  /** By member; some may have left since. */
+  voters: string[];
 };
 
 /** What became of the winning word. */
@@ -89,11 +97,10 @@ export type KoView = {
   gallery: (Drawing & { word: string; round: number })[];
   /** Whose turn it is; `open`: they are away, anyone may. */
   turn: { id: string; open: boolean } | null;
-  /** Who has handed in a word (or passed), or voted. */
-  settled: string[];
-  suggestions: { id: number; word: string; mine: boolean; votes?: number }[];
-  vote: number | null;
-  winner: { word: string; votes: number; outcome: Outcome } | null;
+  /** New words for the game, and who is for which. */
+  suggestions: Suggestion[];
+  /** What was voted for, once the vote is over. */
+  winner: { id: number; votes: number; outcome: Outcome } | null;
 };
 
 export type KoAction =
@@ -118,6 +125,7 @@ export type KoAction =
   /** By its place on the table. */
   | { type: "strike"; id: number }
   | { type: "next" }
-  | { type: "suggest"; word: string | null }
-  | { type: "vote"; id: number }
+  | { type: "suggest"; word: string }
+  /** Null takes one's vote back. */
+  | { type: "vote"; id: number | null }
   | { type: "again" };

@@ -86,7 +86,7 @@ type State = {
   /** The words had, so none comes twice. */
   used: Set<Word>;
   /** In the language they were typed in. */
-  suggestions: { by: string; locale: Locale; word: string | null }[];
+  suggestions: { by: Player; locale: Locale; word: string }[];
   votes: Map<string, number>;
   winner: KoView["winner"];
 };
@@ -100,14 +100,16 @@ const TIMES: Partial<Record<Phase, number>> = {
   ready: READY_MS,
   guess: 90_000,
   reveal: 60_000,
-  suggest: 90_000,
-  vote: 60_000,
 };
+/** The vote on a new word ends this long after its first vote … */
+const VOTE_MS = 60_000;
+/** … or this long after everyone there has voted. */
+const VOTED_MS = 10_000;
 /** On top for drawing: the last strokes are still on their way. */
 const LATE_MS = 1500;
 
 /** Where a pause holds the clock – never in the middle of a round. */
-const PAUSES: Phase[] = ["reveal", "suggest", "vote"];
+const PAUSES: Phase[] = ["reveal"];
 
 /** Between rounds: when one's card can be changed. */
 const LOOSE: Phase[] = ["lobby", "ready", "reveal"];
@@ -385,40 +387,42 @@ export const createKo = ({
     else {
       state.hands = [];
       state.table = [];
-      enter(state, "suggest");
+      state.paused = false;
+      enter(state, "end");
     }
   };
 
-  const offered = (state: State) =>
-    state.suggestions.flatMap(({ by, locale, word }, id) =>
-      word ? [{ id, by, locale, word }] : []
-    );
+  const votersOf = (state: State, id: number) =>
+    [...state.votes].flatMap(([voter, choice]) => (choice === id ? voter : []));
 
-  const settle = async (state: State) => {
-    const all = offered(state);
-    if (state.phase === "suggest" && all.length) {
-      enter(state, "vote");
+  /** Puts the word with the most votes before the admin – once per game. */
+  const handIn = async (state: State): Promise<KoView["winner"]> => {
+    if (state.winner) return state.winner;
+    const counted = state.suggestions.map((entry, id) => ({
+      ...entry,
+      id,
+      votes: votersOf(state, id).length,
+    }));
+    const most = Math.max(0, ...counted.map(({ votes }) => votes));
+    if (!most) return null;
+    const [{ id, word, locale, votes }] = shuffled(
+      counted.filter((entry) => entry.votes === most)
+    );
+    return { id, votes, outcome: await suggest({ word, locale, votes }) };
+  };
+
+  /** The vote's clock: runs from the first vote on, and out once all voted. */
+  const windVote = (state: State, table: Table) => {
+    if (!state.votes.size) {
+      state.until = null;
       return;
     }
-    const counted = all.map((entry) => ({
-      ...entry,
-      votes: [...state.votes.values()].filter((id) => id === entry.id).length,
-    }));
-    const most = Math.max(0, ...counted.map((entry) => entry.votes));
-    if (most > 0) {
-      const [best] = shuffled(counted.filter((entry) => entry.votes === most));
-      state.winner = {
-        word: best.word,
-        votes: most,
-        outcome: await suggest({
-          word: best.word,
-          locale: best.locale,
-          votes: most,
-        }),
-      };
-    }
-    state.paused = false;
-    enter(state, "end");
+    const all = online(table).every(({ id }) => state.votes.has(id));
+    const now = Date.now();
+    state.until = Math.min(
+      state.until ?? now + VOTE_MS,
+      now + (all ? VOTED_MS : VOTE_MS)
+    );
   };
 
   const needHost = (turn: Turn) => {
@@ -588,52 +592,50 @@ export const createKo = ({
 
         case "go":
           needHost(turn);
-          needPhase(state, "draw", "suggest", "vote");
-          if (state.phase === "draw") await toGuess(state, turn);
-          else {
-            state.paused = false;
-            await settle(state);
-          }
+          needPhase(state, "draw");
+          await toGuess(state, turn);
           return;
 
         case "suggest": {
-          needPhase(state, "suggest");
-          let word: string | null = null;
-          if (action.word !== null) {
-            word = cleanWord(action.word);
-            if (!word) throw new RoomError("badWord");
-            const key = wordKey(word);
-            const same = state.suggestions.some(
-              (s) => s.word && s.by !== me && wordKey(s.word) === key
-            );
-            if (same || isKnown(word, await words())) {
-              throw new RoomError("knownWord");
-            }
+          needPhase(state, "end");
+          if (state.winner) throw new RoomError("late", 409);
+          const { locale, id, name, color, avatar } = turn.members.find(
+            (m) => m.id === me
+          ) as Member;
+          const own = state.suggestions.filter(({ by }) => by.id === me);
+          if (own.length >= IDEAS) throw new RoomError("late", 409);
+          const word = cleanWord(action.word);
+          if (!word) throw new RoomError("badWord");
+          const key = wordKey(word);
+          if (
+            state.suggestions.some((s) => wordKey(s.word) === key) ||
+            isKnown(word, await words())
+          ) {
+            throw new RoomError("knownWord");
           }
-          const own = state.suggestions.find((s) => s.by === me);
-          const { locale } = turn.members.find((m) => m.id === me) as Member;
-          if (own) Object.assign(own, { word, locale });
-          else state.suggestions.push({ by: me, locale, word });
-          const settled = new Set(state.suggestions.map((s) => s.by));
-          if (online(turn).every((m) => settled.has(m.id))) {
-            await settle(state);
-          }
+          state.suggestions.push({
+            by: { id, name, color, avatar },
+            locale,
+            word,
+          });
           return;
         }
         case "vote": {
-          needPhase(state, "vote");
-          const choice = offered(state).find(({ id }) => id === action.id);
-          if (!choice) throw new RoomError("unknown");
-          state.votes.set(me, choice.id);
-          if (online(turn).every((m) => state.votes.has(m.id))) {
-            await settle(state);
-          }
+          needPhase(state, "end");
+          if (state.winner) throw new RoomError("late", 409);
+          if (action.id === null) state.votes.delete(me);
+          else if (state.suggestions[Number(action.id)]) {
+            state.votes.set(me, Number(action.id));
+          } else throw new RoomError("unknown");
+          windVote(state, turn);
           return;
         }
 
         case "again":
           needHost(turn);
           needPhase(state, "end");
+          // The vote ends with it, whoever leads has won. Nobody waits for that.
+          handIn(state).catch(() => undefined);
           reset(state);
           return;
 
@@ -683,9 +685,9 @@ export const createKo = ({
             wind(state);
           }
           return;
-        case "suggest":
-        case "vote":
-          await settle(state);
+        case "end":
+          state.until = null;
+          state.winner = await handIn(state);
           return;
         default:
           state.until = null;
@@ -779,25 +781,12 @@ export const createKo = ({
               }))
             : [],
         turn: turnOf(state, table),
-        settled:
-          phase === "suggest"
-            ? state.suggestions.map((s) => s.by)
-            : phase === "vote"
-              ? [...state.votes.keys()]
-              : [],
-        suggestions:
-          phase === "suggest"
-            ? []
-            : offered(state).map(({ id, by, word }) => ({
-                id,
-                word,
-                mine: by === me,
-                ...(phase === "end" && {
-                  votes: [...state.votes.values()].filter((v) => v === id)
-                    .length,
-                }),
-              })),
-        vote: state.votes.get(me) ?? null,
+        suggestions: state.suggestions.map(({ by, word }, id) => ({
+          id,
+          word,
+          by,
+          voters: votersOf(state, id),
+        })),
         winner: state.winner,
       };
     },

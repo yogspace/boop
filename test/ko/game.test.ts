@@ -172,11 +172,6 @@ describe("Kritzel-Omen", () => {
       expect(t.see("a").mistakes).toHaveLength(round);
     }
     await t.ring();
-    expect(t.see("a").phase).toBe("suggest");
-    await t.act("a", { type: "suggest", word: "Kaulquappe" });
-    await t.ring();
-    expect(t.see("a").phase).toBe("vote");
-    await t.ring();
     expect(t.see("a")).toMatchObject({ phase: "end", timeLeft: null });
   });
 
@@ -479,7 +474,7 @@ describe("Kritzel-Omen", () => {
     expect(t.see("a").table[at].mine).toBe(false);
   });
 
-  it("ends with suggestions, a vote and one word handed in", async () => {
+  it("votes on new words beside the result, whoever likes", async () => {
     const t = table("a", "b", "c");
     const names = ["a", "b", "c"];
     await t.act("a", { type: "rounds", rounds: 3 });
@@ -488,8 +483,12 @@ describe("Kritzel-Omen", () => {
       await drawAll(t, names);
       await strikeAll(t, names, true);
     }
+    await expect(
+      t.act("a", { type: "suggest", word: "Platypus" })
+    ).rejects.toThrow("late");
     await t.act("a", { type: "next" });
-    expect(t.see("a").phase).toBe("suggest");
+    // The result is there at once, and no clock runs.
+    expect(t.see("a")).toMatchObject({ phase: "end", timeLeft: null });
     await expect(t.act("a", { type: "suggest", word: "1337" })).rejects.toThrow(
       "badWord"
     );
@@ -501,14 +500,36 @@ describe("Kritzel-Omen", () => {
     await expect(
       t.act("b", { type: "suggest", word: "platypus" })
     ).rejects.toThrow("knownWord");
-    await t.act("b", { type: "suggest", word: "Kaulquappe" });
-    await t.act("c", { type: "suggest", word: null });
-    expect(t.see("c")).toMatchObject({ phase: "vote", vote: null });
-    expect(t.see("c").suggestions).toHaveLength(2);
+    for (const word of ["Kaulquappe", "Lurch", "Molch"]) {
+      await t.act("b", { type: "suggest", word });
+    }
+    await expect(
+      t.act("b", { type: "suggest", word: "Unke" })
+    ).rejects.toThrow("late");
+    expect(t.see("c").suggestions).toHaveLength(4);
+    expect(t.see("c").suggestions[0]).toMatchObject({
+      word: "Platypus",
+      by: { id: "a" },
+      voters: [],
+    });
+    expect(t.alarm()).toBeNull();
+
+    // With the first vote the clock starts, without any it stops.
+    await expect(t.act("a", { type: "vote", id: 9 })).rejects.toThrow();
+    await t.act("a", { type: "vote", id: 0 });
+    expect(t.see("b").timeLeft).toBeGreaterThan(50_000);
+    await t.act("a", { type: "vote", id: null });
+    expect(t.see("b").timeLeft).toBeNull();
     await t.act("a", { type: "vote", id: 0 });
     await t.act("b", { type: "vote", id: 1 });
     await t.act("b", { type: "vote", id: 0 });
+    expect(t.see("c").suggestions[0].voters).toEqual(["a", "b"]);
+    expect(t.see("c").timeLeft).toBeGreaterThan(50_000);
+    // Everyone has: a moment to think again.
     await t.act("c", { type: "vote", id: 1 });
+    expect(t.see("c").timeLeft).toBeLessThanOrEqual(10_000);
+    expect(suggest).not.toHaveBeenCalled();
+    await t.ring();
     expect(suggest).toHaveBeenCalledExactlyOnceWith({
       word: "Platypus",
       locale: "en",
@@ -516,8 +537,10 @@ describe("Kritzel-Omen", () => {
     });
     expect(t.see("b")).toMatchObject({
       phase: "end",
-      winner: { word: "Platypus", votes: 2, outcome: "sent" },
+      timeLeft: null,
+      winner: { id: 0, votes: 2, outcome: "sent" },
     });
+    await expect(t.act("c", { type: "vote", id: 0 })).rejects.toThrow("late");
     // Every drawing of the game, only now.
     expect(t.see("b").gallery).toHaveLength(9);
     expect(t.see("b").gallery[0]).toMatchObject({ round: 1, ink: [0, 5] });
@@ -538,19 +561,32 @@ describe("Kritzel-Omen", () => {
     expect(t.see("b")).toMatchObject({ phase: "draw", round: 1, mistakes: [] });
   });
 
-  it("hands in nothing when nobody has an idea", async () => {
-    const t = table("a", "b");
-    await t.act("a", { type: "rounds", rounds: 3 });
-    for (let round = 1; round <= 3; round++) {
-      await t.round();
-      await drawAll(t, ["a", "b"]);
-      await strikeAll(t, ["a", "b"], true);
-    }
-    await t.act("a", { type: "next" });
-    await t.act("a", { type: "suggest", word: null });
-    await t.act("b", { type: "suggest", word: null });
-    expect(t.see("a")).toMatchObject({ phase: "end", winner: null });
+  it("starts anew at any time, and hands in the word that leads", async () => {
+    const play = async () => {
+      const t = table("a", "b");
+      await t.act("a", { type: "rounds", rounds: 3 });
+      for (let round = 1; round <= 3; round++) {
+        await t.round();
+        await drawAll(t, ["a", "b"]);
+        await strikeAll(t, ["a", "b"], true);
+      }
+      await t.act("a", { type: "next" });
+      return t;
+    };
+    // Nobody took part.
+    const quiet = await play();
+    await quiet.act("b", { type: "suggest", word: "Lurch" });
+    await quiet.act("a", { type: "again" });
+    expect(quiet.see("b")).toMatchObject({ phase: "lobby", suggestions: [] });
     expect(suggest).not.toHaveBeenCalled();
+    // In the middle of the vote.
+    const busy = await play();
+    await busy.act("b", { type: "suggest", word: "Lurch" });
+    await busy.act("b", { type: "vote", id: 0 });
+    await busy.act("a", { type: "again" });
+    expect(busy.see("b")).toMatchObject({ phase: "lobby", winner: null });
+    expect(busy.alarm()).toBeNull();
+    expect(suggest).toHaveBeenCalledOnce();
   });
 
   it("refuses what it doesn't know", async () => {
