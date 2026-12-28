@@ -4,7 +4,7 @@ import { m } from "motion/react";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { Bang, Check } from "@/components/doodles";
 import { SPRING } from "@/components/motion";
-import { BADGE, Button, PILL } from "@/components/ui";
+import { BADGE, Button, Card, PILL } from "@/components/ui";
 import { markerOf } from "@/features/rooms/colors";
 import { Avatar } from "@/features/rooms/ui/avatar";
 import {
@@ -147,7 +147,9 @@ export const GuessScreen = (props: ScreenProps) => {
               <Tile
                 className={cn(
                   "scribble rounded-2xl px-4 py-2.5",
-                  wrong && "scribble-bold animate-wiggle",
+                  wrong && "scribble-bold scribble-wrong animate-wiggle",
+                  struck && !wrong && "scribble-right",
+                  missed && "scribble-sun",
                   !wrong && !missed && "scribble-thin"
                 )}
                 id={id}
@@ -204,6 +206,7 @@ export const GuessScreen = (props: ScreenProps) => {
               disabled={busy}
               onClick={() => move({ type: "strike", id: picked })}
               size="lg"
+              variant="danger"
             >
               {t.strike(state.table[picked].word)}
             </Button>
@@ -213,6 +216,7 @@ export const GuessScreen = (props: ScreenProps) => {
               disabled={busy}
               onClick={() => move({ type: "next" })}
               size="lg"
+              variant="go"
             >
               {state.round < state.rounds ? t.next : t.finish}
             </Button>
@@ -230,7 +234,9 @@ export const GuessScreen = (props: ScreenProps) => {
         <section className="flex flex-col gap-8">
           <span aria-hidden="true" className="scribble-rule" />
           <p className="font-bold text-muted text-sm">{t.nextCard}</p>
-          <WordChoice {...props} />
+          <Card className="scribble-sun max-w-md p-5">
+            <WordChoice {...props} />
+          </Card>
           <Setup {...props} />
         </section>
       )}

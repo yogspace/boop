@@ -110,6 +110,7 @@ const Drawing = ({ locale, view, room }: ScreenProps) => {
             disabled={busy || !ink.size}
             onClick={() => move({ type: "done", ink: packInk(ink) })}
             size="lg"
+            variant="go"
           >
             {t.done}
           </Button>

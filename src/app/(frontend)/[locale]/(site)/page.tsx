@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import type { CSSProperties } from "react";
 import { ArrowRight, Underline } from "@/components/doodles";
 import { BADGE, LinkButton } from "@/components/ui";
 import { JoinAny } from "@/features/games/join-any";
@@ -109,8 +110,9 @@ const HubPage = async ({ params }: Props) => {
           const { min, max } = FACTS[slug].players;
           return (
             <article
-              className="scribble grid items-center gap-6 rounded-[32px] p-5 sm:p-8 md:grid-cols-[1.25fr_1fr] md:gap-10"
+              className="scribble scribble-tone grid items-center gap-6 rounded-[32px] p-5 sm:p-8 md:grid-cols-[1.25fr_1fr] md:gap-10"
               key={slug}
+              style={{ "--tone": MARKERS[1] } as CSSProperties}
             >
               <KoPicture />
               <div>
@@ -124,6 +126,7 @@ const HubPage = async ({ params }: Props) => {
                   className="mt-7"
                   href={`/${locale}/${slug}`}
                   size="lg"
+                  variant="go"
                 >
                   {t.hub.open}
                   <ArrowRight className="h-5 w-6" />

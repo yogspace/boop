@@ -11,9 +11,11 @@ export const WordChoice = ({ locale, view, room }: ScreenProps) => {
   const { move, notice } = useMoves(room, locale);
   const isHost = view.host === view.you;
   return (
-    <fieldset>
-      <legend className="mb-2 font-bold text-sm">{t.words}</legend>
-      <div className="flex flex-wrap gap-2.5">
+    <fieldset aria-label={t.words}>
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
+        <span aria-hidden="true" className="mr-auto pr-3 font-bold">
+          {t.words}
+        </span>
         {DIFFICULTIES.map((difficulty) => (
           <button
             aria-pressed={difficulty === view.state.difficulty}

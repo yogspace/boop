@@ -10,6 +10,7 @@ import type { GameSlug } from "@/features/games/list";
 import type { Locale } from "@/i18n/config";
 import { dictionaryOf } from "@/i18n/dictionaries";
 import { CODE_PARAM } from "../code";
+import { markerOf } from "../colors";
 import { myLooks } from "../me";
 import { NAME_LENGTH, type RoomView } from "../protocol";
 import { Avatar } from "./avatar";
@@ -69,7 +70,7 @@ const Choose = <State,>({
   };
 
   return (
-    <Card className="mx-auto flex max-w-md flex-col gap-5">
+    <Card className="scribble-sun mx-auto flex max-w-md flex-col gap-5">
       <CodeForm
         label={t.join}
         locale={locale}
@@ -125,7 +126,7 @@ const Door = <State,>({
   };
 
   return (
-    <Card className="mx-auto max-w-md">
+    <Card className="scribble-sun mx-auto max-w-md">
       <h2 className="text-2xl">{t.doorTitle(room.code)}</h2>
       <p className="mt-1 mb-5 text-muted">{t.doorText}</p>
       <form className="flex flex-col gap-4" onSubmit={join}>
@@ -208,16 +209,19 @@ const TeamBar = <State,>({
           {copied ? t.copied : t.share}
         </Button>
       </span>
-      <ul className="flex flex-1 flex-wrap items-center gap-x-4 gap-y-2 max-md:order-last max-md:basis-full">
+      <ul className="flex flex-1 flex-wrap items-center gap-2 max-md:order-last max-md:basis-full">
         <AnimatePresence initial={false}>
           {view.members.map((member) => (
             <m.li
               animate={{ opacity: member.online ? 1 : 0.45, scale: 1 }}
-              className="flex items-center gap-1.5 font-bold text-sm"
+              className="flex items-center gap-1.5 rounded-full py-1 pr-3 pl-1.5 font-bold text-sm"
               exit={{ opacity: 0, scale: 0.4 }}
               initial={{ opacity: 0, scale: 0.4 }}
               key={member.id}
               layout
+              style={{
+                background: `color-mix(in srgb, ${markerOf(member.color)} 13%, white)`,
+              }}
               title={member.online ? undefined : t.away}
               transition={SPRING.bouncy}
             >
@@ -236,7 +240,7 @@ const TeamBar = <State,>({
               {isHost && member.id !== view.you && (
                 <button
                   aria-label={t.remove(member.name)}
-                  className="-my-1 flex h-8 w-8 items-center justify-center rounded-full text-danger transition-transform hover:scale-125 active:scale-90"
+                  className="-my-1 -mr-2 flex h-8 w-8 items-center justify-center rounded-full text-danger transition-transform hover:scale-125 active:scale-90"
                   onClick={() => {
                     if (window.confirm(t.removeSure(member.name))) {
                       room.remove(member.id);

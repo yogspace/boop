@@ -38,7 +38,7 @@ export const LooksPicker = <State,>({
   };
 
   return (
-    <section className="flex flex-col gap-5">
+    <section className="flex flex-col gap-6">
       <h2 className="text-2xl">{t.looksTitle}</h2>
       <form
         className="flex items-center gap-4"
@@ -66,8 +66,8 @@ export const LooksPicker = <State,>({
         </span>
       </form>
       <fieldset>
-        <legend className="mb-2 font-bold text-sm">{t.avatar}</legend>
-        <div className="flex flex-wrap gap-2">
+        <legend className="sr-only">{t.avatar}</legend>
+        <div className="grid grid-cols-6 justify-items-center gap-2">
           {Array.from({ length: AVATARS }, (_, avatar) => (
             <button
               aria-label={faceName(avatar, locale)}
@@ -91,8 +91,8 @@ export const LooksPicker = <State,>({
         </div>
       </fieldset>
       <fieldset>
-        <legend className="mb-2 font-bold text-sm">{t.color}</legend>
-        <div className="flex flex-wrap gap-2.5">
+        <legend className="sr-only">{t.color}</legend>
+        <div className="grid grid-cols-6 justify-items-center gap-2 sm:grid-cols-12 sm:gap-1">
           {MARKERS.map((_, color) => {
             const own = color === me.color;
             const taken =
@@ -106,7 +106,7 @@ export const LooksPicker = <State,>({
                 }
                 aria-pressed={own}
                 className={cn(
-                  "scribble scribble-sm scribble-bare scribble-clear flex h-11 w-11 items-center justify-center rounded-full transition-transform hover:scale-110 disabled:pointer-events-none",
+                  "scribble scribble-sm scribble-bare scribble-clear flex h-11 w-11 items-center justify-center rounded-full transition-transform hover:scale-110 sm:h-9 sm:w-9 disabled:pointer-events-none",
                   own && "scribble-thin"
                 )}
                 disabled={taken}
@@ -117,7 +117,7 @@ export const LooksPicker = <State,>({
               >
                 <span
                   className={cn(
-                    "h-7 w-7 rounded-[46%_54%_52%_48%]",
+                    "h-7 w-7 rounded-[46%_54%_52%_48%] sm:h-6 sm:w-6",
                     taken && "opacity-20"
                   )}
                   style={{ background: markerOf(color) }}

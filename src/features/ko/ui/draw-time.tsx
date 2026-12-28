@@ -20,13 +20,13 @@ export const DrawTime = ({ locale, view, room }: ScreenProps) => {
   useEffect(() => () => clearTimeout(timer.current), []);
 
   return (
-    <div className="flex w-full max-w-64 flex-col gap-1">
+    <div className="flex w-full flex-col gap-1">
       <label
-        className="flex items-baseline justify-between font-bold text-sm"
+        className="flex items-baseline justify-between font-bold"
         htmlFor={id}
       >
         {t.drawTime}
-        <span className="font-black text-lg tabular-nums">
+        <span className="font-black text-xl tabular-nums">
           {t.minutes(clock(now))}
         </span>
       </label>

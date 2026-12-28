@@ -45,7 +45,7 @@ const Clock = ({ view }: { view: RoomView<KoView> }) => {
     <span
       className={cn(
         "scribble scribble-sm rounded-full px-3.5 py-1 font-black text-lg tabular-nums",
-        seconds <= SOON ? "scribble-ink" : "scribble-thin"
+        seconds <= SOON ? "scribble-danger" : "scribble-thin"
       )}
       role="timer"
     >

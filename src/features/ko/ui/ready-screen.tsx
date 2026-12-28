@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui";
+import { Button, Card } from "@/components/ui";
 import { dictionaryOf } from "@/i18n/dictionaries";
 import { News, useSeconds } from "./pace";
 import { Playground } from "./playground";
@@ -15,13 +15,13 @@ export const ReadyScreen = (props: ScreenProps) => {
   const { move, busy, notice } = useMoves(room, locale);
   const seconds = useSeconds(view) ?? 0;
   return (
-    <div className="flex flex-col gap-12">
+    <div className="flex flex-col gap-8">
       <News locale={locale} state={view.state} />
-      <div className="grid items-start gap-8 lg:grid-cols-2">
+      <div className="grid items-start gap-8 lg:grid-cols-[1fr_1.3fr]">
         <div className="flex flex-col gap-8">
           <section className="flex flex-wrap items-center gap-x-8 gap-y-4">
             <span
-              className="scribble scribble-bold flex h-24 w-24 items-center justify-center rounded-full font-black text-5xl tabular-nums"
+              className="scribble scribble-bold scribble-sun flex h-28 w-28 items-center justify-center rounded-full font-black text-5xl tabular-nums"
               role="timer"
             >
               <span aria-hidden="true" className="animate-boop" key={seconds}>
@@ -44,7 +44,9 @@ export const ReadyScreen = (props: ScreenProps) => {
             </div>
             {notice}
           </section>
-          <WordChoice {...props} />
+          <Card className="scribble-sun p-5">
+            <WordChoice {...props} />
+          </Card>
         </div>
         <Playground {...props} />
       </div>

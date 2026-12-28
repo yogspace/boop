@@ -12,8 +12,8 @@ import { Bang, Check, Dot } from "./doodles";
  * Boop's building blocks – marker on paper: every box is a scribbled frame
  * (the `scribble` utilities, styles.css), black on paper. What is “on” or
  * the main thing to do is filled with ink; hovering makes a frame's line
- * boil and lifts it a little, pressing squashes it. No color of their own –
- * color is the players' ink.
+ * boil and lifts it a little, pressing squashes it. What a color means:
+ * styles.css.
  */
 
 /** How a frame answers the pointer: it lifts and tilts a touch, boils, squashes when pressed. */
@@ -28,6 +28,8 @@ const BUTTON = cn(
 const VARIANTS = {
   /** The main thing to do: filled with ink. */
   primary: "scribble-ink",
+  /** On with the game: green, one on a page at most. */
+  go: "scribble-go",
   /** Anything else: just the frame. */
   plain: "",
   /** The quiet one: bare words, a soft blob behind them when hovered. */

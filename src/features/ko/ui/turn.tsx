@@ -1,8 +1,10 @@
 "use client";
 
 import { m } from "motion/react";
+import type { CSSProperties } from "react";
 import { Check } from "@/components/doodles";
 import { SPRING } from "@/components/motion";
+import { markerOf } from "@/features/rooms/colors";
 import { Avatar } from "@/features/rooms/ui/avatar";
 import { dictionaryOf } from "@/i18n/dictionaries";
 import { cn } from "@/lib/cn";
@@ -22,8 +24,10 @@ export const TurnBanner = ({ locale, view }: ScreenProps) => {
       aria-live="polite"
       className={cn(
         "scribble flex flex-wrap items-center gap-x-6 gap-y-4 rounded-[28px] px-5 py-4 sm:px-6",
-        may ? "scribble-bold" : "scribble-thin scribble-soft"
+        "scribble-tone",
+        may ? "scribble-bold" : "scribble-thin"
       )}
+      style={{ "--tone": markerOf(now.color) } as CSSProperties}
     >
       <m.span
         animate={{ opacity: 1, x: 0 }}

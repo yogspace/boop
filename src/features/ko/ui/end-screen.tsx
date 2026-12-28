@@ -58,7 +58,14 @@ export const EndScreen = ({ locale, view, room }: ScreenProps) => {
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-8">
         <header className="flex flex-col items-center text-center">
           {won && <Ticks className="boil h-9 w-16" />}
-          <h2 className="text-5xl sm:text-6xl">{won ? t.won : t.lost}</h2>
+          <h2
+            className={cn(
+              "text-5xl sm:text-6xl",
+              won ? "text-go" : "text-danger"
+            )}
+          >
+            {won ? t.won : t.lost}
+          </h2>
           <p className="mt-3 text-balance text-lg">
             {t.result(
               won,
@@ -129,7 +136,7 @@ export const EndScreen = ({ locale, view, room }: ScreenProps) => {
 
         {state.phase === "end" && (
           <>
-            <Card className="text-center">
+            <Card className="scribble-sun text-center">
               {state.winner ? (
                 <>
                   <h3 className="text-muted text-sm tracking-normal">
@@ -157,6 +164,7 @@ export const EndScreen = ({ locale, view, room }: ScreenProps) => {
                     disabled={busy}
                     onClick={() => move({ type: "again" })}
                     size="lg"
+                    variant="go"
                   >
                     {t.again}
                   </Button>

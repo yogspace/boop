@@ -17,9 +17,13 @@
  * Boop's look: black marker on paper. Everything that frames, labels or
  * decorates is scribbled line art in one ink – wobbly frames (the
  * `scribble` utilities below), doodles (components/doodles.tsx), underlines.
- * Color comes from the players alone: their faces, pointers and drawings
- * (features/rooms/colors.ts). So: no colored chips, no shadows; a state shows
- * as a filled frame, a thicker line, a scribble around it.
+ * Color always means something:
+ * - a player's marker (features/rooms/colors.ts) is that player: their face,
+ *   pointer and drawing, their turn, their part of a page (`scribble-tone`);
+ * - yellow (`scribble-sun`) is what the host sets for everyone;
+ * - green (`scribble-go`) goes on, and is right;
+ * - red (`scribble-danger`) goes away, and is wrong.
+ * Flat like a highlighter, no shadows; frames and words stay marker lines.
  */
 @theme {
   /* Paper and marker. */
@@ -37,6 +41,10 @@
    * (“danger”, components/ui.tsx). White on it 5.6:1.
    */
   --color-danger: #c81e1e;
+  /* On with it, or right. White on it 4.9:1. */
+  --color-go: #12813f;
+  /* A yellow highlighter, for what the host sets. */
+  --color-sun: #fff0bf;
 
   --font-sans: "Satoshi", ui-rounded, system-ui, sans-serif;
 
@@ -124,6 +132,11 @@
 }
 
 @layer base {
+  /* A highlighted box colors itself, not the boxes in it. */
+  :where(.scribble-sun, .scribble-tone, .scribble-right, .scribble-wrong) > * {
+    --scribble-fill: initial;
+  }
+
   html {
     background: var(--color-bg);
     color: var(--color-ink);
@@ -316,6 +329,54 @@
 @utility scribble-danger {
   --scribble-fill: var(--color-danger);
   color: var(--color-card);
+
+  &::before {
+    display: block;
+  }
+}
+
+@utility scribble-go {
+  --scribble-fill: var(--color-go);
+  color: var(--color-card);
+
+  &::before {
+    display: block;
+  }
+}
+
+/* Highlighted, the frame stays black. Fills end at the box: see `:where` below. */
+@utility scribble-sun {
+  --scribble-fill: var(--color-sun);
+  --color-muted: #5c5c5c;
+
+  &::before {
+    display: block;
+  }
+}
+
+@utility scribble-right {
+  --scribble-fill: color-mix(in srgb, var(--color-go) 14%, white);
+  --color-muted: #555555;
+
+  &::before {
+    display: block;
+  }
+}
+
+@utility scribble-wrong {
+  --scribble-fill: color-mix(in srgb, var(--color-danger) 13%, white);
+  --color-muted: #555555;
+
+  &::before {
+    display: block;
+  }
+}
+
+/* Someone's own: everything in it is drawn with their marker (`--tone`). */
+@utility scribble-tone {
+  --color-ink: var(--tone);
+  --color-muted: #555555;
+  --scribble-fill: color-mix(in srgb, var(--tone) 11%, white);
 
   &::before {
     display: block;
