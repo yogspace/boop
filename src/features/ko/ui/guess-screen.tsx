@@ -42,6 +42,8 @@ const fitted = (count: number, words: number) => {
   const height = `(100dvh - ${above}rem) / ${rows} - 3.75rem`;
   return {
     "--columns": columns,
+    // Half a screen wide there is no room for four.
+    "--few": Math.min(columns, 3),
     "--fit": `max(38rem, (${height}) * ${((columns * 4) / 3).toFixed(3)} + ${columns - 1}rem)`,
   } as CSSProperties;
 };
@@ -199,8 +201,7 @@ export const GuessScreen = (props: ScreenProps) => {
         className={cn(
           "grid grid-cols-1",
           open ? "gap-x-8 gap-y-6" : "gap-y-8",
-          next &&
-            "md:grid-cols-[minmax(0,1fr)_18rem] md:grid-rows-[auto_1fr] xl:grid-cols-[minmax(0,1fr)_20rem]"
+          next && "md:grid-cols-[minmax(0,1fr)_18rem] md:grid-rows-[auto_1fr]"
         )}
       >
         <ul
@@ -308,7 +309,7 @@ export const GuessScreen = (props: ScreenProps) => {
             className={cn(
               "grid max-md:order-1",
               open
-                ? "grid-cols-2 gap-4 lg:max-w-(--fit) lg:grid-cols-[repeat(var(--columns),minmax(0,1fr))]"
+                ? "grid-cols-2 gap-4 md:grid-cols-[repeat(var(--few),minmax(0,1fr))] lg:max-w-(--fit) lg:grid-cols-[repeat(var(--columns),minmax(0,1fr))]"
                 : "gap-x-6 gap-y-8 md:grid-cols-2"
             )}
             style={fitted(state.drawings.length, state.table.length)}
