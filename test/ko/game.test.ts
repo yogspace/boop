@@ -480,8 +480,20 @@ describe("Kritzel-Omen", () => {
       phase: "end",
       winner: { word: "Platypus", votes: 2, outcome: "sent" },
     });
+    // A new game with the same people; everything can be set again.
     await t.act("a", { type: "again" });
-    expect(t.see("b")).toMatchObject({ phase: "lobby", winner: null });
+    expect(t.members).toHaveLength(3);
+    expect(t.loose()).toBe(true);
+    await t.act("a", { type: "rounds", rounds: 5 });
+    await t.act("a", { type: "time", seconds: 40 });
+    expect(t.see("b")).toMatchObject({
+      phase: "lobby",
+      winner: null,
+      rounds: 5,
+      drawTime: 40,
+    });
+    await t.round();
+    expect(t.see("b")).toMatchObject({ phase: "draw", round: 1, mistakes: [] });
   });
 
   it("hands in nothing when nobody has an idea", async () => {

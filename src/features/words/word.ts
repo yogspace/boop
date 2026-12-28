@@ -22,6 +22,14 @@ export const cleanWord = (value: unknown): string | null => {
   return /^\p{L}+(?:[ -]\p{L}+)*$/u.test(word) ? word : null;
 };
 
+/** Whether a word is among some, by its name in any language. */
+export const isKnown = (word: string, words: readonly Word[]) => {
+  const key = wordKey(word);
+  return words.some((known) =>
+    LOCALES.some((locale) => wordKey(known[locale] ?? "") === key)
+  );
+};
+
 /** The same word, however it is written: “Eis-Bär” is “eisbär”. */
 export const wordKey = (word: string) =>
   word.normalize("NFC").toLowerCase().replace(/[ -]/g, "");

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_WORDS, WORD_LISTS } from "@/features/words/defaults";
-import { cleanWord, wordIn, wordKey } from "@/features/words/word";
+import { cleanWord, isKnown, wordIn, wordKey } from "@/features/words/word";
 
 describe("a word", () => {
   it("is tidied, and refused when it isn't one", () => {
@@ -24,6 +24,14 @@ describe("a word", () => {
   it("is the same however it is written", () => {
     expect(wordKey("U-Boot")).toBe(wordKey("u boot"));
     expect(wordKey("Ka\u0308se")).toBe(wordKey("KÄSE"));
+  });
+
+  it("is known by its name in any language", () => {
+    const words = [{ de: "Schnecke", en: "Snail" }, { de: "U-Boot" }];
+    for (const word of ["schnecke", "SNAIL", "u boot"]) {
+      expect(isKnown(word, words)).toBe(true);
+    }
+    expect(isKnown("Wal", words)).toBe(false);
   });
 
   it("shows in another language where its own is missing", () => {

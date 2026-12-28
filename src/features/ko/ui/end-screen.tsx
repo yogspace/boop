@@ -138,15 +138,18 @@ export const EndScreen = ({ locale, view, room }: ScreenProps) => {
               <p className="text-lg">{t.noWinner}</p>
             )}
           </Card>
-          <div className="flex justify-center">
+          <div className="flex flex-col items-center gap-3 text-center">
             {isHost ? (
-              <Button
-                disabled={busy}
-                onClick={() => move({ type: "again" })}
-                size="lg"
-              >
-                {t.again}
-              </Button>
+              <>
+                <Button
+                  disabled={busy}
+                  onClick={() => move({ type: "again" })}
+                  size="lg"
+                >
+                  {t.again}
+                </Button>
+                <p className="text-muted text-sm">{t.againHint}</p>
+              </>
             ) : (
               <p className="text-muted">{t.waitNext(hostName(view))}</p>
             )}

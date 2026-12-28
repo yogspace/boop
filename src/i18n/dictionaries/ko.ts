@@ -155,10 +155,13 @@ const de = {
     outcome: {
       sent: "Das Wort ist eingereicht. Wenn es passt, kommt es ins Spiel.",
       known: "Dieses Wort gibt es schon im Spiel.",
+      before: "Dieses Wort wurde schon einmal vorgeschlagen.",
       failed: "Das Wort konnte leider nicht eingereicht werden.",
     },
     noWinner: "Diesmal gibt es kein neues Wort.",
-    again: "Noch mal spielen",
+    again: "Neues Spiel",
+    againHint:
+      "Mit denselben Leuten. Runden und Zeit könnt ihr neu einstellen.",
   },
 };
 
@@ -268,10 +271,13 @@ const en: Shape<typeof de> = {
     outcome: {
       sent: "The word has been sent in. If it fits, it will be added to the game.",
       known: "This word is already in the game.",
+      before: "This word has been suggested before.",
       failed: "Sorry, the word couldn't be sent in.",
     },
     noWinner: "No new word this time.",
-    again: "Play again",
+    again: "New game",
+    againHint:
+      "With the same people. You can set the rounds and the time again.",
   },
 };
 

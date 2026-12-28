@@ -2,7 +2,7 @@ import type { Outcome } from "@/features/ko/protocol";
 import type { Locale } from "@/i18n/config";
 import { keepWords, keptWords } from "./cache";
 import { DEFAULT_WORDS } from "./defaults";
-import { type Word, wordKey } from "./word";
+import { isKnown, type Word } from "./word";
 
 /**
  * The one bridge between the games and the CMS: words come out, a winning
@@ -48,13 +48,8 @@ export const suggestWord = async ({
 }): Promise<Outcome> => {
   try {
     const { payload, allWords, suggestionKey } = await connect();
-    if (
-      (await allWords(payload)).some(
-        (own) => wordKey(own[locale] ?? "") === wordKey(word)
-      )
-    ) {
-      return "known";
-    }
+    // Nothing to decide about: the admin doesn't get to see it.
+    if (isKnown(word, await allWords(payload))) return "known";
     const key = suggestionKey(locale, word);
     const [before, open] = await Promise.all([
       payload.find({
@@ -78,7 +73,7 @@ export const suggestWord = async ({
         data: { votes: same.votes + votes },
         overrideAccess: true,
       });
-      return "known";
+      return "before";
     }
     if (open.totalDocs >= MOST_OPEN) return "failed";
     await payload.create({

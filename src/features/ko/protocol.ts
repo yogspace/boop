@@ -51,7 +51,7 @@ export type TableWord = {
 };
 
 /** What became of the winning word. */
-export type Outcome = "sent" | "known" | "failed";
+export type Outcome = "sent" | "known" | "before" | "failed";
 
 export type KoView = {
   phase: Phase;

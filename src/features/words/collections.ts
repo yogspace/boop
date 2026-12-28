@@ -68,7 +68,25 @@ export const Words: CollectionConfig = {
         return { ...data, ...word, title };
       },
     ],
-    afterChange: [() => forgetWords()],
+    afterChange: [
+      () => forgetWords(),
+      // In the list now: nothing left to decide about.
+      async ({ doc, req }) => {
+        const keys = LOCALES.flatMap((name) =>
+          doc[name]
+            ? LOCALES.map((locale) => suggestionKey(locale, doc[name]))
+            : []
+        );
+        await req.payload.delete({
+          collection: "word-suggestions",
+          where: {
+            and: [{ status: { equals: "open" } }, { key: { in: keys } }],
+          },
+          overrideAccess: true,
+          req,
+        });
+      },
+    ],
     afterDelete: [() => forgetWords()],
   },
   fields: [
@@ -160,9 +178,10 @@ const decide = (what: "accept" | "discard"): Endpoint => ({
         overrideAccess: true,
       });
     }
+    // With the word in the list it is gone already, unless it was discarded.
     await payload.delete({
       collection: "word-suggestions",
-      id,
+      where: { id: { equals: id } },
       overrideAccess: true,
     });
     return Response.json({ ok: true });
