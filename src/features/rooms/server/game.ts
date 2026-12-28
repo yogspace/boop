@@ -1,5 +1,4 @@
 import type { GameSlug } from "@/features/games/list";
-import type { Locale } from "@/i18n/config";
 import type { Member } from "../protocol";
 
 /**
@@ -8,7 +7,6 @@ import type { Member } from "../protocol";
  * someone acts and says what each member may see of it.
  */
 export type Table = {
-  locale: Locale;
   members: readonly Member[];
 };
 
@@ -35,6 +33,17 @@ export type Game<State = unknown> = {
   ) => Promise<"quiet" | undefined> | "quiet" | undefined;
   /** What `me` gets to see. Never more: it is sent to their browser. */
   view: (state: State, me: string, table: Table) => unknown;
+  /**
+   * Whether people may change their name, face and color right now – not
+   * while a round is on.
+   */
+  loose: (state: State) => boolean;
+  /**
+   * For a countdown: when `ring` is due (as Date.now()), or null. Asked
+   * after every change.
+   */
+  alarm?: (state: State) => number | null;
+  ring?: (state: State, table: Table) => Promise<void> | void;
   /** Someone left for good (`members` without them). */
   left?: (state: State, id: string, table: Table) => void;
 };

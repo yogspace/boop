@@ -1,0 +1,235 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { GameSlug } from "@/features/games/list";
+import type { Locale } from "@/i18n/config";
+import { CODE_PARAM, cleanCode, isCode } from "../code";
+import { keepLooks, myLooks } from "../me";
+import type {
+  Looks,
+  RoomInfo,
+  RoomRequest,
+  RoomView,
+  Trouble,
+} from "../protocol";
+
+/** Asks the server; what it refuses comes back as `error`. */
+const ask = async <T>(
+  path: string,
+  body?: unknown
+): Promise<{ data: T } | { error: string }> => {
+  try {
+    const response = await fetch(`/next/rooms${path}`, {
+      ...(body !== undefined && {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+      cache: "no-store",
+    });
+    const data = (await response.json()) as T & Partial<Trouble>;
+    return response.ok ? { data } : { error: data.error ?? "failed" };
+  } catch {
+    return { error: "failed" };
+  }
+};
+
+/** Which game a code belongs to – for the hub, before going there. */
+export const lookUp = (code: string) => ask<RoomInfo>(`/${code}`);
+
+/** Puts a code into the address – or takes it out – without loading anew. */
+const setAddress = (code: string | null) => {
+  const url = new URL(window.location.href);
+  if (code) url.searchParams.set(CODE_PARAM, code);
+  else url.searchParams.delete(CODE_PARAM);
+  window.history.replaceState(null, "", url);
+};
+
+export type Room<State> = {
+  /** Before a code: choose. `door`: a room, but not in it yet. */
+  status: "none" | "loading" | "door" | "in" | "lost";
+  code: string;
+  view: RoomView<State> | null;
+  /** Of a lost room: why (`rooms.errors`). */
+  error: string | null;
+  /** The connection stands. */
+  live: boolean;
+  create: (name: string) => Promise<string | null>;
+  join: (code: string, name: string) => Promise<string | null>;
+  /** Another name, face or color – kept on this device, too. */
+  look: (looks: Partial<Looks>) => Promise<string | null>;
+  leave: () => Promise<void>;
+  remove: (id: string) => Promise<string | null>;
+  /** A move in the game – resolves to what went wrong, or null. */
+  play: (action: unknown) => Promise<string | null>;
+};
+
+/**
+ * This browser's place in a team, for the code in the address (?tc=…): the
+ * room as the server shows it, pushed after every change.
+ */
+export const useRoom = <State>(game: GameSlug, locale: Locale): Room<State> => {
+  const code = cleanCode(useSearchParams().get(CODE_PARAM));
+  const [view, setView] = useState<RoomView<State> | null>(null);
+  const [status, setStatus] = useState<Room<State>["status"]>(
+    code ? "loading" : "none"
+  );
+  const [error, setError] = useState<string | null>(null);
+  const [live, setLive] = useState(true);
+  /** Counted up to look again – the connection was refused. */
+  const [attempt, setAttempt] = useState(0);
+  const inside = view?.code === code && status === "in";
+  const leaving = useRef(false);
+
+  const lose = useCallback((reason: string) => {
+    setView(null);
+    setError(reason);
+    setStatus("lost");
+  }, []);
+
+  const enter = useCallback((entered: RoomView) => {
+    leaving.current = false;
+    setView(entered as RoomView<State>);
+    setError(null);
+    setLive(true);
+    setStatus("in");
+    setAddress(entered.code);
+    // As they are now – a color someone else had is another one.
+    const me = entered.members.find((member) => member.id === entered.you);
+    if (me) {
+      keepLooks({ name: me.name, avatar: me.avatar, color: me.color });
+    }
+  }, []);
+
+  // A code in the address: is there such a room, and am I in it?
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` asks again
+  useEffect(() => {
+    if (!code) {
+      setView(null);
+      setStatus("none");
+      return;
+    }
+    if (inside && attempt === 0) return;
+    if (!isCode(code)) {
+      lose("gone");
+      return;
+    }
+    let current = true;
+    let timer: ReturnType<typeof setTimeout>;
+    if (!inside) setStatus("loading");
+    lookUp(code).then((answer) => {
+      if (!current) return;
+      if ("error" in answer) {
+        // No connection, or too many at once: keep trying.
+        if (answer.error === "failed" || answer.error === "tooMany") {
+          setLive(false);
+          timer = setTimeout(() => setAttempt((n) => n + 1), 4000);
+        } else lose(answer.error);
+        return;
+      }
+      setAttempt(0);
+      const { data } = answer;
+      if (data.game !== game) {
+        // The same team code, another game's page.
+        window.location.replace(
+          `/${locale}/${data.game}?${CODE_PARAM}=${code}`
+        );
+      } else if (data.view) enter(data.view);
+      else if (inside) lose("out");
+      else if (data.full) lose("full");
+      else {
+        setLive(true);
+        setStatus("door");
+      }
+    });
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [code, game, attempt]);
+
+  // In: listen. The browser reconnects by itself, unless it is refused.
+  useEffect(() => {
+    if (!inside || attempt) return;
+    const source = new EventSource(`/next/rooms/${code}/live?locale=${locale}`);
+    source.addEventListener("room", (event) => {
+      setView(JSON.parse(event.data));
+      setLive(true);
+    });
+    source.addEventListener("gone", () => {
+      source.close();
+      if (!leaving.current) lose("out");
+    });
+    source.onerror = () => {
+      setLive(false);
+      if (source.readyState === EventSource.CLOSED) setAttempt(1);
+    };
+    return () => source.close();
+  }, [inside, code, locale, attempt, lose]);
+
+  const send = useCallback(
+    async (body: RoomRequest) => {
+      const answer = await ask(`/${code}`, body);
+      return "error" in answer ? answer.error : null;
+    },
+    [code]
+  );
+
+  return {
+    status,
+    code,
+    view: view?.code === code ? view : null,
+    error,
+    live,
+    create: useCallback(
+      async (name) => {
+        const answer = await ask<RoomView>("", {
+          ...myLooks(),
+          game,
+          name,
+          locale,
+        });
+        if ("error" in answer) return answer.error;
+        enter(answer.data);
+        return null;
+      },
+      [game, locale, enter]
+    ),
+    join: useCallback(
+      async (to, name) => {
+        const answer = await ask<RoomView>(`/${to}`, {
+          ...myLooks(),
+          do: "join",
+          name,
+          locale,
+        } satisfies RoomRequest);
+        if ("error" in answer) return answer.error;
+        if (answer.data.game !== game) {
+          window.location.assign(
+            `/${locale}/${answer.data.game}?${CODE_PARAM}=${to}`
+          );
+          return null;
+        }
+        enter(answer.data);
+        return null;
+      },
+      [game, locale, enter]
+    ),
+    look: useCallback(
+      async (looks) => {
+        const trouble = await send({ do: "look", ...looks });
+        if (!trouble) keepLooks(looks);
+        return trouble;
+      },
+      [send]
+    ),
+    leave: useCallback(async () => {
+      leaving.current = true;
+      await send({ do: "leave" });
+      setAddress(null);
+    }, [send]),
+    remove: useCallback((id) => send({ do: "remove", id }), [send]),
+    play: useCallback((action) => send({ do: "play", action }), [send]),
+  };
+};

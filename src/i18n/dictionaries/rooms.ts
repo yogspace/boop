@@ -1,0 +1,128 @@
+import type { Shape } from "../flat";
+import { template } from "../template";
+
+/** Teams and their codes (features/rooms) – the same in every game. */
+
+const de = {
+  rooms: {
+    name: "Dein Name",
+    namePlaceholder: "Wie heißt du?",
+    code: "Teamcode",
+    createTitle: "Neues Team",
+    createText: "Du eröffnest, die anderen kommen mit dem Code dazu.",
+    create: "Team eröffnen",
+    joinTitle: "Mitspielen",
+    joinText: "Jemand hat dir einen Code geschickt?",
+    join: "Beitreten",
+    doorTitle: template(
+      "Team {code}",
+      (say) => (code: string) => say({ code })
+    ),
+    doorText: "Sag noch kurz, wie du heißt – dann bist du dabei.",
+    loading: "Moment …",
+    reconnecting: "Verbindung weg – ich versuch's weiter …",
+    share: "Einladen",
+    copied: "Link kopiert!",
+    shareText: template(
+      "Spiel mit bei {game}! Teamcode: {code}",
+      (say) => (game: string, code: string) => say({ game, code })
+    ),
+    leave: "Verlassen",
+    leaveSure: "Das Team wirklich verlassen?",
+    host: "Host",
+    you: "du",
+    looksTitle: "Das bist du",
+    avatar: "Dein Avatar",
+    color: "Deine Farbe – in der zeichnest du auch",
+    colorOf: template("Farbe {n}", (say) => (n: number) => say({ n })),
+    colorTaken: "schon vergeben",
+    away: "gerade weg",
+    remove: template(
+      "{name} entfernen",
+      (say) => (name: string) => say({ name })
+    ),
+    removeSure: template(
+      "{name} aus dem Team nehmen?",
+      (say) => (name: string) => say({ name })
+    ),
+    startOver: "Neu anfangen",
+    errors: {
+      gone: "Dieses Team gibt es nicht (mehr).",
+      out: "Du bist nicht mehr in diesem Team.",
+      full: "Das Team ist leider schon voll.",
+      name: "Wie heißt du denn?",
+      code: "Ein Code hat fünf Buchstaben.",
+      busy: "Gerade ist richtig viel los. Versuch es gleich noch einmal.",
+      tooMany: "Langsam, langsam! Versuch es gleich noch einmal.",
+      host: "Das darf nur der Host.",
+      color: "Die Farbe hat schon jemand.",
+      late: "Dafür ist es gerade zu spät.",
+      failed: "Das hat nicht geklappt. Versuch es noch einmal.",
+      unknown: "Das hat nicht geklappt. Lade die Seite einmal neu.",
+      fewPlayers: "Allein geht's nicht – ihr müsst mindestens zu zweit sein.",
+      fewDrawings: "Es braucht mindestens zwei Zeichnungen.",
+      empty: "Da ist noch gar nichts gezeichnet.",
+      notYou: "Du bist gerade nicht dran.",
+      ownWord: "Das ist dein eigenes Wort!",
+      badWord: "Nur Buchstaben, 2 bis 24 Zeichen.",
+      knownWord: "Das Wort gibt es schon.",
+    },
+  },
+};
+
+const en: Shape<typeof de> = {
+  rooms: {
+    name: "Your name",
+    namePlaceholder: "What's your name?",
+    code: "Team code",
+    createTitle: "New team",
+    createText: "You open it, the others join with the code.",
+    create: "Open a team",
+    joinTitle: "Join in",
+    joinText: "Somebody sent you a code?",
+    join: "Join",
+    doorTitle: "Team {code}",
+    doorText: "Just tell us your name – then you're in.",
+    loading: "One moment …",
+    reconnecting: "Connection lost – still trying …",
+    share: "Invite",
+    copied: "Link copied!",
+    shareText: "Come play {game}! Team code: {code}",
+    leave: "Leave",
+    leaveSure: "Really leave the team?",
+    host: "Host",
+    you: "you",
+    looksTitle: "This is you",
+    avatar: "Your avatar",
+    color: "Your color – you'll draw in it, too",
+    colorOf: "Color {n}",
+    colorTaken: "taken",
+    away: "away",
+    remove: "Remove {name}",
+    removeSure: "Take {name} out of the team?",
+    startOver: "Start over",
+    errors: {
+      gone: "This team doesn't exist (any more).",
+      out: "You're no longer in this team.",
+      full: "Sorry, the team is full.",
+      name: "And your name is?",
+      code: "A code has five letters.",
+      busy: "It's really busy right now. Try again in a moment.",
+      tooMany: "Easy, easy! Try again in a moment.",
+      host: "Only the host can do that.",
+      color: "Somebody has that color already.",
+      late: "It's too late for that right now.",
+      failed: "That didn't work. Please try again.",
+      unknown: "That didn't work. Please reload the page.",
+      fewPlayers: "Not on your own – it takes at least two.",
+      fewDrawings: "It takes at least two drawings.",
+      empty: "There's nothing drawn yet.",
+      notYou: "It's not your turn.",
+      ownWord: "That's your own word!",
+      badWord: "Letters only, 2 to 24 of them.",
+      knownWord: "We have that word already.",
+    },
+  },
+};
+
+export const roomTexts = { de, en };

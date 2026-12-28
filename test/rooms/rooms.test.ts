@@ -1,0 +1,222 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanCode, isCode, makeCode } from "@/features/rooms/code";
+import { readLooks } from "@/features/rooms/me";
+import { cleanName } from "@/features/rooms/protocol";
+import { type Game, RoomError } from "@/features/rooms/server/game";
+import {
+  createRoom,
+  findRoom,
+  join,
+  leave,
+  listen,
+  look,
+  play,
+  type Room,
+  remove,
+  seatOf,
+  viewOf,
+} from "@/features/rooms/server/store";
+
+/** When the game's countdown is up. */
+let due = 0;
+
+/** The smallest game: a number everyone may count up. */
+const counting: Game<{ n: number }> = {
+  slug: "ko",
+  maxMembers: 3,
+  create: () => ({ n: 0 }),
+  // Loose until the count begins; at 5 it counts on by itself, a second later.
+  loose: ({ n }) => n === 0,
+  alarm: ({ n }) => (n === 5 ? due : null),
+  ring: (state) => {
+    state.n = 100;
+  },
+  act: async (state, action) => {
+    if (action.type !== "up") throw new RoomError("unknown");
+    const { n } = state;
+    await Promise.resolve();
+    state.n = n + 1;
+    return undefined;
+  },
+  view: (state) => state.n,
+};
+const RULES = { ko: counting as Game };
+
+const open = (...names: string[]) => {
+  const room = createRoom("ko", RULES);
+  return { room, seats: names.map((name) => join(room, { name }, "de")) };
+};
+const watch = (room: Room, seat: ReturnType<typeof join>) => {
+  const send = vi.fn();
+  return { send, stop: listen(room, seat, "de", send) };
+};
+
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => {
+  vi.runOnlyPendingTimers();
+  vi.useRealTimers();
+});
+
+describe("a code", () => {
+  it("is read however it is typed", () => {
+    const code = makeCode(Math.random);
+    expect(isCode(code)).toBe(true);
+    expect(cleanCode(` ${code.toLowerCase().split("").join("-")} `)).toBe(code);
+    expect(isCode("ABCDE")).toBe(false);
+    expect(cleanCode(undefined)).toBe("");
+  });
+});
+
+describe("a name", () => {
+  it("is one short line", () => {
+    expect(cleanName("  An\nna\u200b  B ")).toBe("Anna B");
+    expect(cleanName("x".repeat(40))).toHaveLength(16);
+    expect(cleanName("   ")).toBe("");
+    expect(cleanName({})).toBe("");
+  });
+});
+
+describe("the cookie with one's looks", () => {
+  it("gives back what is fine, and nothing else", () => {
+    const cookie = (value: unknown) =>
+      `a=b; boop-me=${encodeURIComponent(JSON.stringify(value))}; c=d`;
+    const looks = { name: "Anna", avatar: 2, color: 4 };
+    expect(readLooks(cookie(looks))).toEqual(looks);
+    expect(readLooks(cookie({ name: 7, avatar: 99, color: 1 }))).toEqual({
+      color: 1,
+    });
+    expect(readLooks(cookie(null))).toEqual({});
+    expect(readLooks("boop-me=%7Bnope")).toEqual({});
+    expect(readLooks("")).toEqual({});
+  });
+});
+
+describe("a room", () => {
+  it("seats people with names and colors of their own, the first as host", () => {
+    const { room, seats } = open("Anna", "anna");
+    const view = viewOf(room, seats[1].id);
+    expect(view.members.map((m) => m.name)).toEqual(["Anna", "anna 2"]);
+    expect(new Set(view.members.map((m) => m.color)).size).toBe(2);
+    expect(view.host).toBe(seats[0].id);
+    expect(() => join(room, { name: " " }, "de")).toThrow("name");
+    join(room, { name: "C" }, "de");
+    expect(() => join(room, { name: "D" }, "de")).toThrow("full");
+  });
+
+  it("knows its people by their secret only, and never tells it", () => {
+    const { room, seats } = open("Anna", "Ben");
+    const [anna, ben] = seats;
+    expect(seatOf(room, `${anna.id}.${anna.secret}`)).toBe(anna);
+    expect(seatOf(room, `${anna.id}.${ben.secret}`)).toBeNull();
+    expect(seatOf(room, anna.id)).toBeNull();
+    expect(seatOf(room, undefined)).toBeNull();
+    expect(JSON.stringify(viewOf(room, ben.id))).not.toContain(anna.secret);
+  });
+
+  it("tells everyone what happens, one move after the other", async () => {
+    const { room, seats } = open("Anna", "Ben");
+    const { send } = watch(room, seats[1]);
+    await Promise.all(
+      [1, 2, 3].map(() => play(room, seats[0], { type: "up" }))
+    );
+    expect(send).toHaveBeenLastCalledWith(
+      "room",
+      expect.objectContaining({ state: 3 })
+    );
+    await expect(play(room, seats[0], { type: "?" })).rejects.toThrow();
+    await play(room, seats[0], { type: "up" });
+    expect(viewOf(room, seats[0].id).state).toBe(4);
+  });
+
+  it("lets people change their looks – no color twice, not while it is on", async () => {
+    const { room, seats } = open("Anna", "Ben");
+    const [anna, ben] = seats;
+    const me = () => viewOf(room, ben.id).members[1];
+    await look(room, ben, { name: "Benno", avatar: 3, color: 9 });
+    expect(me()).toMatchObject({ name: "Benno", avatar: 3, color: 9 });
+    await look(room, ben, { name: "ANNA" });
+    expect(me().name).toBe("ANNA 2");
+    await expect(look(room, anna, { color: 9 })).rejects.toThrow("color");
+    await expect(look(room, anna, { color: 99 })).rejects.toThrow("unknown");
+    await expect(look(room, anna, { avatar: -1 })).rejects.toThrow("unknown");
+    // The color someone brings along is taken – they get another.
+    const cem = join(room, { name: "Cem", color: 9, avatar: 5 }, "de");
+    expect(cem.avatar).toBe(5);
+    expect([anna.color, 9]).not.toContain(cem.color);
+    await play(room, anna, { type: "up" });
+    expect(viewOf(room, ben.id).loose).toBe(false);
+    await expect(look(room, ben, { avatar: 1 })).rejects.toThrow("late");
+  });
+
+  it("rings when a countdown is up – unless it was called off", async () => {
+    const { room, seats } = open("Anna");
+    const up = async (times: number) => {
+      for (let i = 0; i < times; i++)
+        await play(room, seats[0], { type: "up" });
+    };
+    const { send } = watch(room, seats[0]);
+    due = Date.now() + 1000;
+    await up(5);
+    await vi.advanceTimersByTimeAsync(900);
+    expect(viewOf(room, seats[0].id).state).toBe(5);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(send).toHaveBeenLastCalledWith(
+      "room",
+      expect.objectContaining({ state: 100 })
+    );
+
+    const other = open("Ben");
+    due = Date.now() + 1000;
+    for (let i = 0; i < 6; i++) {
+      await play(other.room, other.seats[0], { type: "up" });
+    }
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(viewOf(other.room, other.seats[0].id).state).toBe(6);
+  });
+
+  it("forgives a reload, then shows someone as away and passes the host on", () => {
+    const { room, seats } = open("Anna", "Ben");
+    const anna = watch(room, seats[0]);
+    watch(room, seats[1]);
+    const online = () => viewOf(room, seats[1].id).members[0].online;
+    anna.stop();
+    vi.advanceTimersByTime(1000);
+    const again = watch(room, seats[0]);
+    vi.advanceTimersByTime(60_000);
+    expect(online()).toBe(true);
+    again.stop();
+    vi.advanceTimersByTime(5000);
+    expect(online()).toBe(false);
+    expect(room.host).toBe(seats[0].id);
+    vi.advanceTimersByTime(31_000);
+    expect(room.host).toBe(seats[1].id);
+  });
+
+  it("lets go: leaving, being sent out by the host, the last one", async () => {
+    const { room, seats } = open("Anna", "Ben", "Cem");
+    const [anna, ben, cem] = seats;
+    const { send } = watch(room, cem);
+    await expect(remove(room, ben, cem.id)).rejects.toThrow("host");
+    await remove(room, anna, cem.id);
+    expect(send).toHaveBeenLastCalledWith("gone", {});
+    expect(seatOf(room, `${cem.id}.${cem.secret}`)).toBeNull();
+    await leave(room, anna);
+    expect(room.host).toBe(ben.id);
+    await leave(room, ben);
+    expect(findRoom(room.code)).toBeNull();
+  });
+
+  it("is forgotten an hour after everyone went, or after a day", () => {
+    const { room, seats } = open("Anna");
+    watch(room, seats[0]).stop();
+    vi.advanceTimersByTime(50 * 60_000);
+    expect(findRoom(room.code)).toBe(room);
+    vi.advanceTimersByTime(15 * 60_000);
+    expect(findRoom(room.code)).toBeNull();
+
+    const busy = open("Ben");
+    watch(busy.room, busy.seats[0]);
+    vi.advanceTimersByTime(25 * 60 * 60_000);
+    expect(findRoom(busy.room.code)).toBeNull();
+  });
+});

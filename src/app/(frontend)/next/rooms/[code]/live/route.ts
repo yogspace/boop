@@ -1,6 +1,7 @@
 import { RoomError } from "@/features/rooms/server/game";
 import { guarded, roomFor } from "@/features/rooms/server/http";
 import { listen } from "@/features/rooms/server/store";
+import { isLocale } from "@/i18n/config";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 const PING_MS = 25_000;
 
 /**
- * GET /next/rooms/:code/live – the room as this member sees it, at once and
+ * GET /next/rooms/:code/live?locale=de – the room as this member sees it, at once and
  * after every change (Server-Sent Events: `room`, or `gone`). The open
  * connection is also what makes a member “online”.
  */
@@ -21,6 +22,8 @@ export const GET = (
     if (!seat) throw new RoomError("out", 401);
     if (seat.sends.size >= 5) throw new RoomError("tooMany", 429);
 
+    const asked = new URL(request.url).searchParams.get("locale");
+    const locale = isLocale(asked) ? asked : seat.locale;
     const encoder = new TextEncoder();
     let stop = () => {};
     const stream = new ReadableStream({
@@ -33,7 +36,7 @@ export const GET = (
           }
         };
         const ping = setInterval(() => write(": ping\n\n"), PING_MS);
-        const unlisten = listen(room, seat, (event, data) =>
+        const unlisten = listen(room, seat, locale, (event, data) =>
           write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
         );
         stop = () => {

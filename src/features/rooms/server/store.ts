@@ -1,8 +1,10 @@
 import { randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { type GameSlug, isGame } from "@/features/games/list";
 import type { Locale } from "@/i18n/config";
+import { AVATARS, isAvatar } from "../avatars";
 import { makeCode } from "../code";
-import { cleanName, type Member, type RoomView } from "../protocol";
+import { isColor, MARKERS } from "../colors";
+import { cleanName, type Looks, type Member, type RoomView } from "../protocol";
 import { type Game, RoomError, type Table } from "./game";
 
 /**
@@ -39,7 +41,6 @@ export type Room = {
   code: string;
   game: GameSlug;
   rules: Game;
-  locale: Locale;
   host: string;
   seats: Map<string, Seat>;
   state: unknown;
@@ -49,6 +50,8 @@ export type Room = {
   /** Actions run one after the other. */
   queue: Promise<unknown>;
   hostTimer?: ReturnType<typeof setTimeout>;
+  /** The game's countdown (`Game.alarm`). */
+  alarm?: ReturnType<typeof setTimeout>;
 };
 
 // On `globalThis`: Next may load this module once per route, and again on
@@ -67,6 +70,7 @@ const later = (run: () => void, ms: number) => {
 
 const close = (room: Room) => {
   clearTimeout(room.hostTimer);
+  clearTimeout(room.alarm);
   for (const seat of room.seats.values()) {
     clearTimeout(seat.timer);
     for (const send of seat.sends) send("gone", {});
@@ -82,15 +86,18 @@ const sweep = (now = Date.now()) => {
 };
 
 const membersOf = (room: Room): Member[] =>
-  [...room.seats.values()].map(({ id, name, color, online }) => ({
-    id,
-    name,
-    color,
-    online,
-  }));
+  [...room.seats.values()].map(
+    ({ id, name, color, avatar, locale, online }) => ({
+      id,
+      name,
+      color,
+      avatar,
+      locale,
+      online,
+    })
+  );
 
 const tableOf = (room: Room): Table => ({
-  locale: room.locale,
   members: membersOf(room),
 });
 
@@ -99,10 +106,10 @@ export const viewOf = (room: Room, me: string): RoomView => {
   return {
     code: room.code,
     game: room.game,
-    locale: room.locale,
     you: me,
     host: room.host,
     members: [...table.members],
+    loose: room.rules.loose(room.state),
     state: room.rules.view(room.state, me, table),
   };
 };
@@ -122,6 +129,28 @@ const inTurn = <T>(room: Room, run: () => T | Promise<T>): Promise<T> => {
   return result;
 };
 
+/** Winds up the game's countdown anew – after everything that changes it. */
+const windUp = (room: Room) => {
+  clearTimeout(room.alarm);
+  const due = room.rules.alarm?.(room.state) ?? null;
+  if (due === null) return;
+  room.alarm = later(
+    () => {
+      inTurn(room, async () => {
+        // Stopped or gone while it waited in line.
+        const now = room.rules.alarm?.(room.state) ?? null;
+        if (rooms.get(room.code) !== room || now === null || now > Date.now()) {
+          return;
+        }
+        await room.rules.ring?.(room.state, tableOf(room));
+        windUp(room);
+        broadcast(room);
+      }).catch((error) => console.error("[rooms] countdown:", error));
+    },
+    Math.max(0, due - Date.now())
+  );
+};
+
 /** Hands the room to someone who is there. */
 const passHost = (room: Room) => {
   const next =
@@ -138,7 +167,6 @@ export const findRoom = (code: string) => {
 
 export const createRoom = (
   game: unknown,
-  locale: Locale,
   rules: Record<GameSlug, Game>
 ): Room => {
   sweep();
@@ -150,7 +178,6 @@ export const createRoom = (
     code,
     game,
     rules: rules[game],
-    locale,
     host: "",
     seats: new Map(),
     state: rules[game].create(),
@@ -165,28 +192,44 @@ export const createRoom = (
 export const isFull = (room: Room) => room.seats.size >= room.rules.maxMembers;
 
 /** Two Annas are “Anna” and “Anna 2”. */
-const freeName = (room: Room, name: string) => {
+const freeName = (room: Room, name: string, self?: Seat) => {
   const taken = new Set(
-    [...room.seats.values()].map((seat) => seat.name.toLowerCase())
+    [...room.seats.values()]
+      .filter((seat) => seat !== self)
+      .map((seat) => seat.name.toLowerCase())
   );
   let free = name;
   for (let n = 2; taken.has(free.toLowerCase()); n++) free = `${name} ${n}`;
   return free;
 };
 
-/** Sits someone down; the first is the host. */
-export const join = (room: Room, asked: unknown): Seat => {
-  const name = cleanName(asked);
+const hasColor = (room: Room, color: number, self?: Seat) =>
+  [...room.seats.values()].some(
+    (seat) => seat !== self && seat.color === color
+  );
+
+/** What someone asks to look like – from a browser, unchecked. */
+type Asked = Partial<Record<keyof Looks, unknown>>;
+
+/**
+ * Sits someone down; the first is the host. With the face and color they had
+ * last, if the color is still free.
+ */
+export const join = (room: Room, asked: Asked, locale: Locale): Seat => {
+  const name = cleanName(asked.name);
   if (!name) throw new RoomError("name");
   if (isFull(room)) throw new RoomError("full", 409);
-  const colors = new Set([...room.seats.values()].map((seat) => seat.color));
-  let color = 0;
-  while (colors.has(color)) color++;
+  const color =
+    isColor(asked.color) && !hasColor(room, asked.color)
+      ? asked.color
+      : MARKERS.findIndex((_, i) => !hasColor(room, i));
   const seat: Seat = {
     id: randomBytes(6).toString("hex"),
     secret: randomBytes(24).toString("base64url"),
     name: freeName(room, name),
     color,
+    avatar: isAvatar(asked.avatar) ? asked.avatar : randomInt(AVATARS),
+    locale,
     online: true,
     sends: new Set(),
   };
@@ -198,6 +241,28 @@ export const join = (room: Room, asked: unknown): Seat => {
   broadcast(room);
   return seat;
 };
+
+/** Another name, face or color – while the game lets them. */
+export const look = (room: Room, seat: Seat, asked: Asked) =>
+  inTurn(room, () => {
+    if (!room.rules.loose(room.state)) throw new RoomError("late", 409);
+    const { name, avatar, color } = asked;
+    if (color !== undefined) {
+      if (!isColor(color)) throw new RoomError("unknown");
+      if (hasColor(room, color, seat)) throw new RoomError("color", 409);
+    }
+    if (avatar !== undefined && !isAvatar(avatar)) {
+      throw new RoomError("unknown");
+    }
+    if (name !== undefined) {
+      const clean = cleanName(name);
+      if (!clean) throw new RoomError("name");
+      seat.name = freeName(room, clean, seat);
+    }
+    if (color !== undefined) seat.color = color;
+    if (avatar !== undefined) seat.avatar = avatar;
+    broadcast(room);
+  });
 
 /** Whose cookie this is – `id.secret`. */
 export const seatOf = (room: Room, cookie: string | undefined) => {
@@ -232,8 +297,12 @@ const settle = (room: Room, seat: Seat) => {
   }, GRACE_MS);
 };
 
-/** A browser listens – until what this returns is called. */
-export const listen = (room: Room, seat: Seat, send: Send) => {
+/**
+ * A browser listens – until what this returns is called. In its language:
+ * switching it on the page is a new connection.
+ */
+export const listen = (room: Room, seat: Seat, locale: Locale, send: Send) => {
+  seat.locale = locale;
   seat.sends.add(send);
   clearTimeout(seat.timer);
   room.emptySince = null;
@@ -266,6 +335,7 @@ const drop = (room: Room, seat: Seat) => {
   }
   if (room.host === seat.id) passHost(room);
   room.rules.left?.(room.state, seat.id, tableOf(room));
+  windUp(room);
   broadcast(room);
 };
 
@@ -289,5 +359,7 @@ export const play = (room: Room, seat: Seat, action: unknown) =>
       action as Record<string, unknown>,
       { ...tableOf(room), me: seat.id, host: room.host === seat.id }
     );
-    if (result !== "quiet") broadcast(room);
+    if (result === "quiet") return;
+    windUp(room);
+    broadcast(room);
   });

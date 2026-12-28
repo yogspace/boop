@@ -11,10 +11,12 @@ import {
   isFull,
   join,
   leave,
+  look,
   play,
   remove,
   viewOf,
 } from "@/features/rooms/server/store";
+import { DEFAULT_LOCALE, isLocale } from "@/i18n/config";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -47,7 +49,8 @@ export const POST = (request: Request, { params }: Props) =>
     }
     const { room, seat } = roomFor(request, (await params).code);
     if (body.do === "join") {
-      const own = seat ?? join(room, body.name);
+      const locale = isLocale(body.locale) ? body.locale : DEFAULT_LOCALE;
+      const own = seat ?? join(room, body, locale);
       return answer(viewOf(room, own.id), cookieFor(room.code, own));
     }
     if (!seat) throw new RoomError("out", 401);
@@ -56,6 +59,9 @@ export const POST = (request: Request, { params }: Props) =>
       case "leave":
         await leave(room, seat);
         return answer({ ok: true }, cookieFor(room.code, null));
+      case "look":
+        await look(room, seat, body);
+        return answer({ ok: true });
       case "remove":
         await remove(room, seat, body.id);
         return answer({ ok: true });

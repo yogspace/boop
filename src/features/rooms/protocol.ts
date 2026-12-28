@@ -6,8 +6,12 @@ import type { Locale } from "@/i18n/config";
 export type Member = {
   id: string;
   name: string;
-  /** Which marker is theirs (features/rooms/colors.ts). */
+  /** Which marker is theirs (colors.ts) – no two in a team have the same. */
   color: number;
+  /** Which face (avatars.tsx). */
+  avatar: number;
+  /** What they read – the game speaks to each in theirs. */
+  locale: Locale;
   online: boolean;
 };
 
@@ -15,13 +19,16 @@ export type Member = {
 export type RoomView<State = unknown> = {
   code: string;
   game: GameSlug;
-  /** The team's language – the words are in it, whatever each one reads. */
-  locale: Locale;
   you: string;
   host: string;
   members: Member[];
+  /** Name, face and color can be changed right now – the game says when. */
+  loose: boolean;
   state: State;
 };
+
+/** How someone shows up – what they pick themselves. */
+export type Looks = Pick<Member, "name" | "avatar" | "color">;
 
 /** GET /next/rooms/:code – before joining, or after a reload. */
 export type RoomInfo = {
@@ -33,7 +40,9 @@ export type RoomInfo = {
 
 /** POST /next/rooms/:code. */
 export type RoomRequest =
-  | { do: "join"; name: string }
+  | ({ do: "join"; locale: Locale } & Partial<Looks>)
+  /** Changes one's own name, face or color. */
+  | ({ do: "look" } & Partial<Looks>)
   | { do: "leave" }
   | { do: "remove"; id: string }
   | { do: "play"; action: unknown };
