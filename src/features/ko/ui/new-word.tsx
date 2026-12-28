@@ -28,47 +28,57 @@ const Ball = ({ best, won }: { best?: Suggestion; won: boolean }) => (
     {won && (
       <Ticks className="boil -top-7 -translate-x-1/2 absolute left-1/2 h-8 w-14 animate-boop" />
     )}
-    <svg
-      aria-hidden="true"
-      className={cn("h-auto w-full overflow-visible", best && "animate-wiggle")}
-      fill="none"
-      key={`${best?.id}-${won}`}
-      stroke="var(--color-ink)"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth={4.5}
-      viewBox="0 0 200 190"
+    <m.div
+      // Shakes for every new word: no two shakes are the same numbers, or
+      // the second one wouldn't happen.
+      animate={{
+        rotate: best ? [0, -7 - best.id / 50, 5, -3, won ? 0.01 : 0] : 0,
+      }}
+      initial={false}
+      transition={{ duration: 0.6 }}
     >
-      <path
-        d="M60 146C56.4 157 50.6 166 44.5 177.5C81 185.6 119 185.8 156 177C150.4 166 143.8 157 140.4 145.6"
-        fill="var(--color-card)"
-      />
-      <path d="M52.4 163.6C84 170.6 116.5 170.8 148 163" />
-      <path
-        d="M100.6 8.4C141.5 7.6 174.6 40.6 174.3 82.4C174 123.6 141.2 156.2 99.4 156C58.8 155.8 25.6 122.9 25.8 81.6C26 41.2 59.4 9.2 100.6 8.4Z"
-        style={{
-          fill: won
-            ? "var(--color-sun)"
-            : best
-              ? `color-mix(in srgb, ${markerOf(best.by.color)} 14%, white)`
-              : "var(--color-card)",
-        }}
-      />
-      <path d="M42.6 66C47 49.6 57.4 37 71.6 29.8" />
-      {!best && (
+      <svg
+        aria-hidden="true"
+        className="h-auto w-full overflow-visible"
+        fill="none"
+        stroke="var(--color-ink)"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={4.5}
+        viewBox="0 0 200 190"
+      >
+        <path
+          d="M60 146C56.4 157 50.6 166 44.5 177.5C81 185.6 119 185.8 156 177C150.4 166 143.8 157 140.4 145.6"
+          fill="var(--color-card)"
+        />
+        <path d="M52.4 163.6C84 170.6 116.5 170.8 148 163" />
+        <path
+          className="transition-[fill] duration-500"
+          d="M100.6 8.4C141.5 7.6 174.6 40.6 174.3 82.4C174 123.6 141.2 156.2 99.4 156C58.8 155.8 25.6 122.9 25.8 81.6C26 41.2 59.4 9.2 100.6 8.4Z"
+          style={{
+            fill: won
+              ? "var(--color-sun)"
+              : best
+                ? `color-mix(in srgb, ${markerOf(best.by.color)} 14%, white)`
+                : "var(--color-card)",
+          }}
+        />
+        <path d="M42.6 66C47 49.6 57.4 37 71.6 29.8" />
+        {!best && (
+          <path
+            className="boil"
+            d="M56 104C60 74 92 58 112 74C130 90 112 116 94 106C78 94 100 62 146 78M70 128C96 138 126 132 144 108"
+            stroke="#a3a39e"
+            strokeDasharray="0 9"
+          />
+        )}
         <path
           className="boil"
-          d="M56 104C60 74 92 58 112 74C130 90 112 116 94 106C78 94 100 62 146 78M70 128C96 138 126 132 144 108"
-          stroke="#a3a39e"
-          strokeDasharray="0 9"
+          d="M14 27V41M7 34H21M186 24V36M180 30H192M192 112V122M187 117H197"
+          strokeWidth={3.5}
         />
-      )}
-      <path
-        className="boil"
-        d="M14 27V41M7 34H21M186 24V36M180 30H192M192 112V122M187 117H197"
-        strokeWidth={3.5}
-      />
-    </svg>
+      </svg>
+    </m.div>
     <div className="absolute inset-x-[15%] top-[5%] flex h-[76%] items-center justify-center text-center">
       <AnimatePresence mode="popLayout">
         {best && (
@@ -206,7 +216,14 @@ export const NewWord = ({ locale, view, room }: ScreenProps) => {
         <Ball best={best} won={winner !== null} />
         <div
           aria-live="polite"
-          className="flex min-h-10 flex-col items-center justify-center text-balance text-center"
+          className="flex min-h-10 animate-fade flex-col items-center justify-center text-balance text-center"
+          key={
+            winner
+              ? "over"
+              : timeLeft !== null
+                ? "vote"
+                : String(suggestions.length > 0)
+          }
         >
           {winner ? (
             <>

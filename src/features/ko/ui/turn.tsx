@@ -1,4 +1,7 @@
+import { m } from "motion/react";
+import type { CSSProperties } from "react";
 import { Check } from "@/components/doodles";
+import { SPRING } from "@/components/motion";
 import { markerOf } from "@/features/rooms/colors";
 import { Avatar } from "@/features/rooms/ui/avatar";
 import { dictionaryOf } from "@/i18n/dictionaries";
@@ -21,18 +24,26 @@ export const Order = ({ locale, view }: ScreenProps) => {
           aria-current={i === at ? "step" : undefined}
           className={cn(
             "relative flex h-11 w-11 items-center justify-center rounded-full",
-            i === at && "scribble scribble-sm animate-boop",
+            "transition-opacity duration-300",
             i < at && "opacity-40"
           )}
           key={player.id}
-          style={
-            i === at
-              ? { ["--color-ink" as string]: markerOf(player.color) }
-              : undefined
-          }
           title={player.name}
         >
-          <Avatar avatar={player.avatar} color={player.color} />
+          {i === at && (
+            <m.span
+              aria-hidden="true"
+              className="scribble scribble-sm absolute! inset-0 rounded-full"
+              layoutId="turn"
+              style={{ "--color-ink": markerOf(player.color) } as CSSProperties}
+              transition={SPRING.bouncy}
+            />
+          )}
+          <Avatar
+            avatar={player.avatar}
+            className="relative"
+            color={player.color}
+          />
           {i < at && (
             <Check className="absolute right-0 bottom-0 h-4.5 w-4.5" />
           )}

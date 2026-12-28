@@ -159,7 +159,10 @@ export const GuessScreen = (props: ScreenProps) => {
   return (
     <div className={cn("flex flex-col", open ? "gap-5" : "gap-8")}>
       <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <h2 className="text-balance text-3xl sm:text-4xl">
+        <h2
+          className="animate-pop-in text-balance text-3xl sm:text-4xl"
+          key={String(open)}
+        >
           {!open
             ? t.guessTitle
             : state.table.length
@@ -179,7 +182,9 @@ export const GuessScreen = (props: ScreenProps) => {
             onClick={() => move({ type: "strike", id: picked })}
             variant="danger"
           >
-            {t.strike(state.table[picked].word)}
+            <span className="animate-boop" key={picked}>
+              {t.strike(state.table[picked].word)}
+            </span>
           </Button>
         )}
         {state.phase === "reveal" && view.host === view.you && (
@@ -243,14 +248,14 @@ export const GuessScreen = (props: ScreenProps) => {
               return (
                 <Tile
                   className={cn(
-                    "scribble rounded-2xl px-3.5 py-1.5",
+                    "scribble animate-pop-in rounded-2xl px-3.5 py-1.5",
                     wrong && "scribble-bold scribble-wrong animate-wiggle",
                     struck && !wrong && "scribble-right",
                     missed && "scribble-sun",
                     !wrong && !missed && "scribble-thin"
                   )}
                   id={id}
-                  key={`${id}-${entry.word}`}
+                  key={`solved-${id}-${entry.word}`}
                 >
                   <span className="flex items-center gap-1.5 font-black">
                     {thrower}
@@ -318,7 +323,7 @@ export const GuessScreen = (props: ScreenProps) => {
         {next && (
           <NextCard
             {...props}
-            className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start"
+            className="animate-pop-in lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start"
           />
         )}
       </div>

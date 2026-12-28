@@ -1,6 +1,8 @@
 "use client";
 
+import { m } from "motion/react";
 import { useEffect, useState } from "react";
+import { SPRING } from "@/components/motion";
 import { FIELD_BOX, FIELD_INPUT, Notice } from "@/components/ui";
 import type { Locale } from "@/i18n/config";
 import { dictionaryOf } from "@/i18n/dictionaries";
@@ -11,6 +13,19 @@ import { type Looks, NAME_LENGTH, type RoomView } from "../protocol";
 import { Avatar, faceName } from "./avatar";
 import { errorText } from "./code-form";
 import type { Room } from "./use-room";
+
+/** Around what is picked; it slides over to the next one. */
+const Ring = ({ id, className }: { id: string; className: string }) => (
+  <m.span
+    aria-hidden="true"
+    className={cn(
+      "scribble scribble-sm scribble-thin scribble-clear pointer-events-none absolute! inset-0",
+      className
+    )}
+    layoutId={`looks-${id}`}
+    transition={SPRING.bouncy}
+  />
+);
 
 /** One's name, face and color in the team – for any game, between rounds. */
 export const LooksPicker = <State,>({
@@ -72,15 +87,15 @@ export const LooksPicker = <State,>({
             <button
               aria-label={faceName(avatar, locale)}
               aria-pressed={avatar === me.avatar}
-              className={cn(
-                "scribble scribble-sm scribble-bare scribble-clear flex h-13 w-13 items-center justify-center rounded-2xl transition-transform hover:scale-110 active:scale-90",
-                avatar === me.avatar && "scribble-thin"
-              )}
+              className="relative flex h-13 w-13 items-center justify-center rounded-2xl transition-transform hover:scale-110 active:scale-90"
               key={avatar}
               onClick={() => change({ avatar })}
               title={faceName(avatar, locale)}
               type="button"
             >
+              {avatar === me.avatar && (
+                <Ring className="rounded-2xl" id="avatar" />
+              )}
               <Avatar
                 avatar={avatar}
                 className="h-10 w-10"
@@ -105,19 +120,17 @@ export const LooksPicker = <State,>({
                     : t.colorOf(color + 1)
                 }
                 aria-pressed={own}
-                className={cn(
-                  "scribble scribble-sm scribble-bare scribble-clear flex h-11 w-11 items-center justify-center rounded-full transition-transform hover:scale-110 sm:h-9 sm:w-9 disabled:pointer-events-none",
-                  own && "scribble-thin"
-                )}
+                className="relative flex h-11 w-11 items-center justify-center rounded-full transition-transform hover:scale-110 disabled:pointer-events-none sm:h-9 sm:w-9"
                 disabled={taken}
                 key={color}
                 onClick={() => change({ color })}
                 title={taken ? t.colorTaken : undefined}
                 type="button"
               >
+                {own && <Ring className="rounded-full" id="color" />}
                 <span
                   className={cn(
-                    "h-7 w-7 rounded-[46%_54%_52%_48%] sm:h-6 sm:w-6",
+                    "h-7 w-7 transition-opacity duration-300 rounded-[46%_54%_52%_48%] sm:h-6 sm:w-6",
                     taken && "opacity-20"
                   )}
                   style={{ background: markerOf(color) }}

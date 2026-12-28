@@ -97,7 +97,7 @@ const Members = <State,>({
         {view.members.map((member) => (
           <m.li
             animate={{ opacity: member.online ? 1 : 0.45, scale: 1 }}
-            className="flex items-center gap-1.5 rounded-full py-1 pr-3 pl-1.5 font-bold text-sm"
+            className="flex items-center gap-1.5 rounded-full py-1 pr-3 pl-1.5 font-bold text-sm transition-[background-color] duration-300"
             exit={{ opacity: 0, scale: 0.4 }}
             initial={{ opacity: 0, scale: 0.4 }}
             key={member.id}
@@ -108,7 +108,10 @@ const Members = <State,>({
             title={member.online ? undefined : t.away}
             transition={SPRING.bouncy}
           >
-            <Avatar avatar={member.avatar} color={member.color} />
+            {/* Another face pops in. */}
+            <span className="animate-boop" key={member.avatar}>
+              <Avatar avatar={member.avatar} color={member.color} />
+            </span>
             {member.name}
             {member.id === view.you && (
               <span className="font-medium text-muted">({t.you})</span>
@@ -148,7 +151,7 @@ export const TeamBar = <State,>(props: BarProps<State>) => {
   return (
     <section
       aria-label={t.doorTitle(view.code)}
-      className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-3 sm:mb-8 sm:gap-y-4"
+      className="mb-6 flex animate-fade flex-wrap items-center gap-x-5 gap-y-3 sm:mb-8 sm:gap-y-4"
     >
       <span className="flex items-center gap-2.5 sm:gap-3">
         <CodeBadge code={view.code} locale={locale} />
@@ -201,7 +204,7 @@ export const GameBar = <State,>({
   return (
     <section
       aria-label={t.doorTitle(view.code)}
-      className="mb-3 flex min-h-10 items-center justify-between gap-4"
+      className="mb-3 flex min-h-10 animate-fade items-center justify-between gap-4"
     >
       <div className="min-w-0">{children}</div>
       <div className="relative flex shrink-0 items-center gap-1" ref={box}>
