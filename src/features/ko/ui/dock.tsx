@@ -17,6 +17,7 @@ import { markerOf } from "@/features/rooms/colors";
 import { Avatar } from "@/features/rooms/ui/avatar";
 import { dictionaryOf } from "@/i18n/dictionaries";
 import { cn } from "@/lib/cn";
+import { GameSetup } from "./game-setup";
 import { clock, useSeconds } from "./pace";
 import { hostName, type ScreenProps, useMoves } from "./screen";
 
@@ -174,9 +175,25 @@ const Break = ({ locale, view, room }: ScreenProps) => {
   );
 };
 
+/** Slides in from below, and out again. */
+const Bar = ({ children }: { children: ReactNode }) => (
+  <m.div
+    animate={{ y: 0, opacity: 1 }}
+    className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+    exit={{ y: 160, opacity: 0 }}
+    initial={{ y: 160, opacity: 0 }}
+    transition={SPRING.soft}
+  >
+    {children}
+  </m.div>
+);
+const BOX =
+  "scribble pointer-events-auto flex max-w-full items-center justify-center rounded-[30px] px-4 py-3 sm:px-5";
+
 /**
- * Around a running game: a bar that stays at the bottom of the window, with
- * the clock, the host's break and the page's main thing to do (`DockAction`).
+ * Around the game: a bar that stays at the bottom of the window. In the lobby
+ * it has what the host sets (GameSetup); then the clock, the host's break and
+ * the page's main thing to do (`DockAction`).
  */
 export const Docked = ({
   children,
@@ -186,26 +203,30 @@ export const Docked = ({
   const [note, setNote] = useState<HTMLElement | null>(null);
   const slots = useMemo(() => ({ action, note }), [action, note]);
   const { phase, players, turn } = props.view.state;
-  const shown = phase !== "lobby";
+  const lobby = phase === "lobby";
   // While the words are struck out, the bar is in the color of whose turn it is.
   const now = players.find(({ id }) => id === turn?.id);
   return (
     <Slots value={slots}>
       {/* Room to scroll the last things out from under the bar. */}
-      <div className={cn(shown && "pb-28")}>{children}</div>
-      <AnimatePresence>
-        {shown && (
-          <m.div
-            animate={{ y: 0, opacity: 1 }}
-            className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
-            exit={{ y: 110, opacity: 0 }}
-            initial={{ y: 110, opacity: 0 }}
-            transition={SPRING.soft}
-          >
+      <div className={lobby ? "pb-40 lg:pb-28" : "pb-28"}>{children}</div>
+      <AnimatePresence initial={false}>
+        {lobby ? (
+          <Bar key="lobby">
+            <div
+              className={cn(BOX, "scribble-sun flex-col gap-2 max-sm:w-full")}
+              data-dock=""
+            >
+              <GameSetup {...props} />
+            </div>
+          </Bar>
+        ) : (
+          <Bar key="game">
             <div className="pointer-events-auto empty:hidden" ref={setNote} />
             <div
               className={cn(
-                "scribble group pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-2.5 rounded-[30px] px-4 py-3 sm:gap-x-4 sm:px-5",
+                BOX,
+                "group flex-wrap gap-x-3 gap-y-2.5 sm:gap-x-4",
                 now && "scribble-tone",
                 now?.id === props.view.you && "scribble-bold"
               )}
@@ -220,7 +241,7 @@ export const Docked = ({
               <Break {...props} />
               <div className="contents" data-action="" ref={setAction} />
             </div>
-          </m.div>
+          </Bar>
         )}
       </AnimatePresence>
     </Slots>
