@@ -7,7 +7,6 @@ import { de } from "@payloadcms/translations/languages/de";
 import { en } from "@payloadcms/translations/languages/en";
 import { buildConfig } from "payload";
 import sharp from "sharp";
-import { Accounts } from "@/features/accounts/collection";
 import { seedAdmin } from "@/features/admin/seed-admin";
 import { SEEDS_PATH } from "@/features/admin/seeds/definitions";
 import { seedEndpoint } from "@/features/admin/seeds/endpoint";
@@ -15,25 +14,11 @@ import { Users } from "@/features/admin/users";
 import { Actions } from "@/features/analytics/collections/actions";
 import { PageViews } from "@/features/analytics/collections/page-views";
 import { Analytics } from "@/features/analytics/global";
-import { Calendars } from "@/features/calendar/collections/calendars";
-import { Notes } from "@/features/calendar/collections/notes";
-import { Placements } from "@/features/calendar/collections/placements";
-import { CalendarPrefs } from "@/features/calendar/collections/prefs";
-import { Stamps } from "@/features/calendar/collections/stamps";
-import { invitationEndpoints } from "@/features/calendar/endpoints/invitations";
-import { Invites } from "@/features/calendar/invites";
-import { Cards } from "@/features/cards/cards";
-import { Gifts } from "@/features/cards/gifts";
-import { CalendarFeeds } from "@/features/ical/collection";
-import { icalEndpoints } from "@/features/ical/endpoints";
 import { Legal } from "@/features/legal/global";
-import { PushSettings, PushSubscriptions } from "@/features/push/collections";
-import { pushEndpoints } from "@/features/push/endpoints";
-import { DrawingTemplates, StampShapes } from "@/features/site/collections";
 import { Site } from "@/features/site/global";
-import { syncEndpoint } from "@/features/sync/endpoint";
-import { liveEndpoint } from "@/features/sync/live";
 import { Translations } from "@/features/translations/global";
+import { WordSuggestions, Words } from "@/features/words/collections";
+import { seedFirstWords } from "@/features/words/seed";
 import { LOCALES } from "@/i18n/config";
 import { devMailAdapter } from "@/lib/dev-mail";
 import { mailSender } from "@/lib/mail";
@@ -42,24 +27,20 @@ import { serverUrl } from "@/lib/server-url";
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
 /**
- * Boop's backend. Each feature brings its collections, globals and endpoints
- * (src/features/*) – this file only puts them together:
+ * Boop's CMS – what the owner looks after. Each feature brings its
+ * collections, globals and endpoints (src/features/*); this file only puts
+ * them together:
  *
  * - admin      the CMS logins and the Seeds page
- * - accounts   the people using Boop (email + password, mails)
- * - calendar   calendars, stamps, placements, notes, one's own settings
- *              for a calendar – written through
- * - sync       the one endpoint the app reads and writes with, also after
- *              being offline
- * - push       notifications: the devices that said yes, their settings
- * - ical       a calendar for calendar apps: private feed addresses, the
- *              feed itself, the export as a file
- * - cards      stamps that travel: a card someone sends, a gift from Boop
+ * - words      the words to draw, and those players suggested
  * - analytics  anonymous statistics and the mail report
- * - site/legal settings, the stamp shapes and drawing templates, imprint
- *              and privacy
- * - translations the texts of the site and the app, editable – the code
- *              brings them along (i18n/dictionaries.ts)
+ * - site/legal the owner's address and link, imprint and privacy
+ * - translations the texts of the site, editable – the code brings them
+ *              along (i18n/dictionaries.ts)
+ *
+ * NOT here: the games. Teams, players and drawings live in memory
+ * (features/rooms) and never touch Payload; the one bridge between the two
+ * is features/words/source.ts.
  *
  * Everything that differs between machines comes from the environment (see
  * .env.example).
@@ -82,8 +63,7 @@ export default buildConfig({
         Logo: "@/features/admin/graphics#AdminLogo",
         Icon: "@/features/admin/graphics#AdminIcon",
       },
-      // Support mode on (ADMIN_SUPPORT, src/access): said on every page.
-      header: ["@/features/admin/support-banner#SupportBanner"],
+      beforeDashboard: ["@/features/words/admin/inbox#WordInbox"],
       afterNavLinks: ["@/features/admin/seeds/seeds-nav-link#SeedsNavLink"],
       views: {
         seeds: {
@@ -105,41 +85,15 @@ export default buildConfig({
     fallbackLanguage: "de",
   },
   // The admin's groups follow this order.
-  collections: [
-    Users,
-    Accounts,
-    PushSubscriptions,
-    PushSettings,
-    Calendars,
-    Stamps,
-    Placements,
-    Notes,
-    CalendarPrefs,
-    Invites,
-    Cards,
-    CalendarFeeds,
-    Gifts,
-    StampShapes,
-    DrawingTemplates,
-    PageViews,
-    Actions,
-  ],
+  collections: [Users, Words, WordSuggestions, PageViews, Actions],
   // Analytics last – its own group, at the very bottom.
   globals: [Site, Legal, Translations, Analytics],
-  endpoints: [
-    syncEndpoint,
-    liveEndpoint,
-    ...invitationEndpoints,
-    ...pushEndpoints,
-    ...icalEndpoints,
-    seedEndpoint,
-  ],
-  // The admin's login cookie, `boop-token` – the app has its own
-  // (features/accounts/session.ts). Only sent along from our own pages.
+  endpoints: [seedEndpoint],
+  // The admin's login cookie, `boop-token`. Only sent along from our own
+  // pages.
   cookiePrefix: "boop",
   csrf: [serverUrl()],
-  // The app speaks REST (and the sync) only – and GraphQL would be one more
-  // way in to keep closed (src/access).
+  // One more way in to keep closed (src/access) that nobody uses.
   graphQL: { disable: true },
   editor: lexicalEditor(),
   localization: {
@@ -174,15 +128,18 @@ export default buildConfig({
   typescript: {
     outputFile: path.resolve(dirname, "payload-types.ts"),
   },
-  // At start only the first admin (from the environment) – content seeds run
+  // At start only what a new database can't do without: the first admin
+  // (from the environment) and words to play with. The rest of the seeds run
   // from the admin's Seeds page. Errors must not stop the start.
   onInit: async (payload) => {
-    try {
-      await seedAdmin(payload);
-    } catch (error) {
-      payload.logger.warn(
-        `Admin seeding skipped: ${error instanceof Error ? error.message : error}`
-      );
+    for (const seed of [seedAdmin, seedFirstWords]) {
+      try {
+        await seed(payload);
+      } catch (error) {
+        payload.logger.warn(
+          `Seeding skipped: ${error instanceof Error ? error.message : error}`
+        );
+      }
     }
   },
 });

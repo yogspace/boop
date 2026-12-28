@@ -1,0 +1,48 @@
+import { describe, expect, it } from "vitest";
+import { DEFAULT_WORDS, WORD_LISTS } from "@/features/words/defaults";
+import { cleanWord, wordIn, wordKey } from "@/features/words/word";
+
+describe("a word", () => {
+  it("is tidied, and refused when it isn't one", () => {
+    expect(cleanWord("  Eis   am Stiel ")).toBe("Eis am Stiel");
+    expect(cleanWord("U-Boot")).toBe("U-Boot");
+    expect(cleanWord("Käse")).toBe("Käse");
+    for (const bad of [
+      "x",
+      "a".repeat(25),
+      "<b>",
+      "123",
+      "a--b",
+      "",
+      7,
+      null,
+    ]) {
+      expect(cleanWord(bad)).toBeNull();
+    }
+  });
+
+  it("is the same however it is written", () => {
+    expect(wordKey("U-Boot")).toBe(wordKey("u boot"));
+    expect(wordKey("Ka\u0308se")).toBe(wordKey("KÄSE"));
+  });
+
+  it("shows in another language where its own is missing", () => {
+    expect(wordIn({ de: "Wal", en: "Whale" }, "en")).toBe("Whale");
+    expect(wordIn({ de: "Wal" }, "en")).toBe("Wal");
+  });
+});
+
+describe("the code's words", () => {
+  it("are as many in every language, enough for the longest game", () => {
+    expect(WORD_LISTS.en).toHaveLength(WORD_LISTS.de.length);
+    // Ten rounds with eight players, twice as many words on the table.
+    expect(DEFAULT_WORDS.length).toBeGreaterThanOrEqual(160);
+  });
+
+  it("are all words, and none is there twice", () => {
+    for (const list of Object.values(WORD_LISTS)) {
+      expect(list.filter((word) => cleanWord(word) !== word)).toEqual([]);
+      expect(new Set(list.map(wordKey)).size).toBe(list.length);
+    }
+  });
+});

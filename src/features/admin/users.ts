@@ -2,8 +2,7 @@ import type { CollectionConfig } from "payload";
 import { adminOnly, isAdmin } from "@/access";
 
 /**
- * The admins – the logins of the CMS. Nobody else gets in: the people using
- * Boop are `accounts`, a collection of their own.
+ * The admins – the logins of the CMS, and the only ones there are.
  */
 export const Users: CollectionConfig = {
   slug: "users",

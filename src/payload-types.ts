@@ -17,25 +17,12 @@ export type SupportedTimezones = 'Europe/Berlin';
 export interface Config {
   auth: {
     users: UserAuthOperations;
-    accounts: AccountAuthOperations;
   };
   blocks: {};
   collections: {
     users: User;
-    accounts: Account;
-    'push-subscriptions': PushSubscription;
-    'push-settings': PushSetting;
-    calendars: Calendar;
-    stamps: Stamp;
-    placements: Placement;
-    notes: Note;
-    'calendar-prefs': CalendarPref;
-    invites: Invite;
-    cards: Card;
-    'calendar-feeds': CalendarFeed;
-    gifts: Gift;
-    'stamp-shapes': StampShape;
-    'drawing-templates': DrawingTemplate;
+    words: Word;
+    'word-suggestions': WordSuggestion;
     'page-views': PageView;
     actions: Action;
     'payload-kv': PayloadKv;
@@ -46,20 +33,8 @@ export interface Config {
   collectionsJoins: {};
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
-    accounts: AccountsSelect<false> | AccountsSelect<true>;
-    'push-subscriptions': PushSubscriptionsSelect<false> | PushSubscriptionsSelect<true>;
-    'push-settings': PushSettingsSelect<false> | PushSettingsSelect<true>;
-    calendars: CalendarsSelect<false> | CalendarsSelect<true>;
-    stamps: StampsSelect<false> | StampsSelect<true>;
-    placements: PlacementsSelect<false> | PlacementsSelect<true>;
-    notes: NotesSelect<false> | NotesSelect<true>;
-    'calendar-prefs': CalendarPrefsSelect<false> | CalendarPrefsSelect<true>;
-    invites: InvitesSelect<false> | InvitesSelect<true>;
-    cards: CardsSelect<false> | CardsSelect<true>;
-    'calendar-feeds': CalendarFeedsSelect<false> | CalendarFeedsSelect<true>;
-    gifts: GiftsSelect<false> | GiftsSelect<true>;
-    'stamp-shapes': StampShapesSelect<false> | StampShapesSelect<true>;
-    'drawing-templates': DrawingTemplatesSelect<false> | DrawingTemplatesSelect<true>;
+    words: WordsSelect<false> | WordsSelect<true>;
+    'word-suggestions': WordSuggestionsSelect<false> | WordSuggestionsSelect<true>;
     'page-views': PageViewsSelect<false> | PageViewsSelect<true>;
     actions: ActionsSelect<false> | ActionsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -87,31 +62,13 @@ export interface Config {
   widgets: {
     collections: CollectionsWidget;
   };
-  user: User | Account;
+  user: User;
   jobs: {
     tasks: unknown;
     workflows: unknown;
   };
 }
 export interface UserAuthOperations {
-  forgotPassword: {
-    email: string;
-    password: string;
-  };
-  login: {
-    email: string;
-    password: string;
-  };
-  registerFirstUser: {
-    email: string;
-    password: string;
-  };
-  unlock: {
-    email: string;
-    password: string;
-  };
-}
-export interface AccountAuthOperations {
   forgotPassword: {
     email: string;
     password: string;
@@ -157,415 +114,35 @@ export interface User {
   collection: 'users';
 }
 /**
- * People using Boop – to look up and to help, not to edit: of an account only the two boxes “Admin” and “Never delete” can be changed here; besides that an account can be deleted or its login unlocked. Deleting an account removes its calendars, its stamps and what it placed elsewhere. Sign-ups never confirmed go after 30 days; accounts unused for 24 months after a warning mail – unless “Never delete” is ticked.
+ * What gets drawn in Kritzel-Omen. Everyone sees a word in their own language; one that lacks a language only comes up in teams that don't need it. A change counts from the next round on.
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "accounts".
+ * via the `definition` "words".
  */
-export interface Account {
+export interface Word {
   id: string;
-  name: string;
-  /**
-   * The language of the mails – the page's at sign-up, then the one the app was last used in. Notifications follow each device's language.
-   */
+  de?: string | null;
+  en?: string | null;
+  title?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Each game's winning word, in the language it was typed in. “Add” puts it into Words – with its name in the other language, or without and filled in there later. “Discard” turns it down for good (delete the entry to let it be suggested again).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "word-suggestions".
+ */
+export interface WordSuggestion {
+  id: string;
+  word: string;
   locale: 'de' | 'en';
-  password?: string | null;
-  /**
-   * Shows this person a link “Open CMS” in the app's account sheet, lets them pick the stamp colors that aren't public (Site → Stamp colors) and send a stamp they drew to every account, as a gift from Boop. Nothing more: the CMS still asks for its own login (Users), and an account never gets into it.
-   */
-  admin?: boolean | null;
-  /**
-   * Keeps this account out of the daily cleanup: no warning mail and no deletion for not using it (24 months), none for an address never confirmed (30 days). The person can still delete the account in the app.
-   */
-  neverDelete?: boolean | null;
-  /**
-   * Last login or sync – once a day at most. Unused for 24 months, the account is deleted, after a mail 30 days ahead.
-   */
-  lastSeenAt?: string | null;
-  /**
-   * When the mail “your account goes in 30 days” went out. Any login or sync takes it back.
-   */
-  deletionWarnedAt?: string | null;
-  /**
-   * A new address the account asked for – not confirmed yet. It becomes the address once the link in the mail to it is opened; unopened, it goes after 24 hours.
-   */
-  pendingEmail?: string | null;
-  /**
-   * Until when the new address can be confirmed.
-   */
-  pendingEmailExpiresAt?: string | null;
-  pendingEmailToken?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  resetPasswordRequestedAt?: string | null;
-  _verified?: boolean | null;
-  _verificationToken?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
-  collection: 'accounts';
-}
-/**
- * Devices that get notifications – one per browser that said yes. They stop with the login they were turned on in, and go when their push service no longer knows them.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "push-subscriptions".
- */
-export interface PushSubscription {
-  id: string;
-  account: string | Account;
-  endpoint: string;
-  keys: {
-    p256dh: string;
-    auth: string;
-  };
-  session?: string | null;
-  timeZone: string;
-  locale: 'de' | 'en';
-  remindedOn?: string | null;
-  /**
-   * When the device last said it still wants them, or a notification last reached it – once a day at most.
-   */
-  lastUsedAt?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * What an account wants to hear of. “Someone invites me to a calendar” and “Boop gives me a stamp” are on until switched off. A calendar not listed is as by default: the reminder and “someone else stamped” on, “someone else changed something” off.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "push-settings".
- */
-export interface PushSetting {
-  id: string;
-  account: string | Account;
-  reminderAt: string;
-  invited?: boolean | null;
-  gifts?: boolean | null;
-  calendars?:
-    | {
-        calendar: string | Calendar;
-        reminder?: boolean | null;
-        stamped?: boolean | null;
-        changed?: boolean | null;
-        id?: string | null;
-      }[]
-    | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * People's calendars. Members see and stamp a calendar; the owner names it, shares it and deletes it.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "calendars".
- */
-export interface Calendar {
-  id: string;
-  name: string;
-  /**
-   * A stamp color's key (“Site” → Stamp colors), e.g. “mint”.
-   */
-  color: string;
-  owner: string | Account;
-  members?: (string | Account)[] | null;
-  /**
-   * Made at sign-up, from when that one couldn't be deleted. No longer used.
-   */
-  personal?: boolean | null;
-  changedAt: string;
-  deleted?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Stamps people drew. Always their owner's – and, if shared, for the members of those calendars too.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "stamps".
- */
-export interface Stamp {
-  id: string;
-  name?: string | null;
-  /**
-   * A stamp color's key (“Site” → Stamp colors), e.g. “mint”.
-   */
-  color: string;
-  shape: string;
-  drawing?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  owner: string | Account;
-  /**
-   * These calendars' members may stamp with it too – empty: only its owner.
-   */
-  sharedWith?: (string | Calendar)[] | null;
-  /**
-   * Legacy – from before a stamp could be shared with several calendars. Counts as one more of “Shared with”.
-   */
-  calendar?: (string | null) | Calendar;
-  /**
-   * Where it came from, when its owner didn't draw it: a card someone sent, or a gift from Boop. A copy – the owner's own stamp.
-   */
-  origin?: {
-    kind?: ('card' | 'gift') | null;
-    from?: (string | null) | Account;
-    name?: string | null;
-    message?: string | null;
-    card?: string | null;
-    gift?: string | null;
-    stamp?: string | null;
-  };
-  /**
-   * A gift from Boop, still wrapped – a parcel on its owner's shelf until they unwrap it.
-   */
-  wrapped?: boolean | null;
-  changedAt: string;
-  deleted?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Stamps placed on a calendar's days.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "placements".
- */
-export interface Placement {
-  id: string;
-  calendar: string | Calendar;
-  date: string;
-  stamp: string | Stamp;
-  x: number;
-  y: number;
-  rotation?: number | null;
-  scale?: number | null;
-  z?: number | null;
-  /**
-   * A stamp color's key (“Site” → Stamp colors), e.g. “mint”.
-   */
-  ink?: string | null;
-  placedBy?: (string | null) | Account;
-  changedAt: string;
-  deleted?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * What happened on a calendar's day – one note per day.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "notes".
- */
-export interface Note {
-  id: string;
-  calendar: string | Calendar;
-  date: string;
-  content?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  editedBy?: (string | null) | Account;
-  changedAt: string;
-  deleted?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * What someone set for a calendar for themselves alone – their color for it, the view it opens in. One per account and calendar, the same on all their devices.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "calendar-prefs".
- */
-export interface CalendarPref {
-  id: string;
-  account: string | Account;
-  calendar: string | Calendar;
-  /**
-   * A stamp color's key (“Site” → Stamp colors), e.g. “mint”.
-   */
-  color?: string | null;
-  start?: ('today' | 'month' | 'year') | null;
-  changedAt: string;
-  deleted?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Invitations to calendars, by address – with an account or without. Gone once answered or taken back, or after 14 days.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "invites".
- */
-export interface Invite {
-  id: string;
-  email: string;
-  calendar: string | Calendar;
-  invitedBy: string | Account;
-  token: string;
-  expiresAt: string;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Stamps sent as a card – a link with the stamp as it was then and a few words. Gone with the stamp or the giver's account; the copies taken stay.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "cards".
- */
-export interface Card {
-  id: string;
-  stamp: string | Stamp;
-  from: string | Account;
-  name?: string | null;
-  color: string;
-  shape: string;
-  drawing?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  message?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "calendar-feeds".
- */
-export interface CalendarFeed {
-  id: string;
-  account: string | Account;
-  calendar: string | Calendar;
-  token: string;
-  lastFetchedAt?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Stamps from Boop for everyone – each account with a confirmed address gets a copy of its own, sees it in the app and, if it wants, as a notification. No mail. The short way: in the app, an account with the “Admin” box opens a stamp it drew and sends it to everyone; it then shows up here. From here: draw the stamp in the app, send it as a card, paste the card's link into a new gift – then “Send to everyone”.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "gifts".
- */
-export interface Gift {
-  id: string;
-  /**
-   * The stamp's name – each account gets it in its language (switch at the top).
-   */
-  name: string;
-  /**
-   * A few words with it, shown in the app – optional.
-   */
-  message?: string | null;
-  /**
-   * The card's link (or its id) – the stamp's shape and drawing come from it, once, when saved. Empty only for a gift sent straight from the app: that one brought its drawing along.
-   */
-  card?: string | null;
-  /**
-   * Empty: the card's color.
-   */
-  color?: string | null;
-  shape?: string | null;
-  drawing?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  stamp?: string | null;
-  /**
-   * When it last went out.
-   */
-  sentAt?: string | null;
-  /**
-   * How many accounts got it – all sendings together.
-   */
-  sentTo?: number | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * The bodies a stamp can have – offered in their order when drawing one. The first is the default – and the shape of any stamp whose own is gone. Everything else – the rim along it, the rubber and block in 3D, the file for a 3D printer – is worked out from the outline. Seeds: “Stamp shapes” brings the code's.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "stamp-shapes".
- */
-export interface StampShape {
-  id: string;
-  /**
-   * The shape's identity – stamps refer to it, e.g. “heart”. Never change or delete a key once it is in use: its stamps would turn into the first shape. To change a shape, change its outline and keep the key.
-   */
   key: string;
   /**
-   * Shown when pointing at it, read out aloud – one per language (switch at the top).
+   * How many voted for it, over all games.
    */
-  name: string;
-  /**
-   * An SVG path (its “d”), in a 100 × 100 box with y down – fit into the stamp as large as it goes, centered, so the box's size doesn't matter. Its largest closed piece (… Z) is the outline. Below: the shape as the app shows it.
-   */
-  d: string;
-  /**
-   * Its place among the shapes – the smallest first, and the first is the default. Empty: after the last. In tens, so one fits in between.
-   */
-  order: number;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Shapes to drag into a drawing – a heart, a star, a speech bubble – in their order. Dropped in, they are lines in the pen's width (each piece of the path one, to edit point by point), or filled areas. Seeds: “Drawing templates” brings the code's.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "drawing-templates".
- */
-export interface DrawingTemplate {
-  id: string;
-  key: string;
-  /**
-   * Shown when pointing at it, read out aloud – one per language (switch at the top).
-   */
-  name: string;
-  /**
-   * An SVG path (its “d”), in a 100 × 100 box with y down – each piece (M …, closed with Z or open) one line. Below: what it drops into a drawing.
-   */
-  d: string;
-  /**
-   * Dropped in as filled areas – its closed pieces, holes where they overlap. Unticked: as lines.
-   */
-  filled?: boolean | null;
-  /**
-   * Its place among the templates – the smallest first. Empty: after the last. In tens, so one fits in between.
-   */
-  order: number;
+  votes: number;
+  status: 'open' | 'discarded';
   updatedAt: string;
   createdAt: string;
 }
@@ -589,22 +166,7 @@ export interface PageView {
  */
 export interface Action {
   id: string;
-  name:
-    | 'account-created'
-    | 'account-verified'
-    | 'login'
-    | 'logout'
-    | 'password-reset-requested'
-    | 'password-reset'
-    | 'calendar-created'
-    | 'calendar-shared'
-    | 'day-opened'
-    | 'stamp-created'
-    | 'stamp-placed'
-    | 'card-created'
-    | 'card-taken'
-    | 'export-table'
-    | 'export-image';
+  name: 'team-opened' | 'team-joined' | 'game-started' | 'game-finished' | 'word-suggested';
   path?: string | null;
   device?: string | null;
   updatedAt: string;
@@ -639,60 +201,12 @@ export interface PayloadLockedDocument {
         value: string | User;
       } | null)
     | ({
-        relationTo: 'accounts';
-        value: string | Account;
+        relationTo: 'words';
+        value: string | Word;
       } | null)
     | ({
-        relationTo: 'push-subscriptions';
-        value: string | PushSubscription;
-      } | null)
-    | ({
-        relationTo: 'push-settings';
-        value: string | PushSetting;
-      } | null)
-    | ({
-        relationTo: 'calendars';
-        value: string | Calendar;
-      } | null)
-    | ({
-        relationTo: 'stamps';
-        value: string | Stamp;
-      } | null)
-    | ({
-        relationTo: 'placements';
-        value: string | Placement;
-      } | null)
-    | ({
-        relationTo: 'notes';
-        value: string | Note;
-      } | null)
-    | ({
-        relationTo: 'calendar-prefs';
-        value: string | CalendarPref;
-      } | null)
-    | ({
-        relationTo: 'invites';
-        value: string | Invite;
-      } | null)
-    | ({
-        relationTo: 'cards';
-        value: string | Card;
-      } | null)
-    | ({
-        relationTo: 'calendar-feeds';
-        value: string | CalendarFeed;
-      } | null)
-    | ({
-        relationTo: 'gifts';
-        value: string | Gift;
-      } | null)
-    | ({
-        relationTo: 'stamp-shapes';
-        value: string | StampShape;
-      } | null)
-    | ({
-        relationTo: 'drawing-templates';
-        value: string | DrawingTemplate;
+        relationTo: 'word-suggestions';
+        value: string | WordSuggestion;
       } | null)
     | ({
         relationTo: 'page-views';
@@ -703,15 +217,10 @@ export interface PayloadLockedDocument {
         value: string | Action;
       } | null);
   globalSlug?: string | null;
-  user:
-    | {
-        relationTo: 'users';
-        value: string | User;
-      }
-    | {
-        relationTo: 'accounts';
-        value: string | Account;
-      };
+  user: {
+    relationTo: 'users';
+    value: string | User;
+  };
   updatedAt: string;
   createdAt: string;
 }
@@ -721,15 +230,10 @@ export interface PayloadLockedDocument {
  */
 export interface PayloadPreference {
   id: string;
-  user:
-    | {
-        relationTo: 'users';
-        value: string | User;
-      }
-    | {
-        relationTo: 'accounts';
-        value: string | Account;
-      };
+  user: {
+    relationTo: 'users';
+    value: string | User;
+  };
   key?: string | null;
   value?:
     | {
@@ -780,258 +284,25 @@ export interface UsersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "accounts_select".
+ * via the `definition` "words_select".
  */
-export interface AccountsSelect<T extends boolean = true> {
-  name?: T;
+export interface WordsSelect<T extends boolean = true> {
+  de?: T;
+  en?: T;
+  title?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "word-suggestions_select".
+ */
+export interface WordSuggestionsSelect<T extends boolean = true> {
+  word?: T;
   locale?: T;
-  password?: T;
-  admin?: T;
-  neverDelete?: T;
-  lastSeenAt?: T;
-  deletionWarnedAt?: T;
-  pendingEmail?: T;
-  pendingEmailExpiresAt?: T;
-  pendingEmailToken?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  email?: T;
-  resetPasswordToken?: T;
-  resetPasswordExpiration?: T;
-  salt?: T;
-  hash?: T;
-  resetPasswordRequestedAt?: T;
-  _verified?: T;
-  _verificationToken?: T;
-  loginAttempts?: T;
-  lockUntil?: T;
-  sessions?:
-    | T
-    | {
-        id?: T;
-        createdAt?: T;
-        expiresAt?: T;
-      };
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "push-subscriptions_select".
- */
-export interface PushSubscriptionsSelect<T extends boolean = true> {
-  account?: T;
-  endpoint?: T;
-  keys?:
-    | T
-    | {
-        p256dh?: T;
-        auth?: T;
-      };
-  session?: T;
-  timeZone?: T;
-  locale?: T;
-  remindedOn?: T;
-  lastUsedAt?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "push-settings_select".
- */
-export interface PushSettingsSelect<T extends boolean = true> {
-  account?: T;
-  reminderAt?: T;
-  invited?: T;
-  gifts?: T;
-  calendars?:
-    | T
-    | {
-        calendar?: T;
-        reminder?: T;
-        stamped?: T;
-        changed?: T;
-        id?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "calendars_select".
- */
-export interface CalendarsSelect<T extends boolean = true> {
-  id?: T;
-  name?: T;
-  color?: T;
-  owner?: T;
-  members?: T;
-  personal?: T;
-  changedAt?: T;
-  deleted?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "stamps_select".
- */
-export interface StampsSelect<T extends boolean = true> {
-  id?: T;
-  name?: T;
-  color?: T;
-  shape?: T;
-  drawing?: T;
-  owner?: T;
-  sharedWith?: T;
-  calendar?: T;
-  origin?:
-    | T
-    | {
-        kind?: T;
-        from?: T;
-        name?: T;
-        message?: T;
-        card?: T;
-        gift?: T;
-        stamp?: T;
-      };
-  wrapped?: T;
-  changedAt?: T;
-  deleted?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "placements_select".
- */
-export interface PlacementsSelect<T extends boolean = true> {
-  id?: T;
-  calendar?: T;
-  date?: T;
-  stamp?: T;
-  x?: T;
-  y?: T;
-  rotation?: T;
-  scale?: T;
-  z?: T;
-  ink?: T;
-  placedBy?: T;
-  changedAt?: T;
-  deleted?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "notes_select".
- */
-export interface NotesSelect<T extends boolean = true> {
-  id?: T;
-  calendar?: T;
-  date?: T;
-  content?: T;
-  editedBy?: T;
-  changedAt?: T;
-  deleted?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "calendar-prefs_select".
- */
-export interface CalendarPrefsSelect<T extends boolean = true> {
-  id?: T;
-  account?: T;
-  calendar?: T;
-  color?: T;
-  start?: T;
-  changedAt?: T;
-  deleted?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "invites_select".
- */
-export interface InvitesSelect<T extends boolean = true> {
-  email?: T;
-  calendar?: T;
-  invitedBy?: T;
-  token?: T;
-  expiresAt?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "cards_select".
- */
-export interface CardsSelect<T extends boolean = true> {
-  id?: T;
-  stamp?: T;
-  from?: T;
-  name?: T;
-  color?: T;
-  shape?: T;
-  drawing?: T;
-  message?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "calendar-feeds_select".
- */
-export interface CalendarFeedsSelect<T extends boolean = true> {
-  account?: T;
-  calendar?: T;
-  token?: T;
-  lastFetchedAt?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "gifts_select".
- */
-export interface GiftsSelect<T extends boolean = true> {
-  name?: T;
-  message?: T;
-  card?: T;
-  color?: T;
-  shape?: T;
-  drawing?: T;
-  stamp?: T;
-  sentAt?: T;
-  sentTo?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "stamp-shapes_select".
- */
-export interface StampShapesSelect<T extends boolean = true> {
   key?: T;
-  name?: T;
-  d?: T;
-  order?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "drawing-templates_select".
- */
-export interface DrawingTemplatesSelect<T extends boolean = true> {
-  key?: T;
-  name?: T;
-  d?: T;
-  filled?: T;
-  order?: T;
+  votes?: T;
+  status?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1100,7 +371,7 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   createdAt?: T;
 }
 /**
- * The owner's address for the imprint and privacy policy, the link to mxwr.de and the colors to stamp with. The shapes – a stamp's and those to drag into a drawing – are under Content.
+ * The owner's address for the imprint and privacy policy, and the link to mxwr.de.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site".
@@ -1116,32 +387,6 @@ export interface Site {
     city: string;
     country: string;
   };
-  /**
-   * The inks to pick from – for a stamp, a calendar and the ink pads, in this order. The first one is the default – and the color of anything whose own is gone. One that isn't public is for Boop's gifts (Content → Gifts): only accounts with the “Admin” box can pick it.
-   */
-  stampColors: {
-    /**
-     * The color's identity – stamps, calendars and prints refer to it, e.g. “mint”. Never change or delete a key once it is in use: whatever wears it would turn into the first color. To change a color, change its hex and name and keep the key – everything in it follows.
-     */
-    key: string;
-    /**
-     * As #rrggbb, e.g. #22c993 – or pick it. Below: a stamp in it, as the app shows it.
-     */
-    color: string;
-    /**
-     * Shown when pointing at it, read out aloud – one per language (switch at the top).
-     */
-    name: string;
-    /**
-     * Anyone can pick it. Unticked, it is for Boop's gifts: only accounts with the “Admin” box can pick it – to draw a gift in it. Everyone sees it on what wears it.
-     */
-    public?: boolean | null;
-    /**
-     * How what is drawn in it looks – the doodle and rim, on the stamp in 3D and on its prints. Only for a color that isn't public: a public one stays plain. Empty: like any other.
-     */
-    finish?: ('metal' | 'glitter' | 'holo' | 'wood' | 'confetti' | 'stars' | 'marble' | 'heat') | null;
-    id?: string | null;
-  }[];
   links: {
     /**
      * The legal text's “Site link”. Keep the utm part – it shows where visits came from.
@@ -1187,7 +432,7 @@ export interface Translation {
   id: string;
   meta?: {
     /**
-     * DE: Boop – dein Doodle-Stempelkalender  ·  EN: Boop – your doodle stamp calendar
+     * DE: Boop – kleine Spiele für euch zusammen  ·  EN: Boop – little games to play together
      */
     title?: string | null;
     /**
@@ -1195,57 +440,41 @@ export interface Translation {
      */
     short?: string | null;
     /**
-     * DE: Zeichne deine eigenen Stempel und boop sie auf deine Tage. Ein süßer Stempelkalender für dich, deine Freund:innen und deine Familie – auch offline.  ·  EN: Draw your own stamps and boop them onto your days. A cute stamp calendar for you, your friends and your family – offline too.
+     * DE: Kleine Spiele für Freund:innen und Familie, direkt im Browser: Team eröffnen, Code verschicken, losspielen. Ohne Konto, ohne Installation.  ·  EN: Little games for friends and family, right in the browser: open a team, send the code, play. No account, nothing to install.
      */
     description?: string | null;
     keywords?: {
       /**
-       * DE: Stempelkalender  ·  EN: stamp calendar
+       * DE: Online-Spiele  ·  EN: online games
        */
       _0?: string | null;
       /**
-       * DE: Doodle  ·  EN: doodle
+       * DE: Spiele mit Freunden  ·  EN: games with friends
        */
       _1?: string | null;
       /**
-       * DE: Kalender  ·  EN: calendar
+       * DE: Partyspiel  ·  EN: party game
        */
       _2?: string | null;
       /**
-       * DE: Habit Tracker  ·  EN: habit tracker
+       * DE: Zeichenspiel  ·  EN: drawing game
        */
       _3?: string | null;
       /**
-       * DE: Stimmungskalender  ·  EN: mood calendar
+       * DE: Browserspiel  ·  EN: browser game
        */
       _4?: string | null;
       /**
-       * DE: geteilter Kalender  ·  EN: shared calendar
+       * DE: ohne Anmeldung  ·  EN: no sign-up
        */
       _5?: string | null;
       /**
-       * DE: Stempel zeichnen  ·  EN: draw stamps
+       * DE: kooperativ  ·  EN: cooperative
        */
       _6?: string | null;
     };
   };
   nav?: {
-    /**
-     * DE: Anmelden  ·  EN: Log in
-     */
-    login?: string | null;
-    /**
-     * DE: Konto erstellen  ·  EN: Create account
-     */
-    register?: string | null;
-    /**
-     * DE: Zur App  ·  EN: Open the app
-     */
-    openApp?: string | null;
-    /**
-     * DE: Ein paar Änderungen sind noch nicht abgeglichen – melde dich in der App ab.  ·  EN: A few changes aren't synced yet – log out in the app.
-     */
-    logoutInApp?: string | null;
     /**
      * DE: Impressum & Datenschutz  ·  EN: Imprint & privacy
      */
@@ -1255,2019 +484,545 @@ export interface Translation {
      */
     home?: string | null;
   };
-  landing?: {
-    /**
-     * DE: Doodle-Stempelkalender  ·  EN: Doodle stamp calendar
-     */
-    kicker?: string | null;
+  hub?: {
     title?: {
       /**
-       * DE: Jeder Tag verdient einen   ·  EN: Every day deserves a
+       * DE: Spielt doch mal wieder   ·  EN: Time to play
        */
       _0?: string | null;
       /**
-       * DE: Boop  ·  EN: boop
+       * DE: zusammen  ·  EN: together
        */
       _1?: string | null;
       /**
-       * DE: .  ·  EN: .
+       * DE: .  ·  EN:  again.
        */
       _2?: string | null;
     };
     /**
-     * DE: Zeichne deine eigenen kleinen Stempel, boop sie auf deine Tage und sieh zu, wie dein Jahr bunt wird. Allein oder zusammen mit deinen Liebsten.  ·  EN: Draw your own little stamps, boop them onto your days and watch your year fill with color. On your own or together with your favorite people.
+     * DE: Kleine Spiele für euch, direkt im Browser. Ein Team eröffnen, den Code verschicken, losspielen – ohne Konto.  ·  EN: Little games for you and your people, right in the browser. Open a team, send the code, play – no account.
      */
     lead?: string | null;
     /**
-     * DE: Kostenlos loslegen  ·  EN: Start for free
+     * DE: Schon einen Code?  ·  EN: Got a code?
      */
-    cta?: string | null;
+    joinTitle?: string | null;
     /**
-     * DE: Kalender öffnen  ·  EN: Open calendar
+     * DE: Mitspielen  ·  EN: Join in
      */
-    ctaApp?: string | null;
+    join?: string | null;
     /**
-     * DE: Was Boop kann  ·  EN: What Boop does
+     * DE: Die Spiele  ·  EN: The games
      */
-    featuresTitle?: string | null;
-    features?: {
-      _0?: {
-        /**
-         * DE: Eigene Stempel  ·  EN: Your own stamps
-         */
-        title?: string | null;
-        /**
-         * DE: Kritzel deinen Stempel selbst – eine Farbe, ein paar Striche, fertig. Ein Herz fürs Training, eine Wolke für Regentage.  ·  EN: Doodle your stamp yourself – one color, a few lines, done. A heart for workouts, a cloud for rainy days.
-         */
-        text?: string | null;
-      };
-      _1?: {
-        /**
-         * DE: Boop auf jeden Tag  ·  EN: Boop every day
-         */
-        title?: string | null;
-        /**
-         * DE: Öffne einen Tag und setz so viele Stempel, wie du magst – verschieben, drehen, stapeln.  ·  EN: Open a day and place as many stamps as you like – move them, turn them, stack them.
-         */
-        text?: string | null;
-      };
-      _2?: {
-        /**
-         * DE: Zusammen stempeln  ·  EN: Stamp together
-         */
-        title?: string | null;
-        /**
-         * DE: Teile Kalender mit Freund:innen oder der Familie. Alle stempeln mit, jede:r mit eigenen Stempeln.  ·  EN: Share calendars with friends or family. Everyone stamps along, each with their own stamps.
-         */
-        text?: string | null;
-      };
-      _3?: {
-        /**
-         * DE: Auch offline  ·  EN: Offline too
-         */
-        title?: string | null;
-        /**
-         * DE: Boop lässt sich wie eine App installieren und funktioniert ohne Netz. Sobald du wieder online bist, wird alles abgeglichen.  ·  EN: Install Boop like an app and use it without a connection. Once you're back online, everything syncs.
-         */
-        text?: string | null;
-      };
+    games?: string | null;
+    /**
+     * DE: Spielen  ·  EN: Play
+     */
+    open?: string | null;
+    /**
+     * DE: Das nächste Spiel wird noch gekritzelt …  ·  EN: The next game is still being scribbled …
+     */
+    soon?: string | null;
+  };
+  games?: {
+    ko?: {
+      /**
+       * DE: Kritzel-Omen  ·  EN: Kritzel-Omen
+       */
+      name?: string | null;
+      /**
+       * DE: Das Zeichenspiel für alle, die nicht zeichnen können  ·  EN: The drawing game for everyone who can't draw
+       */
+      tagline?: string | null;
+      /**
+       * DE: Findet eure Wörter in einem Gewirr aus Linien – und ahnt gemeinsam, welche gar nicht im Spiel sind. Kostenlos, im Browser, ohne Konto.  ·  EN: Find your words in a tangle of lines – and sense together which ones aren't in the game at all. Free, in the browser, no account.
+       */
+      description?: string | null;
+      /**
+       * DE: {min}–{max} Leute  ·  EN: {min}–{max} people  ·  Keeps {min}, {max}
+       */
+      players?: string | null;
+      /**
+       * DE: Alle zusammen  ·  EN: All together
+       */
+      kind?: string | null;
     };
+  };
+  rooms?: {
     /**
-     * DE: So einfach geht's  ·  EN: How it works
+     * DE: Dein Name  ·  EN: Your name
+     */
+    name?: string | null;
+    /**
+     * DE: Wie heißt du?  ·  EN: What's your name?
+     */
+    namePlaceholder?: string | null;
+    /**
+     * DE: Teamcode  ·  EN: Team code
+     */
+    code?: string | null;
+    /**
+     * DE: Neues Team  ·  EN: New team
+     */
+    createTitle?: string | null;
+    /**
+     * DE: Du eröffnest, die anderen kommen mit dem Code dazu.  ·  EN: You open it, the others join with the code.
+     */
+    createText?: string | null;
+    /**
+     * DE: Team eröffnen  ·  EN: Open a team
+     */
+    create?: string | null;
+    /**
+     * DE: Mitspielen  ·  EN: Join in
+     */
+    joinTitle?: string | null;
+    /**
+     * DE: Jemand hat dir einen Code geschickt?  ·  EN: Somebody sent you a code?
+     */
+    joinText?: string | null;
+    /**
+     * DE: Beitreten  ·  EN: Join
+     */
+    join?: string | null;
+    /**
+     * DE: Team {code}  ·  EN: Team {code}  ·  Keeps {code}
+     */
+    doorTitle?: string | null;
+    /**
+     * DE: Sag noch kurz, wie du heißt – dann bist du dabei.  ·  EN: Just tell us your name – then you're in.
+     */
+    doorText?: string | null;
+    /**
+     * DE: Moment …  ·  EN: One moment …
+     */
+    loading?: string | null;
+    /**
+     * DE: Verbindung weg – ich versuch's weiter …  ·  EN: Connection lost – still trying …
+     */
+    reconnecting?: string | null;
+    /**
+     * DE: Einladen  ·  EN: Invite
+     */
+    share?: string | null;
+    /**
+     * DE: Link kopiert!  ·  EN: Link copied!
+     */
+    copied?: string | null;
+    /**
+     * DE: Spiel mit bei {game}! Teamcode: {code}  ·  EN: Come play {game}! Team code: {code}  ·  Keeps {game}, {code}
+     */
+    shareText?: string | null;
+    /**
+     * DE: Verlassen  ·  EN: Leave
+     */
+    leave?: string | null;
+    /**
+     * DE: Das Team wirklich verlassen?  ·  EN: Really leave the team?
+     */
+    leaveSure?: string | null;
+    /**
+     * DE: Host  ·  EN: Host
+     */
+    host?: string | null;
+    /**
+     * DE: du  ·  EN: you
+     */
+    you?: string | null;
+    /**
+     * DE: gerade weg  ·  EN: away
+     */
+    away?: string | null;
+    /**
+     * DE: {name} entfernen  ·  EN: Remove {name}  ·  Keeps {name}
+     */
+    remove_?: string | null;
+    /**
+     * DE: {name} aus dem Team nehmen?  ·  EN: Take {name} out of the team?  ·  Keeps {name}
+     */
+    removeSure?: string | null;
+    /**
+     * DE: Neu anfangen  ·  EN: Start over
+     */
+    startOver?: string | null;
+    errors_?: {
+      /**
+       * DE: Dieses Team gibt es nicht (mehr).  ·  EN: This team doesn't exist (any more).
+       */
+      gone?: string | null;
+      /**
+       * DE: Du bist nicht mehr in diesem Team.  ·  EN: You're no longer in this team.
+       */
+      out?: string | null;
+      /**
+       * DE: Das Team ist leider schon voll.  ·  EN: Sorry, the team is full.
+       */
+      full?: string | null;
+      /**
+       * DE: Wie heißt du denn?  ·  EN: And your name is?
+       */
+      name?: string | null;
+      /**
+       * DE: Ein Code hat fünf Buchstaben.  ·  EN: A code has five letters.
+       */
+      code?: string | null;
+      /**
+       * DE: Gerade ist richtig viel los. Versuch es gleich noch einmal.  ·  EN: It's really busy right now. Try again in a moment.
+       */
+      busy?: string | null;
+      /**
+       * DE: Langsam, langsam! Versuch es gleich noch einmal.  ·  EN: Easy, easy! Try again in a moment.
+       */
+      tooMany?: string | null;
+      /**
+       * DE: Das darf nur der Host.  ·  EN: Only the host can do that.
+       */
+      host?: string | null;
+      /**
+       * DE: Da war schon jemand schneller.  ·  EN: Somebody was faster.
+       */
+      late?: string | null;
+      /**
+       * DE: Das hat nicht geklappt. Versuch es noch einmal.  ·  EN: That didn't work. Please try again.
+       */
+      failed?: string | null;
+      /**
+       * DE: Das hat nicht geklappt. Lade die Seite einmal neu.  ·  EN: That didn't work. Please reload the page.
+       */
+      unknown?: string | null;
+      /**
+       * DE: Allein geht's nicht – ihr müsst mindestens zu zweit sein.  ·  EN: Not on your own – it takes at least two.
+       */
+      fewPlayers?: string | null;
+      /**
+       * DE: Es braucht mindestens zwei Zeichnungen.  ·  EN: It takes at least two drawings.
+       */
+      fewDrawings?: string | null;
+      /**
+       * DE: Da ist noch gar nichts gezeichnet.  ·  EN: There's nothing drawn yet.
+       */
+      empty?: string | null;
+      /**
+       * DE: Du bist gerade nicht dran.  ·  EN: It's not your turn.
+       */
+      notYou?: string | null;
+      /**
+       * DE: Das ist dein eigenes Wort!  ·  EN: That's your own word!
+       */
+      ownWord?: string | null;
+      /**
+       * DE: Nur Buchstaben, 2 bis 24 Zeichen.  ·  EN: Letters only, 2 to 24 of them.
+       */
+      badWord?: string | null;
+      /**
+       * DE: Das Wort gibt es schon.  ·  EN: We have that word already.
+       */
+      knownWord?: string | null;
+    };
+  };
+  ko?: {
+    /**
+     * DE: So geht's  ·  EN: How it works
      */
     howTitle?: string | null;
     how?: {
       /**
-       * DE: Konto erstellen und E-Mail bestätigen.  ·  EN: Create an account and confirm your email.
+       * DE: Du bekommst ein Wort und eine Karte voller Linien. Zeichne dein Wort – aber nur auf den Linien.  ·  EN: You get a word and a card full of lines. Draw your word – but only along the lines.
        */
       _0?: string | null;
       /**
-       * DE: Deinen ersten Stempel zeichnen.  ·  EN: Draw your first stamp.
+       * DE: Dann liegen alle Wörter offen da, gemischt mit genauso vielen, die niemand gezeichnet hat.  ·  EN: Then all the words lie open, mixed with just as many that nobody drew.
        */
       _1?: string | null;
       /**
-       * DE: Einen Tag antippen – boop!  ·  EN: Tap a day – boop!
+       * DE: Reihum streicht jede:r ein Wort, das nicht im Spiel ist. Streicht ihr ein gezeichnetes, ist das ein Fehler für alle.  ·  EN: In turn, everyone strikes a word that isn't in the game. Strike one that was drawn, and it's a mistake for all of you.
        */
       _2?: string | null;
     };
     /**
-     * DE: Bereit für deinen ersten Boop?  ·  EN: Ready for your first boop?
+     * DE: Runden  ·  EN: Rounds
      */
-    closing?: string | null;
-  };
-  auth?: {
+    rounds?: string | null;
     /**
-     * DE: Wie sollen wir dich nennen?  ·  EN: What should we call you?
+     * DE: Eine Runde weniger  ·  EN: One round less
      */
-    name?: string | null;
+    fewer?: string | null;
     /**
-     * DE: E-Mail-Adresse  ·  EN: Email address
+     * DE: Eine Runde mehr  ·  EN: One round more
      */
-    email?: string | null;
+    more?: string | null;
     /**
-     * DE: Passwort  ·  EN: Password
+     * DE: Los geht's  ·  EN: Let's go
      */
-    password?: string | null;
+    start?: string | null;
     /**
-     * DE: Neues Passwort  ·  EN: New password
+     * DE: {name} startet das Spiel.  ·  EN: {name} starts the game.  ·  Keeps {name}
      */
-    newPassword?: string | null;
+    waitHost?: string | null;
     /**
-     * DE: Mindestens 8 Zeichen.  ·  EN: At least 8 characters.
+     * DE: Noch mindestens eine Person, dann kann's losgehen.  ·  EN: At least one more person, then you can start.
      */
-    passwordHint?: string | null;
-    weakPassword?: {
-      /**
-       * DE: Dein Name oder deine Adresse steckt darin – darauf kommt man schnell.  ·  EN: Your name or address is in it – that's an easy guess.
-       */
-      personal?: string | null;
-      /**
-       * DE: „Boop“ ist bei Boop das Erste, was jemand probiert.  ·  EN: “Boop” is the first thing anyone tries at Boop.
-       */
-      boop?: string | null;
-      /**
-       * DE: Folgen und Wiederholungen wie „1234“ oder „aaaa“ sind schnell erraten.  ·  EN: Runs and repeats like “1234” or “aaaa” are quick to guess.
-       */
-      pattern?: string | null;
-      /**
-       * DE: Nur Ziffern oder ein Datum sind schnell erraten.  ·  EN: Digits alone or a date are quick to guess.
-       */
-      digits?: string | null;
-      /**
-       * DE: Das gehört zu den Passwörtern, die zuerst probiert werden – auch mit Ziffern dahinter.  ·  EN: That's one of the passwords tried first – even with digits added.
-       */
-      common?: string | null;
-      /**
-       * DE: Recht kurz – unter {min} Zeichen ist ein Passwort schnell erraten.  ·  EN: Rather short – under {min} characters a password is quick to guess.  ·  May use {min}
-       */
-      short?: string | null;
-      /**
-       * DE: Drei, vier zufällige Wörter sind lang und gut zu merken.  ·  EN: Three or four random words are long and easy to remember.
-       */
-      tip?: string | null;
-    };
-    /**
-     * DE: Einen Moment …  ·  EN: One moment …
-     */
-    working?: string | null;
-    /**
-     * DE: Das hat nicht geklappt. Versuch es bitte noch einmal.  ·  EN: That didn't work. Please try again.
-     */
-    failed?: string | null;
-    /**
-     * DE: Du bist offline – dafür brauchst du eine Verbindung.  ·  EN: You're offline – this needs a connection.
-     */
-    offline?: string | null;
-    login?: {
-      /**
-       * DE: Willkommen zurück  ·  EN: Welcome back
-       */
-      title?: string | null;
-      /**
-       * DE: Anmelden  ·  EN: Log in
-       */
-      submit?: string | null;
-      /**
-       * DE: Noch kein Konto?  ·  EN: No account yet?
-       */
-      noAccount?: string | null;
-      /**
-       * DE: Passwort vergessen?  ·  EN: Forgot your password?
-       */
-      forgot?: string | null;
-      /**
-       * DE: E-Mail oder Passwort stimmen nicht.  ·  EN: Email or password don't match.
-       */
-      wrong?: string | null;
-      /**
-       * DE: Bitte bestätige zuerst deine E-Mail-Adresse – schau in dein Postfach.  ·  EN: Please confirm your email address first – check your inbox.
-       */
-      unverified?: string | null;
-      /**
-       * DE: Zu viele Versuche. Warte ein paar Minuten oder setz dein Passwort zurück.  ·  EN: Too many tries. Wait a few minutes or reset your password.
-       */
-      locked?: string | null;
-      /**
-       * DE: Angemeldet bleiben  ·  EN: Stay logged in
-       */
-      remember?: string | null;
-      /**
-       * DE: Ohne Haken bist du abgemeldet, sobald du den Browser schließt – spätestens nach einem Tag.  ·  EN: Without the tick you're logged out once you close the browser – after a day at the latest.
-       */
-      rememberOff?: string | null;
-    };
-    register?: {
-      /**
-       * DE: Konto erstellen  ·  EN: Create account
-       */
-      title?: string | null;
-      /**
-       * DE: Konto erstellen  ·  EN: Create account
-       */
-      submit?: string | null;
-      /**
-       * DE: Schon ein Konto?  ·  EN: Already have an account?
-       */
-      haveAccount?: string | null;
-      /**
-       * DE: Mit dem Konto gelten unsere Hinweise zum Datenschutz.  ·  EN: Our privacy notes apply to your account.
-       */
-      privacy?: string | null;
-      /**
-       * DE: Schau in dein Postfach!  ·  EN: Check your inbox!
-       */
-      doneTitle?: string | null;
-      /**
-       * DE: Wir haben dir eine Mail geschickt. Bestätige darin deine Adresse, dann kannst du dich anmelden.  ·  EN: We've sent you a mail. Confirm your address there, then you can log in.
-       */
-      doneText?: string | null;
-      /**
-       * DE: Mit dieser Adresse gibt es schon ein Konto.  ·  EN: There's already an account with this address.
-       */
-      taken?: string | null;
-      /**
-       * DE: Zu viele Anmeldungen von hier – versuch es später noch einmal.  ·  EN: Too many sign-ups from here – please try again later.
-       */
-      tooMany?: string | null;
-    };
-    forgot?: {
-      /**
-       * DE: Passwort vergessen  ·  EN: Forgot password
-       */
-      title?: string | null;
-      /**
-       * DE: Gib deine Adresse ein – wir schicken dir einen Link für ein neues Passwort.  ·  EN: Enter your address – we'll send you a link for a new password.
-       */
-      text?: string | null;
-      /**
-       * DE: Link schicken  ·  EN: Send link
-       */
-      submit?: string | null;
-      /**
-       * DE: Unterwegs!  ·  EN: On its way!
-       */
-      doneTitle?: string | null;
-      /**
-       * DE: Wenn es ein Konto mit dieser Adresse gibt, ist der Link jetzt in deinem Postfach. Er gilt eine Stunde.  ·  EN: If there's an account with this address, the link is in your inbox now. It's valid for one hour.
-       */
-      doneText?: string | null;
-    };
-    reset?: {
-      /**
-       * DE: Neues Passwort  ·  EN: New password
-       */
-      title?: string | null;
-      /**
-       * DE: Passwort speichern  ·  EN: Save password
-       */
-      submit?: string | null;
-      /**
-       * DE: Der Link ist abgelaufen oder wurde schon benutzt. Fordere einfach einen neuen an.  ·  EN: The link has expired or was already used. Simply ask for a new one.
-       */
-      invalid?: string | null;
-    };
-    invite?: {
-      /**
-       * DE: Du bist eingeladen!  ·  EN: You're invited!
-       */
-      title?: string | null;
-      /**
-       * DE: {from} möchte den Kalender „{calendar}“ mit dir teilen.  ·  EN: {from} would like to share the calendar “{calendar}” with you.  ·  Keeps {from}, {calendar}
-       */
-      text?: string | null;
-      /**
-       * DE: Die Einladung gilt bis zum {date} Uhr.  ·  EN: The invitation is valid until {date}.  ·  Keeps {date}
-       */
-      until?: string | null;
-      /**
-       * DE: Erstell ein kostenloses Konto oder melde dich an – dann bist du dabei.  ·  EN: Create a free account or log in – and you're in.
-       */
-      account?: string | null;
-      /**
-       * DE: Einladung abgelaufen  ·  EN: Invitation expired
-       */
-      expiredTitle?: string | null;
-      expired?: {
-        /**
-         * DE: Einladungen gelten {days} Tage – diese ist leider abgelaufen. Frag {from} einfach nach einer neuen.  ·  EN: Invitations are valid for {days} days – this one has expired, sorry. Just ask {from} for a new one.  ·  Keeps {from}  ·  May use {days}
-         */
-        named?: string | null;
-        /**
-         * DE: Einladungen gelten {days} Tage – diese ist leider abgelaufen. Frag einfach nach einer neuen.  ·  EN: Invitations are valid for {days} days – this one has expired, sorry. Just ask for a new one.  ·  May use {days}
-         */
-        unnamed?: string | null;
-      };
-      /**
-       * DE: Diese Einladung gibt es nicht mehr – sie wurde schon benutzt, zurückgezogen oder ist nach {days} Tagen abgelaufen. Frag einfach nach einer neuen.  ·  EN: This invitation doesn't exist anymore – it was used, taken back or expired after {days} days. Just ask for a new one.  ·  May use {days}
-       */
-      invalid?: string | null;
-    };
-    verify?: {
-      /**
-       * DE: Adresse bestätigen  ·  EN: Confirm address
-       */
-      title?: string | null;
-      /**
-       * DE: Wir bestätigen deine Adresse …  ·  EN: Confirming your address …
-       */
-      working?: string | null;
-      /**
-       * DE: Geschafft – deine Adresse ist bestätigt!  ·  EN: Done – your address is confirmed!
-       */
-      done?: string | null;
-      /**
-       * DE: Der Link ist ungültig oder wurde schon benutzt. Vielleicht ist deine Adresse schon bestätigt?  ·  EN: The link is invalid or was already used. Maybe your address is confirmed already?
-       */
-      failed?: string | null;
-      /**
-       * DE: Zur Anmeldung  ·  EN: Go to log in
-       */
-      toLogin?: string | null;
-    };
-    changeEmail?: {
-      /**
-       * DE: Neue Adresse bestätigen  ·  EN: Confirm new address
-       */
-      title?: string | null;
-      /**
-       * DE: Ein Klick noch – dann meldest du dich bei Boop mit deiner neuen Adresse an.  ·  EN: One more click – then you log in to Boop with your new address.
-       */
-      text?: string | null;
-      /**
-       * DE: Jetzt bestätigen  ·  EN: Confirm now
-       */
-      submit?: string | null;
-      /**
-       * DE: Geschafft – ab jetzt meldest du dich mit deiner neuen Adresse an.  ·  EN: Done – from now on you log in with your new address.
-       */
-      done?: string | null;
-      /**
-       * DE: Der Link ist abgelaufen oder wurde schon benutzt. Vielleicht ist deine Adresse schon geändert? Sonst fordere in der App unter „Konto“ einfach einen neuen an.  ·  EN: The link has expired or was already used. Maybe your address is changed already? Otherwise simply ask for a new one in the app under “Account”.
-       */
-      failed?: string | null;
-      /**
-       * DE: Mit dieser Adresse gibt es inzwischen ein anderes Konto. Deine bisherige Adresse bleibt, wie sie ist.  ·  EN: There's another account with this address by now. Your address stays as it is.
-       */
-      taken?: string | null;
-      /**
-       * DE: Zu Boop  ·  EN: Open Boop
-       */
-      toApp?: string | null;
-    };
-  };
-  app?: {
-    /**
-     * DE: Boop lädt …  ·  EN: Boop is loading …
-     */
-    loading?: string | null;
-    hello?: {
-      /**
-       * DE: Hallo {name}!  ·  EN: Hi {name}!  ·  Keeps {name}
-       */
-      named?: string | null;
-      /**
-       * DE: Hallo!  ·  EN: Hi!
-       */
-      unnamed?: string | null;
-    };
-    /**
-     * DE: Welcher Tag bekommt heute einen Boop?  ·  EN: Which day gets a boop today?
-     */
-    lead?: string | null;
-    /**
-     * DE: Offline – wir gleichen ab, sobald du wieder Netz hast  ·  EN: Offline – we'll sync once you're back online
-     */
-    offline?: string | null;
-    /**
-     * DE: Gleiche ab …  ·  EN: Syncing …
-     */
-    syncing?: string | null;
-    pending?: {
-      /**
-       * DE: 1 Änderung wartet  ·  EN: 1 change waiting
-       */
-      one?: string | null;
-      /**
-       * DE: {n} Änderungen warten  ·  EN: {n} changes waiting  ·  Keeps {n}
-       */
-      many?: string | null;
-    };
-    /**
-     * DE: Alles abgeglichen  ·  EN: All synced
-     */
-    synced?: string | null;
-    sync?: {
-      /**
-       * DE: Alles liegt sicher auf dem Server – auch für deine anderen Geräte.  ·  EN: Everything's safe on the server – ready for your other devices too.
-       */
-      synced?: string | null;
-      /**
-       * DE: Deine Änderungen sind gerade unterwegs.  ·  EN: Your changes are on their way.
-       */
-      syncing?: string | null;
-      /**
-       * DE: Sie liegen sicher auf deinem Gerät und gehen gleich raus.  ·  EN: They're safe on this device and go out in a moment.
-       */
-      pending?: string | null;
-      /**
-       * DE: Boop geht trotzdem weiter – nichts geht verloren.  ·  EN: Boop keeps going anyway – nothing gets lost.
-       */
-      offline?: string | null;
-      /**
-       * DE: Offline  ·  EN: Offline
-       */
-      offlineTitle?: string | null;
-      /**
-       * DE: Boop speichert alles zuerst auf deinem Gerät und schickt es los, sobald Netz da ist: gleich nach jeder Änderung, wenn du wieder online bist, beim Öffnen und alle 30 Sekunden.  ·  EN: Boop keeps everything on your device first and sends it off once there's a connection: right after each change, when you're back online, when you open the app and every 30 seconds.
-       */
-      how?: string | null;
-      /**
-       * DE: Jetzt abgleichen  ·  EN: Sync now
-       */
-      now?: string | null;
-    };
-    /**
-     * DE: Du bist offline. Melde dich einmal mit Verbindung an – danach klappt Boop auch ohne Netz.  ·  EN: You're offline. Log in once with a connection – after that Boop works offline too.
-     */
-    offlineNoAccount?: string | null;
-    /**
-     * DE: Kalender  ·  EN: Calendars
-     */
-    calendars?: string | null;
-    /**
-     * DE: Neuer Kalender  ·  EN: New calendar
-     */
-    newCalendar?: string | null;
-    /**
-     * DE: Name des Kalenders  ·  EN: Calendar name
-     */
-    newCalendarName?: string | null;
-    /**
-     * DE: z. B. Familie, Sport, Reise …  ·  EN: e.g. family, workouts, trip …
-     */
-    calendarPlaceholder?: string | null;
-    /**
-     * DE: Anlegen  ·  EN: Create
-     */
-    create?: string | null;
-    /**
-     * DE: Kalender löschen  ·  EN: Delete calendar
-     */
-    deleteCalendar?: string | null;
-    /**
-     * DE: „{name}“ mit allen Stempeln darauf löschen? Das lässt sich nicht rückgängig machen.  ·  EN: Delete “{name}” with all its stamps? This can't be undone.  ·  Keeps {name}
-     */
-    deleteCalendarConfirm?: string | null;
-    /**
-     * DE: Noch kein Kalender – leg einen an, dann geht's los.  ·  EN: No calendar yet – make one to get going.
-     */
-    noCalendar?: string | null;
-    /**
-     * DE: Mein Kalender  ·  EN: My calendar
-     */
-    firstCalendar?: string | null;
-    /**
-     * DE: Deine Stempel  ·  EN: Your stamps
-     */
-    stamps?: string | null;
-    /**
-     * DE: Noch keine Stempel – mal deinen ersten!  ·  EN: No stamps yet – draw your first one!
-     */
-    noStamps?: string | null;
-    /**
-     * DE: Neuer Stempel  ·  EN: New stamp
-     */
-    newStamp?: string | null;
-    pile?: {
-      /**
-       * DE: Deine Stempel – noch keine  ·  EN: Your stamps – none yet
-       */
-      none?: string | null;
-      /**
-       * DE: Deine Stempel – 1 Stempel  ·  EN: Your stamps – 1 stamp
-       */
-      one?: string | null;
-      /**
-       * DE: Deine Stempel – {n} Stempel  ·  EN: Your stamps – {n} stamps  ·  Keeps {n}
-       */
-      many?: string | null;
-    };
-    /**
-     * DE: Kalender  ·  EN: Calendars
-     */
-    backToCalendars?: string | null;
-    /**
-     * DE: Zurück zum Kalender {name}  ·  EN: Back to the calendar {name}  ·  Keeps {name}
-     */
-    backToCalendar?: string | null;
-    /**
-     * DE: Heute  ·  EN: Today
-     */
-    today?: string | null;
-    /**
-     * DE: Vorheriger Monat  ·  EN: Previous month
-     */
-    prev?: string | null;
-    /**
-     * DE: Nächster Monat  ·  EN: Next month
-     */
-    next?: string | null;
-    months?: {
-      /**
-       * DE: Januar  ·  EN: January
-       */
-      _0?: string | null;
-      /**
-       * DE: Februar  ·  EN: February
-       */
-      _1?: string | null;
-      /**
-       * DE: März  ·  EN: March
-       */
-      _2?: string | null;
-      /**
-       * DE: April  ·  EN: April
-       */
-      _3?: string | null;
-      /**
-       * DE: Mai  ·  EN: May
-       */
-      _4?: string | null;
-      /**
-       * DE: Juni  ·  EN: June
-       */
-      _5?: string | null;
-      /**
-       * DE: Juli  ·  EN: July
-       */
-      _6?: string | null;
-      /**
-       * DE: August  ·  EN: August
-       */
-      _7?: string | null;
-      /**
-       * DE: September  ·  EN: September
-       */
-      _8?: string | null;
-      /**
-       * DE: Oktober  ·  EN: October
-       */
-      _9?: string | null;
-      /**
-       * DE: November  ·  EN: November
-       */
-      _10?: string | null;
-      /**
-       * DE: Dezember  ·  EN: December
-       */
-      _11?: string | null;
-    };
-    weekdays?: {
-      /**
-       * DE: Mo  ·  EN: Mon
-       */
-      _0?: string | null;
-      /**
-       * DE: Di  ·  EN: Tue
-       */
-      _1?: string | null;
-      /**
-       * DE: Mi  ·  EN: Wed
-       */
-      _2?: string | null;
-      /**
-       * DE: Do  ·  EN: Thu
-       */
-      _3?: string | null;
-      /**
-       * DE: Fr  ·  EN: Fri
-       */
-      _4?: string | null;
-      /**
-       * DE: Sa  ·  EN: Sat
-       */
-      _5?: string | null;
-      /**
-       * DE: So  ·  EN: Sun
-       */
-      _6?: string | null;
-    };
-    view?: {
-      /**
-       * DE: Ansicht  ·  EN: View
-       */
-      label?: string | null;
-      /**
-       * DE: Heute  ·  EN: Today
-       */
-      today?: string | null;
-      /**
-       * DE: Monat  ·  EN: Month
-       */
-      month?: string | null;
-      /**
-       * DE: Jahr  ·  EN: Year
-       */
-      year?: string | null;
-      /**
-       * DE: Vorheriges Jahr  ·  EN: Previous year
-       */
-      prevYear?: string | null;
-      /**
-       * DE: Nächstes Jahr  ·  EN: Next year
-       */
-      nextYear?: string | null;
-      /**
-       * DE: Dieser Monat  ·  EN: This month
-       */
-      thisMonth?: string | null;
-      /**
-       * DE: Dieses Jahr  ·  EN: This year
-       */
-      thisYear?: string | null;
-    };
-    draw?: {
-      /**
-       * DE: Neuer Stempel  ·  EN: New stamp
-       */
-      title?: string | null;
-      /**
-       * DE: Name (optional)  ·  EN: Name (optional)
-       */
-      name?: string | null;
-      /**
-       * DE: z. B. Sport, Regentag, Kuss …  ·  EN: e.g. workout, rainy day, kiss …
-       */
-      namePlaceholder?: string | null;
-      /**
-       * DE: Farbe  ·  EN: Color
-       */
-      color?: string | null;
-      /**
-       * DE: Form  ·  EN: Shape
-       */
-      shape?: string | null;
-      /**
-       * DE: Zurück  ·  EN: Undo
-       */
-      undo?: string | null;
-      /**
-       * DE: Wiederholen  ·  EN: Redo
-       */
-      redo?: string | null;
-      /**
-       * DE: Leeren  ·  EN: Clear
-       */
-      clear?: string | null;
-      /**
-       * DE: Zeichnung verwerfen?  ·  EN: Throw the drawing away?
-       */
-      leaveTitle?: string | null;
-      /**
-       * DE: Was du gezeichnet hast, ist dann weg.  ·  EN: What you've drawn will be gone.
-       */
-      leaveText?: string | null;
-      /**
-       * DE: Weiter malen  ·  EN: Keep drawing
-       */
-      leaveStay?: string | null;
-      /**
-       * DE: Verwerfen  ·  EN: Throw away
-       */
-      leaveGo?: string | null;
-      /**
-       * DE: Stempel bearbeiten  ·  EN: Edit stamp
-       */
-      editTitle?: string | null;
-      /**
-       * DE: Änderungen verwerfen?  ·  EN: Throw the changes away?
-       */
-      editLeaveTitle?: string | null;
-      /**
-       * DE: Dein Stempel bleibt dann, wie er war.  ·  EN: Your stamp stays as it was.
-       */
-      editLeaveText?: string | null;
-      /**
-       * DE: Alle seine Abdrücke ändern sich mit – auch bei allen, die ihn von dir übernommen haben.  ·  EN: All its prints change along – for everyone who took it from you, too.
-       */
-      editNote?: string | null;
-      /**
-       * DE: Änderungen speichern  ·  EN: Save changes
-       */
-      saveChanges?: string | null;
-      /**
-       * DE: Werkzeuge  ·  EN: Tools
-       */
-      tools?: string | null;
-      /**
-       * DE: Stift  ·  EN: Pen
-       */
-      pen?: string | null;
-      /**
-       * DE: Radiergummi  ·  EN: Eraser
-       */
-      eraser?: string | null;
-      /**
-       * DE: Auswählen & verschieben  ·  EN: Select & move
-       */
-      move?: string | null;
-      /**
-       * DE: Neben einer Ecke ziehen dreht · ⇧ gerade, im Verhältnis, 15° · Alt kopiert · Entf löscht  ·  EN: Drag beside a corner to turn · ⇧ straight, in proportion, 15° · Alt copies · Del removes
-       */
-      moveHint?: string | null;
-      /**
-       * DE: Antippen wählt, ziehen schiebt · Griffe: Größe · Knopf oben: drehen  ·  EN: Tap picks, drag moves · handles: size · knob on top: turn
-       */
-      moveHintTouch?: string | null;
-      /**
-       * DE: Entfernen  ·  EN: Remove
-       */
-      remove_?: string | null;
-      /**
-       * DE: Auswahl entfernen  ·  EN: Remove selection
-       */
-      removeSelection?: string | null;
-      /**
-       * DE: ⇧ zieht eine gerade Linie · ⌘/Strg + Scrollen zoomt, Leertaste + Ziehen verschiebt  ·  EN: ⇧ draws a straight line · ⌘/Ctrl + scroll zooms, space + drag moves
-       */
-      penHint?: string | null;
-      /**
-       * DE: Mit zwei Fingern zoomen und verschieben  ·  EN: Two fingers zoom and move
-       */
-      penHintTouch?: string | null;
-      /**
-       * DE: Zurück auf 100 %  ·  EN: Back to 100%
-       */
-      zoomReset?: string | null;
-      /**
-       * DE: Nimmt Linien und Flächen weg – den Rand nie  ·  EN: Takes away lines and areas – never the rim
-       */
-      eraserHint?: string | null;
-      /**
-       * DE: Linie  ·  EN: Line
-       */
-      line?: string | null;
-      /**
-       * DE: Klicken setzt Punkte für gerade Linien, Ziehen biegt sie zur Kurve · ⇧ 45° · Enter beendet  ·  EN: Click sets points for straight lines, dragging bends them into a curve · ⇧ 45° · Enter ends
-       */
-      lineHint?: string | null;
-      /**
-       * DE: Tippen setzt Punkte, Ziehen biegt zur Kurve · einen Punkt antippen und ziehen verschiebt ihn  ·  EN: Tap sets points, dragging bends into a curve · tap and drag a point to move it
-       */
-      lineHintTouch?: string | null;
-      /**
-       * DE: Fertig  ·  EN: Done
-       */
-      finish?: string | null;
-      /**
-       * DE: Punkte bearbeiten  ·  EN: Edit points
-       */
-      points?: string | null;
-      /**
-       * DE: Punkte und Griffe ziehen · Alt-Klick: rund oder eckig · Klick auf die Linie: neuer Punkt · Entf löscht  ·  EN: Drag points and handles · Alt-click: smooth or corner · click the line: new point · Del removes
-       */
-      pointsHint?: string | null;
-      /**
-       * DE: Punkt antippen wählt ihn · Punkte und Griffe ziehen · auf die Linie tippen: neuer Punkt  ·  EN: Tap a point to pick it · drag points and handles · tap the line: new point
-       */
-      pointsHintTouch?: string | null;
-      /**
-       * DE: Punkt entfernen  ·  EN: Remove point
-       */
-      removePoint?: string | null;
-      /**
-       * DE: Punkt  ·  EN: Point
-       */
-      anchor?: string | null;
-      /**
-       * DE: Rund  ·  EN: Round
-       */
-      anchorSmooth?: string | null;
-      /**
-       * DE: Ecke  ·  EN: Corner
-       */
-      anchorCorner?: string | null;
-      /**
-       * DE: Griffe gekoppelt  ·  EN: Handles together
-       */
-      anchorSmoothHint?: string | null;
-      /**
-       * DE: Griffe getrennt  ·  EN: Handles apart
-       */
-      anchorCornerHint?: string | null;
-      /**
-       * DE: Strichstärke  ·  EN: Line width
-       */
-      width?: string | null;
-      widths?: {
-        /**
-         * DE: Haarfein  ·  EN: Hairline
-         */
-        hair?: string | null;
-        /**
-         * DE: Fein  ·  EN: Thin
-         */
-        thin?: string | null;
-        /**
-         * DE: Mittel  ·  EN: Medium
-         */
-        medium?: string | null;
-        /**
-         * DE: Dick  ·  EN: Thick
-         */
-        thick?: string | null;
-      };
-      /**
-       * DE: Formen zum Hineinziehen  ·  EN: Shapes to drag in
-       */
-      templates?: string | null;
-      /**
-       * DE: In die Fläche ziehen oder anklicken  ·  EN: Drag onto the drawing or click
-       */
-      templatesHint?: string | null;
-      /**
-       * DE: Antippen legt sie in die Mitte  ·  EN: Tap to put one in the middle
-       */
-      templatesHintTouch?: string | null;
-      /**
-       * DE: SVG hochladen  ·  EN: Upload SVG
-       */
-      upload?: string | null;
-      /**
-       * DE: Invertiert  ·  EN: Inverted
-       */
-      inverted?: string | null;
-      /**
-       * DE: Special – glitzert  ·  EN: Special – sparkly
-       */
-      special?: string | null;
-      /**
-       * DE: Rahmen  ·  EN: Rim
-       */
-      rim?: string | null;
-      rims?: {
-        /**
-         * DE: Glatt  ·  EN: Plain
-         */
-        plain?: string | null;
-        /**
-         * DE: Gestrichelt  ·  EN: Dashed
-         */
-        dashed?: string | null;
-        /**
-         * DE: Gepunktet  ·  EN: Dotted
-         */
-        dotted?: string | null;
-        /**
-         * DE: Welle  ·  EN: Wave
-         */
-        wave?: string | null;
-        /**
-         * DE: Zacken  ·  EN: Zigzag
-         */
-        zigzag?: string | null;
-        /**
-         * DE: Bögen  ·  EN: Scallops
-         */
-        scallop?: string | null;
-        /**
-         * DE: Doppelt  ·  EN: Double
-         */
-        double?: string | null;
-      };
-      /**
-       * DE: Mit dieser Datei kann ich nichts anfangen.  ·  EN: I can't make anything of this file.
-       */
-      uploadFailed?: string | null;
-      /**
-       * DE: Stempel speichern  ·  EN: Save stamp
-       */
-      save_?: string | null;
-      /**
-       * DE: Abbrechen  ·  EN: Cancel
-       */
-      cancel?: string | null;
-      /**
-       * DE: Weiter malen  ·  EN: Keep drawing
-       */
-      back?: string | null;
-      /**
-       * DE: Die anderen in diesem Kalender dürfen auch damit stempeln  ·  EN: The others in this calendar may stamp with it too
-       */
-      shared?: string | null;
-      /**
-       * DE: Mal hier drauf!  ·  EN: Draw on here!
-       */
-      hint?: string | null;
-      /**
-       * DE: Fertig – mach ihn 3D  ·  EN: Done – make it 3D
-       */
-      make3d?: string | null;
-      /**
-       * DE: Ta-da! Dein Stempel  ·  EN: Ta-da! Your stamp
-       */
-      done?: string | null;
-      /**
-       * DE: Zum Drehen ziehen  ·  EN: Drag to turn it
-       */
-      turn?: string | null;
-    };
-    day?: {
-      /**
-       * DE: Noch nichts los – wähl einen Stempel und tipp auf den Tag.  ·  EN: Nothing here yet – pick a stamp and tap the day.
-       */
-      empty?: string | null;
-      /**
-       * DE: Stempel antippen, dann auf den Tag tippen  ·  EN: Tap a stamp, then tap the day
-       */
-      tray?: string | null;
-      holding?: {
-        /**
-         * DE: {name} in der Hand – tipp auf den Tag oder ein Stempelkissen.  ·  EN: {name} in your hand – tap the day or an ink pad.  ·  Keeps {name}
-         */
-        named?: string | null;
-        /**
-         * DE: Stempel in der Hand – tipp auf den Tag oder ein Stempelkissen.  ·  EN: Stamp in your hand – tap the day or an ink pad.
-         */
-        unnamed?: string | null;
-      };
-      /**
-       * DE: Das Mausrad dreht ihn.  ·  EN: Scroll to turn it.
-       */
-      wheel?: string | null;
-      /**
-       * DE: Nach links drehen  ·  EN: Turn left
-       */
-      turnLeft?: string | null;
-      /**
-       * DE: Nach rechts drehen  ·  EN: Turn right
-       */
-      turnRight?: string | null;
-      /**
-       * DE: Drehung zurücksetzen  ·  EN: Reset rotation
-       */
-      straighten?: string | null;
-      /**
-       * DE: In der Hand  ·  EN: In your hand
-       */
-      inHand?: string | null;
-      /**
-       * DE: Abdruck markiert.  ·  EN: Print selected.
-       */
-      picked?: string | null;
-      /**
-       * DE: Entf oder ⌫ entfernt ihn.  ·  EN: Delete or ⌫ removes it.
-       */
-      pickedKeys?: string | null;
-      /**
-       * DE: Abdruck entfernen  ·  EN: Remove print
-       */
-      remove_?: string | null;
-      /**
-       * DE: Rückgängig  ·  EN: Undo
-       */
-      undo?: string | null;
-      /**
-       * DE: Wiederholen  ·  EN: Redo
-       */
-      redo?: string | null;
-      /**
-       * DE: Abdruck  ·  EN: Print
-       */
-      print?: string | null;
-      /**
-       * DE: Stempelkissen  ·  EN: Ink pad
-       */
-      ink?: string | null;
-      /**
-       * DE: Blatt oder Notiz  ·  EN: Page or note
-       */
-      sides?: string | null;
-      /**
-       * DE: Blatt  ·  EN: Page
-       */
-      page?: string | null;
-      /**
-       * DE: Notiz  ·  EN: Note
-       */
-      note?: string | null;
-      /**
-       * DE: Notiz – es steht etwas drin  ·  EN: Note – something's written
-       */
-      noted?: string | null;
-    };
-    note?: {
-      /**
-       * DE: Notiz zum Tag  ·  EN: Note for the day
-       */
-      label?: string | null;
-      /**
-       * DE: Was war heute?  ·  EN: What happened today?
-       */
-      today?: string | null;
-      /**
-       * DE: Was war an dem Tag?  ·  EN: What happened that day?
-       */
-      past?: string | null;
-      /**
-       * DE: Was steht an?  ·  EN: What's coming up?
-       */
-      future?: string | null;
-      /**
-       * DE: Fett  ·  EN: Bold
-       */
-      bold?: string | null;
-      /**
-       * DE: Kursiv  ·  EN: Italic
-       */
-      italic?: string | null;
-      /**
-       * DE: Unterstrichen  ·  EN: Underline
-       */
-      underline?: string | null;
-      /**
-       * DE: Strg  ·  EN: Ctrl
-       */
-      ctrl?: string | null;
-      by?: {
-        /**
-         * DE: {name}, {when}  ·  EN: {name}, {when}  ·  Keeps {name}, {when}
-         */
-        named?: string | null;
-        /**
-         * DE: {when}  ·  EN: {when}  ·  Keeps {when}
-         */
-        unnamed?: string | null;
-      };
-      /**
-       * DE: gerade eben  ·  EN: just now
-       */
-      justNow?: string | null;
-      /**
-       * DE: Notiz  ·  EN: Note
-       */
-      inMonth?: string | null;
-    };
-    share?: {
-      /**
-       * DE: Teilen  ·  EN: Share
-       */
-      title?: string | null;
-      /**
-       * DE: Lade Leute per E-Mail ein – dabei sind sie, sobald sie Ja sagen.  ·  EN: Invite people by email – they're in once they say yes.
-       */
-      text?: string | null;
-      /**
-       * DE: E-Mail-Adresse  ·  EN: Email address
-       */
-      email?: string | null;
-      /**
-       * DE: Einladen  ·  EN: Invite
-       */
-      add?: string | null;
-      /**
-       * DE: Das ist deine eigene Adresse.  ·  EN: That's your own address.
-       */
-      yourself?: string | null;
-      /**
-       * DE: Einladung an {email} verschickt – sie gilt {days} Tage. Sagt die Person Ja, ist sie dabei.  ·  EN: Invitation sent to {email} – it's valid for {days} days. They're in once they say yes.  ·  Keeps {email}  ·  May use {days}
-       */
-      invited?: string | null;
-      /**
-       * DE: Eingeladen  ·  EN: Invited
-       */
-      invitesTitle?: string | null;
-      /**
-       * DE: Zurückziehen  ·  EN: Take back
-       */
-      revoke?: string | null;
-      /**
-       * DE: Das hat nicht geklappt.  ·  EN: That didn't work.
-       */
-      notFound?: string | null;
-      /**
-       * DE: Dabei  ·  EN: Members
-       */
-      members?: string | null;
-      /**
-       * DE: Besitzer:in  ·  EN: Owner
-       */
-      owner?: string | null;
-      /**
-       * DE: Entfernen  ·  EN: Remove
-       */
-      remove_?: string | null;
-      /**
-       * DE: Kalender verlassen  ·  EN: Leave calendar
-       */
-      leave?: string | null;
-      /**
-       * DE: Wirklich verlassen? Du siehst ihn dann nicht mehr – zurück kommst du nur, wenn {owner} dich wieder einlädt.  ·  EN: Really leave? You won't see it any more – you only get back in if {owner} invites you again.  ·  Keeps {owner}
-       */
-      leaveAsk?: string | null;
-      /**
-       * DE: Ja, verlassen  ·  EN: Yes, leave
-       */
-      leaveYes?: string | null;
-    };
-    invitations?: {
-      /**
-       * DE: Einladungen  ·  EN: Invitations
-       */
-      title?: string | null;
-      count?: {
-        /**
-         * DE: 1 Einladung  ·  EN: 1 invitation
-         */
-        one?: string | null;
-        /**
-         * DE: {n} Einladungen  ·  EN: {n} invitations  ·  Keeps {n}
-         */
-        many?: string | null;
-      };
-      /**
-       * DE: Du bist eingeladen!  ·  EN: You're invited!
-       */
-      popupTitle?: string | null;
-      text?: {
-        /**
-         * DE: {from} lädt dich zu „{calendar}“ ein.  ·  EN: {from} invites you to “{calendar}”.  ·  Keeps {from}, {calendar}
-         */
-        named?: string | null;
-        /**
-         * DE: Du bist zu „{calendar}“ eingeladen.  ·  EN: You're invited to “{calendar}”.  ·  Keeps {calendar}
-         */
-        unnamed?: string | null;
-      };
-      /**
-       * DE: Gilt bis zum {date} Uhr.  ·  EN: Valid until {date}.  ·  Keeps {date}
-       */
-      until?: string | null;
-      /**
-       * DE: Annehmen  ·  EN: Accept
-       */
-      accept?: string | null;
-      /**
-       * DE: Ablehnen  ·  EN: Decline
-       */
-      decline?: string | null;
-      /**
-       * DE: Später  ·  EN: Later
-       */
-      later?: string | null;
-      /**
-       * DE: Schließen  ·  EN: Close
-       */
-      close?: string | null;
-      /**
-       * DE: Zum Antworten brauchst du eine Verbindung.  ·  EN: Answering needs a connection.
-       */
-      offline?: string | null;
-      /**
-       * DE: Du bist jetzt bei „{calendar}“ dabei.  ·  EN: You're in “{calendar}” now.  ·  Keeps {calendar}
-       */
-      joined?: string | null;
-      /**
-       * DE: Die Einladung zu „{calendar}“ gilt nicht mehr – vielleicht wurde sie zurückgezogen.  ·  EN: The invitation to “{calendar}” isn't valid anymore – it may have been taken back.  ·  Keeps {calendar}
-       */
-      gone?: string | null;
-    };
-    /**
-     * DE: Speichern  ·  EN: Save
-     */
-    save_?: string | null;
-    settings?: {
-      /**
-       * DE: Einstellungen  ·  EN: Settings
-       */
-      title?: string | null;
-      shared?: {
-        /**
-         * DE: Für alle  ·  EN: For everyone
-         */
-        title?: string | null;
-        /**
-         * DE: Der Kalender selbst – was du hier änderst, ändert sich für alle darin.  ·  EN: The calendar itself – what you change here changes for everyone in it.
-         */
-        owner?: string | null;
-        /**
-         * DE: Der Kalender selbst – das legt {name} fest.  ·  EN: The calendar itself – that's up to {name}.  ·  Keeps {name}
-         */
-        member?: string | null;
-      };
-      own?: {
-        /**
-         * DE: Nur für dich  ·  EN: Just for you
-         */
-        title?: string | null;
-        /**
-         * DE: Das stellt jede:r für sich ein.  ·  EN: Everyone sets this for themselves.
-         */
-        text?: string | null;
-        /**
-         * DE: Nur bei dir, auf all deinen Geräten – die anderen sehen ihre eigene Farbe.  ·  EN: Only for you, on all your devices – the others see their own color.
-         */
-        colorMember?: string | null;
-        /**
-         * DE: Wie der Kalender  ·  EN: Same as the calendar
-         */
-        colorReset?: string | null;
-        /**
-         * DE: Startansicht  ·  EN: Opens in
-         */
-        start?: string | null;
-        /**
-         * DE: So öffnet sich der Kalender bei dir, auf all deinen Geräten – umschalten kannst du jederzeit.  ·  EN: How the calendar opens for you, on all your devices – you can switch any time.
-         */
-        startText?: string | null;
-      };
-      deleteShared?: {
-        /**
-         * DE: Er ist dann auch für die andere Person weg.  ·  EN: It'll be gone for the other person in it, too.
-         */
-        one?: string | null;
-        /**
-         * DE: Er ist dann auch für die {others} anderen weg.  ·  EN: It'll be gone for the {others} others in it, too.  ·  Keeps {others}
-         */
-        many?: string | null;
-      };
-      /**
-       * DE: Ja, weg damit  ·  EN: Yes, get rid of it
-       */
-      deleteNext?: string | null;
-      /**
-       * DE: Ganz sicher? Dann tipp zur Bestätigung seinen Namen ein: {name}  ·  EN: Really sure? Then type its name to confirm: {name}  ·  Keeps {name}
-       */
-      deleteType?: string | null;
-      /**
-       * DE: Endgültig löschen  ·  EN: Delete for good
-       */
-      deleteForGood?: string | null;
-    };
-    push?: {
-      /**
-       * DE: Benachrichtigungen  ·  EN: Notifications
-       */
-      title?: string | null;
-      /**
-       * DE: Auf diesem Gerät an. Was du hier einstellst, gilt für alle deine Geräte.  ·  EN: On for this device. What you set here counts on all your devices.
-       */
-      on_?: string | null;
-      /**
-       * DE: Benachrichtigungen einschalten  ·  EN: Turn on notifications
-       */
-      enable?: string | null;
-      /**
-       * DE: Auf diesem Gerät ausschalten  ·  EN: Turn off on this device
-       */
-      disable?: string | null;
-      /**
-       * DE: Dieser Browser kann leider keine Benachrichtigungen.  ·  EN: Sorry, this browser can't do notifications.
-       */
-      unsupported?: string | null;
-      /**
-       * DE: Auf dem iPhone erst zum Home-Bildschirm hinzufügen: Teilen → „Zum Home-Bildschirm“. Dann Boop von dort öffnen.  ·  EN: On the iPhone, add Boop to your Home Screen first: Share → “Add to Home Screen”. Then open it from there.
-       */
-      install?: string | null;
-      /**
-       * DE: Benachrichtigungen sind für Boop blockiert. Erlaub sie in den Einstellungen deines Browsers – auf dem iPhone unter Einstellungen → Mitteilungen → Boop.  ·  EN: Notifications are blocked for Boop. Allow them in your browser's settings – on the iPhone under Settings → Notifications → Boop.
-       */
-      denied?: string | null;
-      /**
-       * DE: Das hat nicht geklappt. Versuch es bitte noch einmal.  ·  EN: That didn't work. Please try again.
-       */
-      failed?: string | null;
-      /**
-       * DE: Zum Ändern brauchst du eine Verbindung.  ·  EN: Changing this needs a connection.
-       */
-      offline?: string | null;
-      /**
-       * DE: Erinnern, wenn ich heute noch nichts eingetragen habe  ·  EN: Remind me when I haven't entered anything today
-       */
-      reminder?: string | null;
-      /**
-       * DE: Wenn jemand anderes hier stempelt  ·  EN: When someone else stamps here
-       */
-      stamped?: string | null;
-      /**
-       * DE: Wenn jemand anderes etwas ändert  ·  EN: When someone else changes something
-       */
-      changed?: string | null;
-      /**
-       * DE: Notizen, verschobene oder entfernte Abdrücke, ein neuer Name, wer dazukommt oder geht.  ·  EN: Notes, moved or removed prints, a new name, who joins or leaves.
-       */
-      changedHint?: string | null;
-      /**
-       * DE: Meldet sich, sobald jemand mit in diesem Kalender ist.  ·  EN: Speaks up once someone else is in this calendar.
-       */
-      alone?: string | null;
-      /**
-       * DE: Erinnerung um  ·  EN: Reminder at
-       */
-      time?: string | null;
-      /**
-       * DE: Für alle deine Kalender – in der Uhrzeit deines Geräts.  ·  EN: For all your calendars – on your device's clock.
-       */
-      timeHint?: string | null;
-      /**
-       * DE: Wenn mich jemand zu einem Kalender einlädt  ·  EN: When someone invites me to a calendar
-       */
-      invited?: string | null;
-      /**
-       * DE: Wenn Boop mir einen Stempel schenkt  ·  EN: When Boop gives me a stamp
-       */
-      gifts?: string | null;
-      /**
-       * DE: Auf diesem Gerät sind Benachrichtigungen aus. Einschalten kannst du sie in den Einstellungen eines Kalenders.  ·  EN: Notifications are off on this device. You can turn them on in a calendar's settings.
-       */
-      deviceOff?: string | null;
-      /**
-       * DE: Jemand  ·  EN: Someone
-       */
-      someone?: string | null;
-      /**
-       * DE: Boop!  ·  EN: Boop!
-       */
-      stampedTitle?: string | null;
-      /**
-       * DE: {name} hat in „{calendar}“ gestempelt.  ·  EN: {name} stamped in “{calendar}”.  ·  Keeps {name}, {calendar}
-       */
-      stampedBody?: string | null;
-      /**
-       * DE: Boop!  ·  EN: Boop!
-       */
-      invitedTitle?: string | null;
-      /**
-       * DE: {name} lädt dich zu „{calendar}“ ein.  ·  EN: {name} invited you to “{calendar}”.  ·  Keeps {name}, {calendar}
-       */
-      invitedBody?: string | null;
-      /**
-       * DE: Boop!  ·  EN: Boop!
-       */
-      giftTitle?: string | null;
-      /**
-       * DE: Boop hat dir einen Stempel geschenkt: „{name}“  ·  EN: Boop gave you a stamp: “{name}”  ·  Keeps {name}
-       */
-      giftBody?: string | null;
-      /**
-       * DE: Boop!  ·  EN: Boop!
-       */
-      changedTitle?: string | null;
-      changedBody?: {
-        /**
-         * DE: {name} hat in „{calendar}“ eine Notiz geschrieben.  ·  EN: {name} wrote a note in “{calendar}”.  ·  Keeps {name}, {calendar}
-         */
-        note?: string | null;
-        /**
-         * DE: {name} hat in „{calendar}“ eine Notiz gelöscht.  ·  EN: {name} deleted a note in “{calendar}”.  ·  Keeps {name}, {calendar}
-         */
-        noteDeleted?: string | null;
-        /**
-         * DE: {name} hat in „{calendar}“ Abdrücke verschoben.  ·  EN: {name} moved prints in “{calendar}”.  ·  Keeps {name}, {calendar}
-         */
-        moved?: string | null;
-        /**
-         * DE: {name} hat in „{calendar}“ Abdrücke entfernt.  ·  EN: {name} removed prints from “{calendar}”.  ·  Keeps {name}, {calendar}
-         */
-        unstamped?: string | null;
-        /**
-         * DE: {name} hat „{from}“ in „{to}“ umbenannt.  ·  EN: {name} renamed “{from}” to “{to}”.  ·  Keeps {name}, {from}, {to}
-         */
-        renamed?: string | null;
-        /**
-         * DE: {name} ist jetzt in „{calendar}“ dabei.  ·  EN: {name} is in “{calendar}” now.  ·  Keeps {name}, {calendar}
-         */
-        joined?: string | null;
-        /**
-         * DE: {name} hat „{calendar}“ verlassen.  ·  EN: {name} left “{calendar}”.  ·  Keeps {name}, {calendar}
-         */
-        left?: string | null;
-        /**
-         * DE: {name} ist nicht mehr in „{calendar}“ dabei.  ·  EN: {name} is no longer in “{calendar}”.  ·  Keeps {name}, {calendar}
-         */
-        removed?: string | null;
-        /**
-         * DE: {name} hat in „{calendar}“ einiges geändert.  ·  EN: {name} changed a few things in “{calendar}”.  ·  Keeps {name}, {calendar}
-         */
-        several?: string | null;
-      };
-      /**
-       * DE: Heute schon gestempelt?  ·  EN: Stamped yet today?
-       */
-      reminderTitle?: string | null;
-      reminderBody?: {
-        /**
-         * DE: „{name}“  ·  EN: “{name}”  ·  Keeps {name}
-         */
-        quote?: string | null;
-        /**
-         * DE: {calendar} wartet noch auf deinen Stempel.  ·  EN: {calendar} is still waiting for your stamp.  ·  Keeps {calendar}
-         */
-        one?: string | null;
-        /**
-         * DE: {calendars} und {last} warten noch auf deinen Stempel.  ·  EN: {calendars} and {last} are still waiting for your stamp.  ·  Keeps {calendars}, {last}
-         */
-        many?: string | null;
-      };
-    };
-    ical?: {
-      /**
-       * DE: Kalender-Abo  ·  EN: Calendar subscription
-       */
-      title?: string | null;
-      /**
-       * DE: Hol diesen Kalender in deine Kalender-App (Apple, Google & Co.): Jeder Tag mit Stempeln oder einer Notiz wird dort ein ganztägiger Termin.  ·  EN: Get this calendar into your calendar app (Apple, Google & co.): every day with stamps or a note becomes an all-day event there.
-       */
-      text?: string | null;
-      /**
-       * DE: Abo-Adresse erzeugen  ·  EN: Create subscription address
-       */
-      create?: string | null;
-      /**
-       * DE: Deine Abo-Adresse  ·  EN: Your subscription address
-       */
-      address?: string | null;
-      /**
-       * DE: Wer diese Adresse kennt, kann mitlesen – ganz ohne Anmeldung. Behalt sie also für dich.  ·  EN: Anyone who knows this address can read along – no login needed. So keep it to yourself.
-       */
-      warning?: string | null;
-      /**
-       * DE: Kopieren  ·  EN: Copy
-       */
-      copy?: string | null;
-      /**
-       * DE: Kopiert!  ·  EN: Copied!
-       */
-      copied?: string | null;
-      /**
-       * DE: In Kalender-App öffnen  ·  EN: Open in calendar app
-       */
-      open?: string | null;
-      /**
-       * DE: Neue Adresse  ·  EN: New address
-       */
-      renew?: string | null;
-      /**
-       * DE: Neue Adresse erzeugen? Die alte gilt dann nicht mehr – deine Kalender-App braucht die neue.  ·  EN: Make a new address? The old one stops working – your calendar app needs the new one.
-       */
-      renewAsk?: string | null;
-      /**
-       * DE: Ja, neue Adresse  ·  EN: Yes, new address
-       */
-      renewYes?: string | null;
-      /**
-       * DE: Zurückziehen  ·  EN: Take back
-       */
-      revoke?: string | null;
-      /**
-       * DE: Zuletzt abgerufen:  ·  EN: Last fetched:
-       */
-      fetched?: string | null;
-      /**
-       * DE: Noch nicht abgerufen.  ·  EN: Not fetched yet.
-       */
-      neverFetched?: string | null;
-      /**
-       * DE: Als Datei herunterladen (.ics)  ·  EN: Download as a file (.ics)
-       */
-      download?: string | null;
-      /**
-       * DE: Dafür brauchst du eine Verbindung.  ·  EN: This needs a connection.
-       */
-      offline?: string | null;
-      /**
-       * DE: Das hat nicht geklappt. Versuch es bitte noch einmal.  ·  EN: That didn't work. Please try again.
-       */
-      failed?: string | null;
-      /**
-       * DE: Stempel  ·  EN: Stamp
-       */
-      stamp?: string | null;
-      /**
-       * DE: Stempel  ·  EN: stamps
-       */
-      stamps?: string | null;
-      /**
-       * DE: Kalender  ·  EN: Calendar
-       */
-      calendar?: string | null;
-    };
-    stamp?: {
-      /**
-       * DE: Stempel  ·  EN: Stamp
-       */
-      untitled?: string | null;
-      /**
-       * DE: Von {name}  ·  EN: By {name}  ·  Keeps {name}
-       */
-      by?: string | null;
-      /**
-       * DE: Geteilt  ·  EN: Shared
-       */
-      shared?: string | null;
-      /**
-       * DE: Geteilt mit  ·  EN: Shared with
-       */
-      sharedWith?: string | null;
-      /**
-       * DE: Er bleibt dein Stempel. Wer in einem angekreuzten Kalender ist, darf auch damit stempeln.  ·  EN: It stays your stamp. Everyone in a calendar you tick may stamp with it too.
-       */
-      shareText?: string | null;
-      /**
-       * DE: Teile zuerst einen Kalender – dann kannst du dort auch deine Stempel teilen.  ·  EN: Share a calendar first – then you can share your stamps there, too.
-       */
-      shareNone?: string | null;
-      /**
-       * DE: Bisher nur du  ·  EN: Just you so far
-       */
-      onlyYou?: string | null;
-      /**
-       * DE: Bearbeiten  ·  EN: Edit
-       */
-      edit?: string | null;
-      /**
-       * DE: Für den 3D-Drucker (STL)  ·  EN: For the 3D printer (STL)
-       */
-      print3d?: string | null;
-      /**
-       * DE: Als Bambu-Studio-Projekt (3MF)  ·  EN: As a Bambu Studio project (3MF)
-       */
-      print3mf?: string | null;
-      /**
-       * DE: {mm} mm breit, mit „boop“ auf dem Rücken. Er steht auf seiner Stempelfläche, der Knauf zeigt nach oben – nur größere Vertiefungen brauchen Stützen vom Druckbett. Die Fläche ist gespiegelt, so kommt dein Abdruck richtig herum raus. Das 3MF öffnet sich in Bambu Studio gleich fertig eingestellt: A1, PLA, Stützen nur vom Druckbett.  ·  EN: {mm} mm wide, with “boop” on its back. It stands on its stamp face, knob up – only bigger hollows need supports from the bed. The face is mirrored, so your print comes out the right way round. The 3MF opens in Bambu Studio all set up: A1, PLA, supports from the bed only.  ·  Keeps {mm}
-       */
-      hint?: string | null;
-      /**
-       * DE: Stempel löschen  ·  EN: Delete stamp
-       */
-      delete?: string | null;
-      /**
-       * DE: Diesen Stempel löschen? Auch seine Abdrücke verschwinden.  ·  EN: Delete this stamp? Its prints go too.
-       */
-      deleteConfirm?: string | null;
-      origin?: {
-        /**
-         * DE: von {name}  ·  EN: from {name}  ·  Keeps {name}
-         */
-        named?: string | null;
-        /**
-         * DE: geschenkt  ·  EN: a gift
-         */
-        unnamed?: string | null;
-      };
-      card?: {
-        /**
-         * DE: Als Karte verschicken  ·  EN: Send as a card
-         */
-        title?: string | null;
-        /**
-         * DE: Wer den Link bekommt, sieht deinen Stempel – und kann ihn mit einem Boop-Konto in die eigenen Stempel übernehmen. Deiner bleibt, wie er ist.  ·  EN: Whoever gets the link sees your stamp – and with a Boop account can take it into their own stamps. Yours stays as it is.
-         */
-        text?: string | null;
-        /**
-         * DE: Ein paar Worte dazu (optional)  ·  EN: A few words with it (optional)
-         */
-        message?: string | null;
-        /**
-         * DE: Hab dir was gezeichnet …  ·  EN: Drew something for you …
-         */
-        messagePlaceholder?: string | null;
-        /**
-         * DE: Karte erstellen  ·  EN: Make the card
-         */
-        create?: string | null;
-        /**
-         * DE: Karte teilen  ·  EN: Share the card
-         */
-        share?: string | null;
-        /**
-         * DE: Noch eine Karte  ·  EN: Another card
-         */
-        another?: string | null;
-        /**
-         * DE: Offline – Karten gibt es nur mit Verbindung.  ·  EN: Offline – cards need a connection.
-         */
-        offline?: string | null;
-        /**
-         * DE: Karten  ·  EN: Cards
-         */
-        sent?: string | null;
-        /**
-         * DE: Ansehen  ·  EN: View
-         */
-        view?: string | null;
-        /**
-         * DE: Noch keine Karte verschickt.  ·  EN: No card sent yet.
-         */
-        sentNone?: string | null;
-        /**
-         * DE: Offline – welche Karten unterwegs sind, siehst du mit Verbindung.  ·  EN: Offline – the cards on their way show with a connection.
-         */
-        sentOffline?: string | null;
-        takenBy?: {
-          /**
-           * DE: Übernommen von {names}  ·  EN: Taken by {names}  ·  Keeps {names}
-           */
-          some?: string | null;
-          /**
-           * DE: Noch von niemandem übernommen  ·  EN: Not taken by anyone yet
-           */
-          none?: string | null;
-        };
-        /**
-         * DE: Zurückziehen  ·  EN: Take back
-         */
-        withdraw?: string | null;
-        /**
-         * DE: Diese Karte zurückziehen? Ihr Link führt dann ins Leere. Wer den Stempel schon übernommen hat, behält ihn.  ·  EN: Take this card back? Its link leads nowhere then. Whoever took the stamp already keeps it.
-         */
-        withdrawConfirm?: string | null;
-        /**
-         * DE: Genug Karten für den Moment – versuch es in einer Stunde noch einmal.  ·  EN: Enough cards for now – try again in an hour.
-         */
-        tooMany?: string | null;
-        shareText?: {
-          /**
-           * DE: Ich schicke dir einen Stempel: „{name}“  ·  EN: I'm sending you a stamp: “{name}”  ·  Keeps {name}
-           */
-          named?: string | null;
-          /**
-           * DE: Ich schicke dir einen Stempel  ·  EN: I'm sending you a stamp
-           */
-          unnamed?: string | null;
-        };
-      };
-      gift?: {
-        /**
-         * DE: Geschenk von Boop  ·  EN: A gift from Boop
-         */
-        title?: string | null;
-        /**
-         * DE: Schick diesen Stempel an alle: Jedes Boop-Konto bekommt eine eigene Kopie, „von Boop“ – deins auch.  ·  EN: Send this stamp to everyone: every Boop account gets a copy of its own, “from Boop” – yours too.
-         */
-        text?: string | null;
-        /**
-         * DE: Ein paar Worte dazu (optional)  ·  EN: A few words with it (optional)
-         */
-        message?: string | null;
-        /**
-         * DE: Frohes Stempeln!  ·  EN: Happy stamping!
-         */
-        messagePlaceholder?: string | null;
-        /**
-         * DE: An alle verschicken  ·  EN: Send to everyone
-         */
-        send?: string | null;
-        /**
-         * DE: Dieser Stempel geht an alle Boop-Konten, die ihn noch nicht haben – auch an neue seit dem letzten Mal. Zurückholen lässt er sich nicht.  ·  EN: This stamp goes to every Boop account that doesn't have it yet – new ones since last time too. It can't be taken back.
-         */
-        confirm?: string | null;
-        /**
-         * DE: Ja, an alle  ·  EN: Yes, to everyone
-         */
-        yes?: string | null;
-        sent?: {
-          /**
-           * DE: Alle haben ihn schon – seit dem letzten Mal ist niemand dazugekommen.  ·  EN: Everyone has it already – nobody new since last time.
-           */
-          none?: string | null;
-          /**
-           * DE: Unterwegs an 1 Konto  ·  EN: On its way to 1 account
-           */
-          one?: string | null;
-          /**
-           * DE: Unterwegs an {n} Konten  ·  EN: On its way to {n} accounts  ·  Keeps {n}
-           */
-          many?: string | null;
-        };
-        /**
-         * DE: Offline – verschicken geht nur mit Verbindung.  ·  EN: Offline – sending needs a connection.
-         */
-        offline?: string | null;
-        /**
-         * DE: Genug Geschenke für den Moment – versuch es in einer Stunde noch einmal.  ·  EN: Enough gifts for now – try again in an hour.
-         */
-        tooMany?: string | null;
-        /**
-         * DE: Dieses Konto darf keine Geschenke verschicken.  ·  EN: This account can't send gifts.
-         */
-        forbidden?: string | null;
-      };
-    };
-    shelf?: {
-      /**
-       * DE: Ordnen  ·  EN: Order
-       */
-      order?: string | null;
-      /**
-       * DE: Zuletzt benutzt  ·  EN: Recently used
-       */
-      recent?: string | null;
-      /**
-       * DE: Neueste zuerst  ·  EN: Newest first
-       */
-      newest?: string | null;
-      /**
-       * DE: Nach Person  ·  EN: By person
-       */
-      person?: string | null;
-      /**
-       * DE: Nach Farbe  ·  EN: By color
-       */
-      color?: string | null;
-      /**
-       * DE: Meine  ·  EN: Mine
-       */
-      mine?: string | null;
-      /**
-       * DE: Boop  ·  EN: Boop
-       */
-      boop?: string | null;
-      /**
-       * DE: Geschenkt  ·  EN: Gifts
-       */
-      gifted?: string | null;
-    };
-    /**
-     * DE: Ein Geschenk von Boop – zum Auspacken antippen  ·  EN: A gift from Boop – tap to unwrap
-     */
-    parcel?: string | null;
-    arrival?: {
-      /**
-       * DE: Angekommen!  ·  EN: It's here!
-       */
-      cardTitle?: string | null;
-      cardText?: {
-        /**
-         * DE: Der Stempel von {name} ist jetzt in deinen Stempeln.  ·  EN: The stamp from {name} is in your stamps now.  ·  Keeps {name}
-         */
-        named?: string | null;
-        /**
-         * DE: Der Stempel ist jetzt in deinen Stempeln.  ·  EN: The stamp is in your stamps now.
-         */
-        unnamed?: string | null;
-      };
-      /**
-       * DE: Karte nicht mehr da  ·  EN: Card no longer there
-       */
-      goneTitle?: string | null;
-      /**
-       * DE: Die Karte, die du vor dem Anmelden geöffnet hast, gibt es nicht mehr – ihr Stempel ließ sich nicht übernehmen.  ·  EN: The card you opened before logging in is gone – its stamp couldn't be taken.
-       */
-      goneText?: string | null;
-      /**
-       * DE: Zu deinen Stempeln  ·  EN: To your stamps
-       */
-      toShelf?: string | null;
-      /**
-       * DE: Schließen  ·  EN: Close
-       */
-      close?: string | null;
-    };
-    /**
-     * DE: Konto  ·  EN: Account
-     */
-    account?: string | null;
-    accountSheet?: {
-      /**
-       * DE: Konto  ·  EN: Account
-       */
-      title?: string | null;
-      /**
-       * DE: Profil  ·  EN: Profile
-       */
-      profile?: string | null;
-      /**
-       * DE: App  ·  EN: App
-       */
-      device?: string | null;
-      /**
-       * DE: Sprache  ·  EN: Language
-       */
-      language?: string | null;
-      /**
-       * DE: Abgleich  ·  EN: Sync
-       */
-      sync?: string | null;
-      /**
-       * DE: Dein Name – so sehen dich die anderen  ·  EN: Your name – how the others see you
-       */
-      name?: string | null;
-      /**
-       * DE: Der Name ließ sich nicht speichern. Versuch es bitte noch einmal.  ·  EN: The name couldn't be saved. Please try again.
-       */
-      nameFailed?: string | null;
-      /**
-       * DE: Angemeldet als {email}  ·  EN: Logged in as {email}  ·  Keeps {email}
-       */
-      email?: string | null;
-      /**
-       * DE: Ändern  ·  EN: Change
-       */
-      emailChange?: string | null;
-      /**
-       * DE: Neue E-Mail-Adresse  ·  EN: New email address
-       */
-      emailNew?: string | null;
-      /**
-       * DE: Wir schicken dir einen Link an die neue Adresse. Du hast {hours} Stunden Zeit, ihn zu öffnen.  ·  EN: We'll send a link to the new address. You have {hours} hours to open it.  ·  May use {hours}
-       */
-      emailHint?: string | null;
-      /**
-       * DE: Link schicken  ·  EN: Send link
-       */
-      emailSend?: string | null;
-      /**
-       * DE: Das ist schon deine Adresse.  ·  EN: That's your address already.
-       */
-      emailSame?: string | null;
-      /**
-       * DE: Das ist keine E-Mail-Adresse.  ·  EN: That's not an email address.
-       */
-      emailInvalid?: string | null;
-      /**
-       * DE: Wir haben dir eine Mail an {pending} geschickt. Bis du bestätigst, bleibt {email} deine Adresse.  ·  EN: We've sent a mail to {pending}. Until you confirm, {email} stays your address.  ·  Keeps {pending}, {email}
-       */
-      emailPending?: string | null;
-      /**
-       * DE: Doch nicht ändern  ·  EN: Don't change it
-       */
-      emailCancel?: string | null;
-      /**
-       * DE: CMS öffnen  ·  EN: Open CMS
-       */
-      cms?: string | null;
-      /**
-       * DE: Bei Boop liegen dein Name, deine E-Mail-Adresse und was du anlegst: Kalender, Stempel, Abdrücke und Notizen – und, wenn du sie einschaltest, deine Geräte für Benachrichtigungen.  ·  EN: Boop keeps your name, your email address and what you make: calendars, stamps, prints and notes – and, once you turn them on, your devices for notifications.
-       */
-      stored?: string | null;
-      /**
-       * DE: Mehr im Datenschutz  ·  EN: More in the privacy notes
-       */
-      privacy?: string | null;
-      /**
-       * DE: Deine Daten  ·  EN: Your data
-       */
-      exportTitle?: string | null;
-      /**
-       * DE: Dein Konto, deine Kalender, Stempel, Abdrücke, Notizen, Einladungen und Benachrichtigungen in einer Datei (JSON).  ·  EN: Your account, calendars, stamps, prints, notes, invitations and notification settings in one file (JSON).
-       */
-      exportText?: string | null;
-      /**
-       * DE: Daten herunterladen  ·  EN: Download data
-       */
-      export?: string | null;
-      /**
-       * DE: Das Herunterladen hat nicht geklappt. Versuch es bitte noch einmal.  ·  EN: The download didn't work. Please try again.
-       */
-      exportFailed?: string | null;
-      /**
-       * DE: Konto löschen  ·  EN: Delete account
-       */
-      delete?: string | null;
-      /**
-       * DE: Das lässt sich nicht rückgängig machen. Für immer weg sind dann:  ·  EN: This can't be undone. Gone for good are then:
-       */
-      deleteLead?: string | null;
-      deleteGone?: {
-        /**
-         * DE: deine Kalender mit allen Abdrücken und Notizen – auch für alle, mit denen du sie teilst  ·  EN: your calendars with all their prints and notes – for everyone you share them with, too
-         */
-        _0?: string | null;
-        /**
-         * DE: deine Stempel und ihre Abdrücke, auch in den Kalendern anderer  ·  EN: your stamps and their prints, in other people's calendars too
-         */
-        _1?: string | null;
-        /**
-         * DE: alles, was du in den Kalendern anderer gestempelt hast – deine Notizen dort bleiben, ohne deinen Namen  ·  EN: everything you stamped in other people's calendars – your notes there stay, without your name
-         */
-        _2?: string | null;
-        /**
-         * DE: dein Konto selbst, die Einladungen, die du verschickt hast, und deine Benachrichtigungen  ·  EN: your account itself, the invitations you sent and your notifications
-         */
-        _3?: string | null;
-      };
-      /**
-       * DE: Magst du etwas behalten? Dann lad vorher deine Daten herunter.  ·  EN: Want to keep something? Then download your data first.
-       */
-      deleteTip?: string | null;
-      /**
-       * DE: Zur Sicherheit: dein Passwort  ·  EN: To be safe: your password
-       */
-      password?: string | null;
-      /**
-       * DE: Konto endgültig löschen  ·  EN: Delete account for good
-       */
-      deleteForGood?: string | null;
-      /**
-       * DE: Das Passwort stimmt nicht.  ·  EN: That's not the password.
-       */
-      wrongPassword?: string | null;
-      /**
-       * DE: Zu viele Versuche. Warte ein paar Minuten.  ·  EN: Too many tries. Wait a few minutes.
-       */
-      tooMany?: string | null;
-    };
-    /**
-     * DE: Abmelden  ·  EN: Log out
-     */
-    logout?: string | null;
-    /**
-     * DE: Zum Abmelden brauchst du eine Verbindung.  ·  EN: Logging out needs a connection.
-     */
-    logoutOffline?: string | null;
-    logoutPending?: {
-      /**
-       * DE: 1 Änderung ist noch nicht abgeglichen und geht beim Abmelden verloren.  ·  EN: 1 change isn't synced yet and will be lost when you log out.
-       */
-      one?: string | null;
-      /**
-       * DE: {n} Änderungen sind noch nicht abgeglichen und gehen beim Abmelden verloren.  ·  EN: {n} changes aren't synced yet and will be lost when you log out.  ·  Keeps {n}
-       */
-      many?: string | null;
-    };
-  };
-  card?: {
-    title?: {
-      /**
-       * DE: {name} schickt dir einen Stempel  ·  EN: {name} is sending you a stamp  ·  Keeps {name}
-       */
-      named?: string | null;
-      /**
-       * DE: Ein Stempel für dich  ·  EN: A stamp for you
-       */
-      unnamed?: string | null;
-    };
-    /**
-     * DE: Übernimm ihn in deine Stempel und boop ihn auf deine Tage – mit Boop, dem Doodle-Stempelkalender.  ·  EN: Take it into your stamps and boop it onto your days – with Boop, the doodle stamp calendar.
-     */
-    description?: string | null;
-    parcel?: {
-      /**
-       * DE: {name} schickt dir ein Päckchen  ·  EN: {name} is sending you a parcel  ·  Keeps {name}
-       */
-      named?: string | null;
-      /**
-       * DE: Ein Päckchen für dich  ·  EN: A parcel for you
-       */
-      unnamed?: string | null;
-    };
-    /**
-     * DE: Tipp drauf, bis es aufgeht  ·  EN: Tap it until it opens
-     */
-    unwrap?: string | null;
-    /**
-     * DE: Päckchen – antippen zum Auspacken  ·  EN: Parcel – tap to unwrap
-     */
-    parcelLabel?: string | null;
-    /**
-     * DE: Stempel speichern  ·  EN: Save stamp
-     */
-    take?: string | null;
-    /**
-     * DE: Schon gespeichert – er liegt bei deinen Stempeln  ·  EN: Saved already – it's with your stamps
-     */
-    taken?: string | null;
+    needTwo?: string | null;
     /**
      * DE: Deine Karte  ·  EN: Your card
      */
-    mine?: string | null;
+    yourCard?: string | null;
     /**
-     * DE: So sieht sie für alle aus, die den Link bekommen. Schick ihn weiter, wem du magst.  ·  EN: This is how everyone with the link sees it. Pass it on to whoever you like.
+     * DE: Sie bleibt das ganze Spiel über deine – außer du tauschst sie.  ·  EN: It stays yours for the whole game – unless you swap it.
      */
-    mineText?: string | null;
+    cardHint?: string | null;
     /**
-     * DE: Link kopieren  ·  EN: Copy link
+     * DE: Schwierigkeit  ·  EN: Difficulty
      */
-    copy?: string | null;
+    density?: string | null;
+    levels?: {
+      /**
+       * DE: leicht  ·  EN: easy
+       */
+      _0?: string | null;
+      /**
+       * DE: mittel  ·  EN: medium
+       */
+      _1?: string | null;
+      /**
+       * DE: schwer  ·  EN: hard
+       */
+      _2?: string | null;
+    };
+    levelHints?: {
+      /**
+       * DE: viele Linien  ·  EN: many lines
+       */
+      _0?: string | null;
+      /**
+       * DE:   ·  EN:
+       */
+      _1?: string | null;
+      /**
+       * DE: wenige Linien  ·  EN: few lines
+       */
+      _2?: string | null;
+    };
     /**
-     * DE: Kopiert!  ·  EN: Copied!
+     * DE: Karte tauschen  ·  EN: Swap card
      */
-    copied?: string | null;
+    swap?: string | null;
     /**
-     * DE: Anmelden und speichern  ·  EN: Log in and save
+     * DE: Neue Karte? Deine Zeichnung ist dann weg.  ·  EN: A new card? Your drawing will be gone.
      */
-    login?: string | null;
+    swapSure?: string | null;
     /**
-     * DE: Mit einem kostenlosen Boop-Konto speicherst du ihn bei deinen Stempeln und boopst ihn auf deine Tage.  ·  EN: With a free Boop account you save it with your stamps and boop it onto your days.
+     * DE: Runde {n} von {all}  ·  EN: Round {n} of {all}  ·  Keeps {n}, {all}
      */
-    signedOut?: string | null;
+    round?: string | null;
     /**
-     * DE: Diese Karte gibt es nicht (mehr)  ·  EN: This card doesn't exist (anymore)
+     * DE: Zeichne  ·  EN: Draw
      */
-    goneTitle?: string | null;
+    draw?: string | null;
     /**
-     * DE: Vielleicht wurde der Stempel gelöscht – oder der Link ist nicht ganz vollständig. Frag einfach nach einer neuen Karte.  ·  EN: Maybe the stamp was deleted – or the link isn't quite complete. Just ask for a new card.
+     * DE: Stift  ·  EN: Pen
      */
-    goneText?: string | null;
+    pen?: string | null;
     /**
-     * DE: Zu Boop  ·  EN: To Boop
+     * DE: Radierer  ·  EN: Eraser
      */
-    home?: string | null;
+    eraser?: string | null;
     /**
-     * DE: Du bist offline – die Karte kommt, sobald du wieder Netz hast.  ·  EN: You're offline – the card comes as soon as you're back online.
+     * DE: Zurück  ·  EN: Undo
      */
-    offline?: string | null;
+    undo?: string | null;
+    /**
+     * DE: Alles weg  ·  EN: Clear
+     */
+    clear?: string | null;
+    /**
+     * DE: Ganze Karte  ·  EN: Whole card
+     */
+    zoomOut?: string | null;
+    /**
+     * DE: Zeichenfläche: Fahr mit dem Stift die Linien nach.  ·  EN: Drawing area: trace the lines with your pen.
+     */
+    padLabel?: string | null;
+    /**
+     * DE: Fertig!  ·  EN: Done!
+     */
+    done?: string | null;
+    /**
+     * DE: Doch noch weiterzeichnen  ·  EN: Keep drawing after all
+     */
+    undone?: string | null;
+    /**
+     * DE: Die anderen kritzeln noch …  ·  EN: The others are still scribbling …
+     */
+    waiting?: string | null;
+    /**
+     * DE: Die Runde läuft schon – in der nächsten bist du dabei.  ·  EN: This round is under way – you're in from the next one.
+     */
+    late?: string | null;
+    /**
+     * DE: Ohne die anderen weiter  ·  EN: Go on without the others
+     */
+    go?: string | null;
+    /**
+     * DE: Was ist nicht im Spiel?  ·  EN: What isn't in the game?
+     */
+    guessTitle?: string | null;
+    /**
+     * DE: Du bist dran: Streich ein Wort, das niemand gezeichnet hat.  ·  EN: Your turn: strike a word that nobody drew.
+     */
+    yourTurn?: string | null;
+    /**
+     * DE: {name} ist dran.  ·  EN: It's {name}'s turn.  ·  Keeps {name}
+     */
+    theirTurn?: string | null;
+    /**
+     * DE: {name} ist gerade weg – wer mag, streicht.  ·  EN: {name} is away – anyone may strike.  ·  Keeps {name}
+     */
+    openTurn?: string | null;
+    /**
+     * DE: „{word}“ streichen  ·  EN: Strike “{word}”  ·  Keeps {word}
+     */
+    strike?: string | null;
+    /**
+     * DE: deins  ·  EN: yours
+     */
+    yours?: string | null;
+    revealTitle?: {
+      /**
+       * DE: Kein einziger Fehler!  ·  EN: Not a single mistake!
+       */
+      none?: string | null;
+      /**
+       * DE: Ein Fehler  ·  EN: One mistake
+       */
+      one?: string | null;
+      /**
+       * DE: {n} Fehler  ·  EN: {n} mistakes  ·  Keeps {n}
+       */
+      many?: string | null;
+    };
+    /**
+     * DE: niemand  ·  EN: nobody
+     */
+    nobody?: string | null;
+    /**
+     * DE: Falsch gestrichen  ·  EN: Wrongly struck
+     */
+    wrong?: string | null;
+    /**
+     * DE: Richtig gestrichen  ·  EN: Rightly struck
+     */
+    right?: string | null;
+    /**
+     * DE: Übersehen  ·  EN: Missed
+     */
+    missed?: string | null;
+    /**
+     * DE: Nächste Runde  ·  EN: Next round
+     */
+    next?: string | null;
+    /**
+     * DE: Zum Ergebnis  ·  EN: See the result
+     */
+    finish?: string | null;
+    /**
+     * DE: {name} macht gleich weiter.  ·  EN: {name} will go on in a moment.  ·  Keeps {name}
+     */
+    waitNext?: string | null;
+    /**
+     * DE: Gewonnen!  ·  EN: You won!
+     */
+    won?: string | null;
+    /**
+     * DE: Knapp daneben!  ·  EN: So close!
+     */
+    lost?: string | null;
+    result?: {
+      /**
+       * DE: {n} Fehler in {rounds} Runden – erlaubt waren höchstens {most}.  ·  EN: {n} mistakes in {rounds} rounds – {most} at most were allowed.  ·  Keeps {n}, {rounds}, {most}
+       */
+      won?: string | null;
+      /**
+       * DE: {n} Fehler in {rounds} Runden – höchstens {most} hätten es sein dürfen.  ·  EN: {n} mistakes in {rounds} rounds – it should have been {most} at most.  ·  Keeps {n}, {rounds}, {most}
+       */
+      lost?: string | null;
+    };
+    /**
+     * DE: Welches Wort fehlt noch?  ·  EN: Which word is missing?
+     */
+    suggestTitle?: string | null;
+    /**
+     * DE: Jede:r darf eins vorschlagen, dann stimmt ihr ab. Das Gewinnerwort kommt vielleicht ins Spiel.  ·  EN: Everyone may suggest one, then you vote. The winner may make it into the game.
+     */
+    suggestText?: string | null;
+    /**
+     * DE: z. B. Schnabeltier  ·  EN: e.g. platypus
+     */
+    suggestPlaceholder?: string | null;
+    /**
+     * DE: Vorschlagen  ·  EN: Suggest
+     */
+    suggest?: string | null;
+    /**
+     * DE: Mir fällt nichts ein  ·  EN: Nothing comes to mind
+     */
+    pass?: string | null;
+    /**
+     * DE: Notiert! Die anderen grübeln noch.  ·  EN: Noted! The others are still pondering.
+     */
+    suggested?: string | null;
+    /**
+     * DE: {n} von {all}  ·  EN: {n} of {all}  ·  Keeps {n}, {all}
+     */
+    count?: string | null;
+    /**
+     * DE: Nicht länger warten  ·  EN: Don't wait any longer
+     */
+    skip?: string | null;
+    /**
+     * DE: Welches soll ins Spiel?  ·  EN: Which one should get in?
+     */
+    voteTitle?: string | null;
+    /**
+     * DE: Eine Stimme für jede:n – du kannst sie noch ändern.  ·  EN: One vote each – you can still change yours.
+     */
+    voteText?: string | null;
+    /**
+     * DE: Euer Wort  ·  EN: Your word
+     */
+    winner?: string | null;
+    votes?: {
+      /**
+       * DE: 1 Stimme  ·  EN: 1 vote
+       */
+      one?: string | null;
+      /**
+       * DE: {n} Stimmen  ·  EN: {n} votes  ·  Keeps {n}
+       */
+      many?: string | null;
+    };
+    outcome?: {
+      /**
+       * DE: Es ist eingereicht. Wenn es passt, kommt es bald ins Spiel.  ·  EN: It's handed in. If it fits, it'll be in the game soon.
+       */
+      sent?: string | null;
+      /**
+       * DE: Das kennen wir schon – guter Geschmack!  ·  EN: We know that one already – good taste!
+       */
+      known?: string | null;
+      /**
+       * DE: Einreichen ging gerade leider nicht.  ·  EN: Sorry, handing it in didn't work just now.
+       */
+      failed?: string | null;
+    };
+    /**
+     * DE: Diesmal kein neues Wort. Auch gut!  ·  EN: No new word this time. That's fine, too!
+     */
+    noWinner?: string | null;
+    /**
+     * DE: Noch mal spielen  ·  EN: Play again
+     */
+    again?: string | null;
   };
   contact?: {
     /**
@@ -3315,197 +1070,11 @@ export interface Translation {
      */
     failed?: string | null;
   };
-  mail?: {
-    verify?: {
-      /**
-       * DE: Bestätige deine Adresse für Boop  ·  EN: Confirm your address for Boop
-       */
-      subject?: string | null;
-      hello?: {
-        /**
-         * DE: Hallo {name}!  ·  EN: Hi {name}!  ·  Keeps {name}
-         */
-        named?: string | null;
-        /**
-         * DE: Hallo!  ·  EN: Hi!
-         */
-        unnamed?: string | null;
-      };
-      /**
-       * DE: Fast geschafft  ·  EN: Almost there
-       */
-      title?: string | null;
-      /**
-       * DE: Schön, dass du da bist. Bestätige noch kurz deine E-Mail-Adresse – dann kannst du loslegen und stempeln.  ·  EN: Lovely to have you. Just confirm your email address – then you're ready to start stamping.
-       */
-      body?: string | null;
-      /**
-       * DE: Adresse bestätigen  ·  EN: Confirm address
-       */
-      button?: string | null;
-      /**
-       * DE: Du hast dich nicht bei Boop angemeldet? Dann ignoriere diese Mail einfach – ohne Bestätigung löschen wir die Anmeldung nach {days} Tagen.  ·  EN: You didn't sign up for Boop? Then simply ignore this mail – without confirmation we delete the sign-up after {days} days.  ·  May use {days}
-       */
-      footnote?: string | null;
-    };
-    reset?: {
-      /**
-       * DE: Ein neues Passwort für Boop  ·  EN: A new password for Boop
-       */
-      subject?: string | null;
-      /**
-       * DE: Neues Passwort  ·  EN: New password
-       */
-      title?: string | null;
-      /**
-       * DE: Jemand – hoffentlich du – möchte das Passwort für dein Boop-Konto ändern. Der Link gilt {hours} Stunde.  ·  EN: Someone – hopefully you – wants to change the password of your Boop account. The link is valid for {hours} hour.  ·  May use {hours}
-       */
-      body?: string | null;
-      /**
-       * DE: Neues Passwort wählen  ·  EN: Choose a new password
-       */
-      button?: string | null;
-      /**
-       * DE: Das warst du nicht? Dann bleibt alles, wie es ist – dein Passwort ändert sich nur über den Link.  ·  EN: Wasn't you? Then nothing changes – your password only changes through the link.
-       */
-      footnote?: string | null;
-    };
-    newEmail?: {
-      /**
-       * DE: Bestätige deine neue Adresse für Boop  ·  EN: Confirm your new address for Boop
-       */
-      subject?: string | null;
-      hello?: {
-        /**
-         * DE: Hallo {name}!  ·  EN: Hi {name}!  ·  Keeps {name}
-         */
-        named?: string | null;
-        /**
-         * DE: Hallo!  ·  EN: Hi!
-         */
-        unnamed?: string | null;
-      };
-      /**
-       * DE: Neue Adresse  ·  EN: New address
-       */
-      title?: string | null;
-      /**
-       * DE: Du möchtest dich bei Boop künftig mit dieser Adresse anmelden. Bestätige sie kurz – der Link gilt {hours} Stunden. Bis dahin bleibt deine bisherige Adresse.  ·  EN: You'd like to log in to Boop with this address from now on. Just confirm it – the link is valid for {hours} hours. Until then your old address stays.  ·  May use {hours}
-       */
-      body?: string | null;
-      /**
-       * DE: Neue Adresse bestätigen  ·  EN: Confirm new address
-       */
-      button?: string | null;
-      /**
-       * DE: Das warst du nicht? Dann ignoriere diese Mail einfach – ohne Bestätigung ändert sich nichts.  ·  EN: Wasn't you? Then simply ignore this mail – nothing changes without confirmation.
-       */
-      footnote?: string | null;
-    };
-    emailChanged?: {
-      /**
-       * DE: Deine Adresse bei Boop wurde geändert  ·  EN: Your address at Boop was changed
-       */
-      subject?: string | null;
-      hello?: {
-        /**
-         * DE: Hallo {name}!  ·  EN: Hi {name}!  ·  Keeps {name}
-         */
-        named?: string | null;
-        /**
-         * DE: Hallo!  ·  EN: Hi!
-         */
-        unnamed?: string | null;
-      };
-      /**
-       * DE: Adresse geändert  ·  EN: Address changed
-       */
-      title?: string | null;
-      /**
-       * DE: Dein Boop-Konto hat jetzt eine neue E-Mail-Adresse. Diese hier gilt dafür nicht mehr – angemeldet wird ab sofort mit der neuen.  ·  EN: Your Boop account has a new email address now. This one no longer counts for it – logging in works with the new one from now on.
-       */
-      body?: string | null;
-      /**
-       * DE: Das warst du nicht? Dann melde dich bitte gleich bei uns – über das Kontaktformular.  ·  EN: Wasn't you? Then please get in touch right away – through the contact form.
-       */
-      notYou?: string | null;
-      /**
-       * DE: Zum Kontaktformular  ·  EN: To the contact form
-       */
-      button?: string | null;
-      /**
-       * DE: Du bekommst diese Mail, weil diese Adresse bis eben zu einem Boop-Konto gehörte.  ·  EN: You're getting this mail because this address belonged to a Boop account until just now.
-       */
-      footnote?: string | null;
-    };
-    inactive?: {
-      /**
-       * DE: Wir vermissen dich bei Boop  ·  EN: We miss you at Boop
-       */
-      subject?: string | null;
-      hello?: {
-        /**
-         * DE: Hallo {name}!  ·  EN: Hi {name}!  ·  Keeps {name}
-         */
-        named?: string | null;
-        /**
-         * DE: Hallo!  ·  EN: Hi!
-         */
-        unnamed?: string | null;
-      };
-      /**
-       * DE: Lange nicht gesehen  ·  EN: Long time no see
-       */
-      title?: string | null;
-      /**
-       * DE: Wir haben dich lange nicht bei Boop gesehen. In {days} Tagen, ab dem {date}, löschen wir dein Konto – samt deinen Kalendern und Stempeln.  ·  EN: We haven't seen you at Boop for a long time. In {days} days, from {date}, we'll delete your account – with your calendars and stamps.  ·  Keeps {date}  ·  May use {days}
-       */
-      body?: string | null;
-      /**
-       * DE: Einmal anmelden genügt, dann bleibt alles, wie es ist.  ·  EN: Logging in once is enough, and everything stays as it is.
-       */
-      stay?: string | null;
-      /**
-       * DE: Zu Boop  ·  EN: Open Boop
-       */
-      button?: string | null;
-      /**
-       * DE: Du magst Boop nicht mehr nutzen? Dann musst du nichts tun. Deine Daten kannst du vorher in der App unter „Konto“ herunterladen.  ·  EN: Don't want to use Boop anymore? Then you don't need to do anything. You can download your data first in the app under “Account”.
-       */
-      footnote?: string | null;
-    };
-    invite?: {
-      /**
-       * DE: {from} lädt dich zu Boop ein  ·  EN: {from} invites you to Boop  ·  Keeps {from}
-       */
-      subject?: string | null;
-      /**
-       * DE: Du bist eingeladen!  ·  EN: You're invited!
-       */
-      title?: string | null;
-      /**
-       * DE: {from} möchte den Kalender „{calendar}“ mit dir teilen. Boop ist ein Stempelkalender: Ihr malt eure eigenen Stempel und stempelt eure Tage – zusammen.  ·  EN: {from} would like to share the calendar “{calendar}” with you. Boop is a stamp calendar: you draw your own stamps and stamp your days – together.  ·  Keeps {from}, {calendar}
-       */
-      body?: string | null;
-      /**
-       * DE: Die Einladung gilt {days} Tage.  ·  EN: The invitation is valid for {days} days.  ·  May use {days}
-       */
-      valid?: string | null;
-      /**
-       * DE: Einladung ansehen  ·  EN: See the invitation
-       */
-      button?: string | null;
-      /**
-       * DE: Du kennst die Person nicht? Dann ignoriere diese Mail einfach – ohne dein Ja passiert nichts.  ·  EN: Don't know them? Then simply ignore this mail – nothing happens unless you say yes.
-       */
-      footnote?: string | null;
-    };
-  };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
 /**
- * Anonymous page views and actions (no IP, nothing stored on visitors' devices), and accounts as totals only. The time range in the sidebar applies to every section.
+ * Anonymous page views and actions (no IP, nothing stored on visitors' devices). The time range in the sidebar applies to every section.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "analytics".
@@ -3536,16 +1105,6 @@ export interface SiteSelect<T extends boolean = true> {
         street?: T;
         city?: T;
         country?: T;
-      };
-  stampColors?:
-    | T
-    | {
-        key?: T;
-        color?: T;
-        name?: T;
-        public?: T;
-        finish?: T;
-        id?: T;
       };
   links?:
     | T
@@ -3592,17 +1151,12 @@ export interface TranslationsSelect<T extends boolean = true> {
   nav?:
     | T
     | {
-        login?: T;
-        register?: T;
-        openApp?: T;
-        logoutInApp?: T;
         legal?: T;
         home?: T;
       };
-  landing?:
+  hub?:
     | T
     | {
-        kicker?: T;
         title?:
           | T
           | {
@@ -3611,37 +1165,78 @@ export interface TranslationsSelect<T extends boolean = true> {
               _2?: T;
             };
         lead?: T;
-        cta?: T;
-        ctaApp?: T;
-        featuresTitle?: T;
-        features?:
+        joinTitle?: T;
+        join?: T;
+        games?: T;
+        open?: T;
+        soon?: T;
+      };
+  games?:
+    | T
+    | {
+        ko?:
           | T
           | {
-              _0?:
-                | T
-                | {
-                    title?: T;
-                    text?: T;
-                  };
-              _1?:
-                | T
-                | {
-                    title?: T;
-                    text?: T;
-                  };
-              _2?:
-                | T
-                | {
-                    title?: T;
-                    text?: T;
-                  };
-              _3?:
-                | T
-                | {
-                    title?: T;
-                    text?: T;
-                  };
+              name?: T;
+              tagline?: T;
+              description?: T;
+              players?: T;
+              kind?: T;
             };
+      };
+  rooms?:
+    | T
+    | {
+        name?: T;
+        namePlaceholder?: T;
+        code?: T;
+        createTitle?: T;
+        createText?: T;
+        create?: T;
+        joinTitle?: T;
+        joinText?: T;
+        join?: T;
+        doorTitle?: T;
+        doorText?: T;
+        loading?: T;
+        reconnecting?: T;
+        share?: T;
+        copied?: T;
+        shareText?: T;
+        leave?: T;
+        leaveSure?: T;
+        host?: T;
+        you?: T;
+        away?: T;
+        remove_?: T;
+        removeSure?: T;
+        startOver?: T;
+        errors_?:
+          | T
+          | {
+              gone?: T;
+              out?: T;
+              full?: T;
+              name?: T;
+              code?: T;
+              busy?: T;
+              tooMany?: T;
+              host?: T;
+              late?: T;
+              failed?: T;
+              unknown?: T;
+              fewPlayers?: T;
+              fewDrawings?: T;
+              empty?: T;
+              notYou?: T;
+              ownWord?: T;
+              badWord?: T;
+              knownWord?: T;
+            };
+      };
+  ko?:
+    | T
+    | {
         howTitle?: T;
         how?:
           | T
@@ -3650,671 +1245,98 @@ export interface TranslationsSelect<T extends boolean = true> {
               _1?: T;
               _2?: T;
             };
-        closing?: T;
-      };
-  auth?:
-    | T
-    | {
-        name?: T;
-        email?: T;
-        password?: T;
-        newPassword?: T;
-        passwordHint?: T;
-        weakPassword?:
+        rounds?: T;
+        fewer?: T;
+        more?: T;
+        start?: T;
+        waitHost?: T;
+        needTwo?: T;
+        yourCard?: T;
+        cardHint?: T;
+        density?: T;
+        levels?:
           | T
           | {
-              personal?: T;
-              boop?: T;
-              pattern?: T;
-              digits?: T;
-              common?: T;
-              short?: T;
-              tip?: T;
+              _0?: T;
+              _1?: T;
+              _2?: T;
             };
-        working?: T;
-        failed?: T;
-        offline?: T;
-        login?:
+        levelHints?:
           | T
           | {
-              title?: T;
-              submit?: T;
-              noAccount?: T;
-              forgot?: T;
-              wrong?: T;
-              unverified?: T;
-              locked?: T;
-              remember?: T;
-              rememberOff?: T;
+              _0?: T;
+              _1?: T;
+              _2?: T;
             };
-        register?:
-          | T
-          | {
-              title?: T;
-              submit?: T;
-              haveAccount?: T;
-              privacy?: T;
-              doneTitle?: T;
-              doneText?: T;
-              taken?: T;
-              tooMany?: T;
-            };
-        forgot?:
-          | T
-          | {
-              title?: T;
-              text?: T;
-              submit?: T;
-              doneTitle?: T;
-              doneText?: T;
-            };
-        reset?:
-          | T
-          | {
-              title?: T;
-              submit?: T;
-              invalid?: T;
-            };
-        invite?:
-          | T
-          | {
-              title?: T;
-              text?: T;
-              until?: T;
-              account?: T;
-              expiredTitle?: T;
-              expired?:
-                | T
-                | {
-                    named?: T;
-                    unnamed?: T;
-                  };
-              invalid?: T;
-            };
-        verify?:
-          | T
-          | {
-              title?: T;
-              working?: T;
-              done?: T;
-              failed?: T;
-              toLogin?: T;
-            };
-        changeEmail?:
-          | T
-          | {
-              title?: T;
-              text?: T;
-              submit?: T;
-              done?: T;
-              failed?: T;
-              taken?: T;
-              toApp?: T;
-            };
-      };
-  app?:
-    | T
-    | {
-        loading?: T;
-        hello?:
-          | T
-          | {
-              named?: T;
-              unnamed?: T;
-            };
-        lead?: T;
-        offline?: T;
-        syncing?: T;
-        pending?:
-          | T
-          | {
-              one?: T;
-              many?: T;
-            };
-        synced?: T;
-        sync?:
-          | T
-          | {
-              synced?: T;
-              syncing?: T;
-              pending?: T;
-              offline?: T;
-              offlineTitle?: T;
-              how?: T;
-              now?: T;
-            };
-        offlineNoAccount?: T;
-        calendars?: T;
-        newCalendar?: T;
-        newCalendarName?: T;
-        calendarPlaceholder?: T;
-        create?: T;
-        deleteCalendar?: T;
-        deleteCalendarConfirm?: T;
-        noCalendar?: T;
-        firstCalendar?: T;
-        stamps?: T;
-        noStamps?: T;
-        newStamp?: T;
-        pile?:
+        swap?: T;
+        swapSure?: T;
+        round?: T;
+        draw?: T;
+        pen?: T;
+        eraser?: T;
+        undo?: T;
+        clear?: T;
+        zoomOut?: T;
+        padLabel?: T;
+        done?: T;
+        undone?: T;
+        waiting?: T;
+        late?: T;
+        go?: T;
+        guessTitle?: T;
+        yourTurn?: T;
+        theirTurn?: T;
+        openTurn?: T;
+        strike?: T;
+        yours?: T;
+        revealTitle?:
           | T
           | {
               none?: T;
               one?: T;
               many?: T;
             };
-        backToCalendars?: T;
-        backToCalendar?: T;
-        today?: T;
-        prev?: T;
+        nobody?: T;
+        wrong?: T;
+        right?: T;
+        missed?: T;
         next?: T;
-        months?:
+        finish?: T;
+        waitNext?: T;
+        won?: T;
+        lost?: T;
+        result?:
           | T
           | {
-              _0?: T;
-              _1?: T;
-              _2?: T;
-              _3?: T;
-              _4?: T;
-              _5?: T;
-              _6?: T;
-              _7?: T;
-              _8?: T;
-              _9?: T;
-              _10?: T;
-              _11?: T;
+              won?: T;
+              lost?: T;
             };
-        weekdays?:
-          | T
-          | {
-              _0?: T;
-              _1?: T;
-              _2?: T;
-              _3?: T;
-              _4?: T;
-              _5?: T;
-              _6?: T;
-            };
-        view?:
-          | T
-          | {
-              label?: T;
-              today?: T;
-              month?: T;
-              year?: T;
-              prevYear?: T;
-              nextYear?: T;
-              thisMonth?: T;
-              thisYear?: T;
-            };
-        draw?:
-          | T
-          | {
-              title?: T;
-              name?: T;
-              namePlaceholder?: T;
-              color?: T;
-              shape?: T;
-              undo?: T;
-              redo?: T;
-              clear?: T;
-              leaveTitle?: T;
-              leaveText?: T;
-              leaveStay?: T;
-              leaveGo?: T;
-              editTitle?: T;
-              editLeaveTitle?: T;
-              editLeaveText?: T;
-              editNote?: T;
-              saveChanges?: T;
-              tools?: T;
-              pen?: T;
-              eraser?: T;
-              move?: T;
-              moveHint?: T;
-              moveHintTouch?: T;
-              remove_?: T;
-              removeSelection?: T;
-              penHint?: T;
-              penHintTouch?: T;
-              zoomReset?: T;
-              eraserHint?: T;
-              line?: T;
-              lineHint?: T;
-              lineHintTouch?: T;
-              finish?: T;
-              points?: T;
-              pointsHint?: T;
-              pointsHintTouch?: T;
-              removePoint?: T;
-              anchor?: T;
-              anchorSmooth?: T;
-              anchorCorner?: T;
-              anchorSmoothHint?: T;
-              anchorCornerHint?: T;
-              width?: T;
-              widths?:
-                | T
-                | {
-                    hair?: T;
-                    thin?: T;
-                    medium?: T;
-                    thick?: T;
-                  };
-              templates?: T;
-              templatesHint?: T;
-              templatesHintTouch?: T;
-              upload?: T;
-              inverted?: T;
-              special?: T;
-              rim?: T;
-              rims?:
-                | T
-                | {
-                    plain?: T;
-                    dashed?: T;
-                    dotted?: T;
-                    wave?: T;
-                    zigzag?: T;
-                    scallop?: T;
-                    double?: T;
-                  };
-              uploadFailed?: T;
-              save_?: T;
-              cancel?: T;
-              back?: T;
-              shared?: T;
-              hint?: T;
-              make3d?: T;
-              done?: T;
-              turn?: T;
-            };
-        day?:
-          | T
-          | {
-              empty?: T;
-              tray?: T;
-              holding?:
-                | T
-                | {
-                    named?: T;
-                    unnamed?: T;
-                  };
-              wheel?: T;
-              turnLeft?: T;
-              turnRight?: T;
-              straighten?: T;
-              inHand?: T;
-              picked?: T;
-              pickedKeys?: T;
-              remove_?: T;
-              undo?: T;
-              redo?: T;
-              print?: T;
-              ink?: T;
-              sides?: T;
-              page?: T;
-              note?: T;
-              noted?: T;
-            };
-        note?:
-          | T
-          | {
-              label?: T;
-              today?: T;
-              past?: T;
-              future?: T;
-              bold?: T;
-              italic?: T;
-              underline?: T;
-              ctrl?: T;
-              by?:
-                | T
-                | {
-                    named?: T;
-                    unnamed?: T;
-                  };
-              justNow?: T;
-              inMonth?: T;
-            };
-        share?:
-          | T
-          | {
-              title?: T;
-              text?: T;
-              email?: T;
-              add?: T;
-              yourself?: T;
-              invited?: T;
-              invitesTitle?: T;
-              revoke?: T;
-              notFound?: T;
-              members?: T;
-              owner?: T;
-              remove_?: T;
-              leave?: T;
-              leaveAsk?: T;
-              leaveYes?: T;
-            };
-        invitations?:
-          | T
-          | {
-              title?: T;
-              count?:
-                | T
-                | {
-                    one?: T;
-                    many?: T;
-                  };
-              popupTitle?: T;
-              text?:
-                | T
-                | {
-                    named?: T;
-                    unnamed?: T;
-                  };
-              until?: T;
-              accept?: T;
-              decline?: T;
-              later?: T;
-              close?: T;
-              offline?: T;
-              joined?: T;
-              gone?: T;
-            };
-        save_?: T;
-        settings?:
-          | T
-          | {
-              title?: T;
-              shared?:
-                | T
-                | {
-                    title?: T;
-                    owner?: T;
-                    member?: T;
-                  };
-              own?:
-                | T
-                | {
-                    title?: T;
-                    text?: T;
-                    colorMember?: T;
-                    colorReset?: T;
-                    start?: T;
-                    startText?: T;
-                  };
-              deleteShared?:
-                | T
-                | {
-                    one?: T;
-                    many?: T;
-                  };
-              deleteNext?: T;
-              deleteType?: T;
-              deleteForGood?: T;
-            };
-        push?:
-          | T
-          | {
-              title?: T;
-              on_?: T;
-              enable?: T;
-              disable?: T;
-              unsupported?: T;
-              install?: T;
-              denied?: T;
-              failed?: T;
-              offline?: T;
-              reminder?: T;
-              stamped?: T;
-              changed?: T;
-              changedHint?: T;
-              alone?: T;
-              time?: T;
-              timeHint?: T;
-              invited?: T;
-              gifts?: T;
-              deviceOff?: T;
-              someone?: T;
-              stampedTitle?: T;
-              stampedBody?: T;
-              invitedTitle?: T;
-              invitedBody?: T;
-              giftTitle?: T;
-              giftBody?: T;
-              changedTitle?: T;
-              changedBody?:
-                | T
-                | {
-                    note?: T;
-                    noteDeleted?: T;
-                    moved?: T;
-                    unstamped?: T;
-                    renamed?: T;
-                    joined?: T;
-                    left?: T;
-                    removed?: T;
-                    several?: T;
-                  };
-              reminderTitle?: T;
-              reminderBody?:
-                | T
-                | {
-                    quote?: T;
-                    one?: T;
-                    many?: T;
-                  };
-            };
-        ical?:
-          | T
-          | {
-              title?: T;
-              text?: T;
-              create?: T;
-              address?: T;
-              warning?: T;
-              copy?: T;
-              copied?: T;
-              open?: T;
-              renew?: T;
-              renewAsk?: T;
-              renewYes?: T;
-              revoke?: T;
-              fetched?: T;
-              neverFetched?: T;
-              download?: T;
-              offline?: T;
-              failed?: T;
-              stamp?: T;
-              stamps?: T;
-              calendar?: T;
-            };
-        stamp?:
-          | T
-          | {
-              untitled?: T;
-              by?: T;
-              shared?: T;
-              sharedWith?: T;
-              shareText?: T;
-              shareNone?: T;
-              onlyYou?: T;
-              edit?: T;
-              print3d?: T;
-              print3mf?: T;
-              hint?: T;
-              delete?: T;
-              deleteConfirm?: T;
-              origin?:
-                | T
-                | {
-                    named?: T;
-                    unnamed?: T;
-                  };
-              card?:
-                | T
-                | {
-                    title?: T;
-                    text?: T;
-                    message?: T;
-                    messagePlaceholder?: T;
-                    create?: T;
-                    share?: T;
-                    another?: T;
-                    offline?: T;
-                    sent?: T;
-                    view?: T;
-                    sentNone?: T;
-                    sentOffline?: T;
-                    takenBy?:
-                      | T
-                      | {
-                          some?: T;
-                          none?: T;
-                        };
-                    withdraw?: T;
-                    withdrawConfirm?: T;
-                    tooMany?: T;
-                    shareText?:
-                      | T
-                      | {
-                          named?: T;
-                          unnamed?: T;
-                        };
-                  };
-              gift?:
-                | T
-                | {
-                    title?: T;
-                    text?: T;
-                    message?: T;
-                    messagePlaceholder?: T;
-                    send?: T;
-                    confirm?: T;
-                    yes?: T;
-                    sent?:
-                      | T
-                      | {
-                          none?: T;
-                          one?: T;
-                          many?: T;
-                        };
-                    offline?: T;
-                    tooMany?: T;
-                    forbidden?: T;
-                  };
-            };
-        shelf?:
-          | T
-          | {
-              order?: T;
-              recent?: T;
-              newest?: T;
-              person?: T;
-              color?: T;
-              mine?: T;
-              boop?: T;
-              gifted?: T;
-            };
-        parcel?: T;
-        arrival?:
-          | T
-          | {
-              cardTitle?: T;
-              cardText?:
-                | T
-                | {
-                    named?: T;
-                    unnamed?: T;
-                  };
-              goneTitle?: T;
-              goneText?: T;
-              toShelf?: T;
-              close?: T;
-            };
-        account?: T;
-        accountSheet?:
-          | T
-          | {
-              title?: T;
-              profile?: T;
-              device?: T;
-              language?: T;
-              sync?: T;
-              name?: T;
-              nameFailed?: T;
-              email?: T;
-              emailChange?: T;
-              emailNew?: T;
-              emailHint?: T;
-              emailSend?: T;
-              emailSame?: T;
-              emailInvalid?: T;
-              emailPending?: T;
-              emailCancel?: T;
-              cms?: T;
-              stored?: T;
-              privacy?: T;
-              exportTitle?: T;
-              exportText?: T;
-              export?: T;
-              exportFailed?: T;
-              delete?: T;
-              deleteLead?: T;
-              deleteGone?:
-                | T
-                | {
-                    _0?: T;
-                    _1?: T;
-                    _2?: T;
-                    _3?: T;
-                  };
-              deleteTip?: T;
-              password?: T;
-              deleteForGood?: T;
-              wrongPassword?: T;
-              tooMany?: T;
-            };
-        logout?: T;
-        logoutOffline?: T;
-        logoutPending?:
+        suggestTitle?: T;
+        suggestText?: T;
+        suggestPlaceholder?: T;
+        suggest?: T;
+        pass?: T;
+        suggested?: T;
+        count?: T;
+        skip?: T;
+        voteTitle?: T;
+        voteText?: T;
+        winner?: T;
+        votes?:
           | T
           | {
               one?: T;
               many?: T;
             };
-      };
-  card?:
-    | T
-    | {
-        title?:
+        outcome?:
           | T
           | {
-              named?: T;
-              unnamed?: T;
+              sent?: T;
+              known?: T;
+              failed?: T;
             };
-        description?: T;
-        parcel?:
-          | T
-          | {
-              named?: T;
-              unnamed?: T;
-            };
-        unwrap?: T;
-        parcelLabel?: T;
-        take?: T;
-        taken?: T;
-        mine?: T;
-        mineText?: T;
-        copy?: T;
-        copied?: T;
-        login?: T;
-        signedOut?: T;
-        goneTitle?: T;
-        goneText?: T;
-        home?: T;
-        offline?: T;
+        noWinner?: T;
+        again?: T;
       };
   contact?:
     | T
@@ -4330,91 +1352,6 @@ export interface TranslationsSelect<T extends boolean = true> {
         tooMany?: T;
         offline?: T;
         failed?: T;
-      };
-  mail?:
-    | T
-    | {
-        verify?:
-          | T
-          | {
-              subject?: T;
-              hello?:
-                | T
-                | {
-                    named?: T;
-                    unnamed?: T;
-                  };
-              title?: T;
-              body?: T;
-              button?: T;
-              footnote?: T;
-            };
-        reset?:
-          | T
-          | {
-              subject?: T;
-              title?: T;
-              body?: T;
-              button?: T;
-              footnote?: T;
-            };
-        newEmail?:
-          | T
-          | {
-              subject?: T;
-              hello?:
-                | T
-                | {
-                    named?: T;
-                    unnamed?: T;
-                  };
-              title?: T;
-              body?: T;
-              button?: T;
-              footnote?: T;
-            };
-        emailChanged?:
-          | T
-          | {
-              subject?: T;
-              hello?:
-                | T
-                | {
-                    named?: T;
-                    unnamed?: T;
-                  };
-              title?: T;
-              body?: T;
-              notYou?: T;
-              button?: T;
-              footnote?: T;
-            };
-        inactive?:
-          | T
-          | {
-              subject?: T;
-              hello?:
-                | T
-                | {
-                    named?: T;
-                    unnamed?: T;
-                  };
-              title?: T;
-              body?: T;
-              stay?: T;
-              button?: T;
-              footnote?: T;
-            };
-        invite?:
-          | T
-          | {
-              subject?: T;
-              title?: T;
-              body?: T;
-              valid?: T;
-              button?: T;
-              footnote?: T;
-            };
       };
   updatedAt?: T;
   createdAt?: T;

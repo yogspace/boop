@@ -1,7 +1,7 @@
 import type { Payload } from "payload";
 import { seedLegal } from "@/features/legal/seed";
-import { seedDrawingTemplates, seedStampShapes } from "@/features/site/seed";
 import { syncTranslations } from "@/features/translations/seed";
+import { seedWords } from "@/features/words/seed";
 import type { SeedKey } from "./definitions";
 
 /** Each seed, run – its summary for the admin. */
@@ -30,10 +30,7 @@ const runners: Record<
       .map(([locale, result]) => `${locale.toUpperCase()} ${result}`)
       .join(", ");
   },
-  shapes: (payload, replace) =>
-    seedStampShapes(payload, replace ? "replace" : "fill"),
-  templates: (payload, replace) =>
-    seedDrawingTemplates(payload, replace ? "replace" : "fill"),
+  words: (payload) => seedWords(payload),
 };
 
 export const runSeed = (key: SeedKey, payload: Payload, replace: boolean) =>

@@ -1,0 +1,94 @@
+import type { Outcome } from "@/features/ko/protocol";
+import type { Locale } from "@/i18n/config";
+import { keepWords, keptWords } from "./cache";
+import { DEFAULT_WORDS } from "./defaults";
+import { type Word, wordKey } from "./word";
+
+/**
+ * The one bridge between the games and the CMS: words come out, a winning
+ * word goes in. Loaded only when needed, and the game goes on without it.
+ */
+const connect = async () => {
+  const [{ default: config }, { getPayload }, collections] = await Promise.all([
+    import("@payload-config"),
+    import("payload"),
+    import("./collections"),
+  ]);
+  return { payload: await getPayload({ config }), ...collections };
+};
+
+/** Fewer than this can't fill a game: the code's words it is. */
+const ENOUGH = 60;
+
+export const wordsFor = async (): Promise<Word[]> => {
+  const kept = keptWords();
+  if (kept) return kept;
+  try {
+    const { payload, allWords } = await connect();
+    const words = (await allWords(payload)).map(({ id: _, ...word }) => word);
+    return keepWords(words.length >= ENOUGH ? words : DEFAULT_WORDS);
+  } catch (error) {
+    console.error("[words] the code's words it is:", error);
+    return keepWords(DEFAULT_WORDS);
+  }
+};
+
+/** So many wait for a decision at most – beyond, someone is flooding. */
+const MOST_OPEN = 300;
+
+export const suggestWord = async ({
+  word,
+  locale,
+  votes,
+}: {
+  word: string;
+  /** The language it was typed in – the others are the admin's to add. */
+  locale: Locale;
+  votes: number;
+}): Promise<Outcome> => {
+  try {
+    const { payload, allWords, suggestionKey } = await connect();
+    if (
+      (await allWords(payload)).some(
+        (own) => wordKey(own[locale] ?? "") === wordKey(word)
+      )
+    ) {
+      return "known";
+    }
+    const key = suggestionKey(locale, word);
+    const [before, open] = await Promise.all([
+      payload.find({
+        collection: "word-suggestions",
+        where: { key: { equals: key } },
+        limit: 1,
+        depth: 0,
+        overrideAccess: true,
+      }),
+      payload.count({
+        collection: "word-suggestions",
+        where: { status: { equals: "open" } },
+        overrideAccess: true,
+      }),
+    ]);
+    const [same] = before.docs;
+    if (same) {
+      await payload.update({
+        collection: "word-suggestions",
+        id: same.id,
+        data: { votes: same.votes + votes },
+        overrideAccess: true,
+      });
+      return "known";
+    }
+    if (open.totalDocs >= MOST_OPEN) return "failed";
+    await payload.create({
+      collection: "word-suggestions",
+      data: { word, locale, key, votes, status: "open" },
+      overrideAccess: true,
+    });
+    return "sent";
+  } catch (error) {
+    console.error("[words] could not hand in the suggestion:", error);
+    return "failed";
+  }
+};

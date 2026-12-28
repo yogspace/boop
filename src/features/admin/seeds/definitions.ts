@@ -6,7 +6,7 @@
  * is missing; “Replace” – where offered, behind a confirmation – sets it back
  * to the code's version.
  */
-export const SEEDS = ["translations", "legal", "shapes", "templates"] as const;
+export const SEEDS = ["translations", "legal", "words"] as const;
 
 export type SeedKey = (typeof SEEDS)[number];
 
@@ -18,8 +18,7 @@ export const seedCanReplace: Record<SeedKey, boolean> = {
   // Never: what is written in the admin wins (features/translations/seed.ts).
   translations: false,
   legal: true,
-  shapes: true,
-  templates: true,
+  words: false,
 };
 
 /** The page's path in the admin. */
@@ -46,18 +45,9 @@ export const SEED_TEXTS: Record<
     replaceWarning:
       "The imprint and privacy policy go back to the code's version in both languages. Edits made to them are lost.",
   },
-  shapes: {
-    title: "Stamp shapes",
+  words: {
+    title: "Words",
     description:
-      "The shapes a stamp can have, as the code draws them (Content → Stamp shapes). Fill adds the ones the list hasn't got – by key – at its end; the others stay as they are. While the list is empty, Fill first takes over the one Site had before – as it was; the next Fill adds the code's.",
-    replaceWarning:
-      "Content → Stamp shapes becomes the code's list again. Shapes added or changed in the admin are lost – stamps in a shape no longer there show in the first one.",
-  },
-  templates: {
-    title: "Drawing templates",
-    description:
-      "The shapes to drag into a drawing, as the code draws them (Content → Drawing templates). Fill adds the ones the list hasn't got – by key – at its end; the others stay as they are. While the list is empty, Fill first takes over the one Site had before – as it was; the next Fill adds the code's.",
-    replaceWarning:
-      "Content → Drawing templates becomes the code's list again. Templates added or changed in the admin are lost.",
+      "The words the code brings along, in German and English (Content → Words). Adds the ones the list hasn't got – also those deleted in the admin; the others stay as they are.",
   },
 };

@@ -5,9 +5,8 @@ import { runSeed } from "./run";
 
 /**
  * POST /api/seeds/:key – a seed from the admin's Seeds page, in Payload
- * itself. Admins only: a seed writes with full access, and the accounts are
- * logged-in Payload users too. `?mode=replace` replaces where the seed
- * allows it; anything else fills.
+ * itself. Admins only: a seed writes with full access. `?mode=replace`
+ * replaces where the seed allows it; anything else fills.
  */
 export const seedEndpoint: Endpoint = {
   path: "/seeds/:key",

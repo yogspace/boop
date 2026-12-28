@@ -1,8 +1,2 @@
-// The admin keeps Payload's own look – plus what the features bring along.
-
-// Charts and tiles of the analytics views.
+// The admin's own styles, by feature.
 @use "../../features/analytics/admin";
-// The stamp colors' picker and preview in “Site”.
-@use "../../features/site/admin" as site;
-// Accounts read-only: no greyed-out password and unlock buttons.
-@use "../../features/admin/admin" as people;
