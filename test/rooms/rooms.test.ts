@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanCode, isCode, makeCode } from "@/features/rooms/code";
 import { readLooks } from "@/features/rooms/me";
-import { cleanName } from "@/features/rooms/protocol";
+import { cleanName, readPoint } from "@/features/rooms/protocol";
 import { type Game, RoomError } from "@/features/rooms/server/game";
 import {
   createRoom,
@@ -11,6 +11,7 @@ import {
   listen,
   look,
   play,
+  point,
   type Room,
   remove,
   seatOf,
@@ -173,6 +174,23 @@ describe("a room", () => {
     }
     await vi.advanceTimersByTimeAsync(5000);
     expect(viewOf(other.room, other.seats[0].id).state).toBe(6);
+  });
+
+  it("shows the others where one points, and only what is a place", () => {
+    const { room, seats } = open("Anna", "Ben");
+    const anna = watch(room, seats[0]).send;
+    const ben = watch(room, seats[1]).send;
+    anna.mockClear();
+    const at = { at: "word-3", x: 0.51234, y: 7 };
+    point(room, seats[0], at);
+    expect(ben).toHaveBeenLastCalledWith("point", {
+      id: seats[0].id,
+      point: { at: "word-3", x: 0.512, y: 1 },
+    });
+    expect(anna).not.toHaveBeenCalled();
+    for (const bad of [null, "x", { at: "<b>", x: 0, y: 0 }, { at: "a" }]) {
+      expect(readPoint(bad)).toBeNull();
+    }
   });
 
   it("sends out who the game says is asleep – they may come back", async () => {

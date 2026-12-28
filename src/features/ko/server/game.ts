@@ -235,6 +235,7 @@ export const createKo = ({
     state.there = table.members.map((m) => m.id);
     state.active = new Set();
     state.asleep = [];
+    state.note = null;
     state.hands = players.map((member: Member, i) => ({
       id: member.id,
       name: member.name,

@@ -199,6 +199,54 @@ describe("Kritzel-Omen", () => {
     expect(t.see("b")).toMatchObject({ phase: "ready", paused: false });
   });
 
+  it("has a minute between rounds, or ten seconds if the host wants", async () => {
+    const t = table("a", "b");
+    expect(t.loose()).toBe(true);
+    await t.act("a", { type: "start" });
+    expect(t.loose()).toBe(true);
+    await t.ring();
+    await drawAll(t, ["a", "b"]);
+    await strikeAll(t, ["a", "b"], true);
+    // What is shown runs from 60 down to the countdown's 10.
+    expect(t.see("b").timeLeft).toBeGreaterThan(59_000);
+    expect(t.alarm()).toBeLessThanOrEqual(Date.now() + 50_000);
+    await t.act("a", { type: "next" });
+    expect(t.see("b").phase).toBe("ready");
+    expect(t.see("b").timeLeft).toBeLessThanOrEqual(10_000);
+    expect(t.loose()).toBe(false);
+  });
+
+  it("gives the time to draw the host sets", async () => {
+    const t = table("a", "b");
+    for (const seconds of [10, 130, 25, Number.NaN]) {
+      await expect(t.act("a", { type: "time", seconds })).rejects.toThrow();
+    }
+    await expect(t.act("b", { type: "time", seconds: 20 })).rejects.toThrow(
+      "host"
+    );
+    await t.act("a", { type: "time", seconds: 20 });
+    await t.round();
+    expect(t.see("b").drawTime).toBe(20);
+    expect(t.see("b").timeLeft).toBeLessThanOrEqual(20_000);
+  });
+
+  it("repeats a round with too few drawings while enough are there", async () => {
+    const t = table("a", "b");
+    await t.round();
+    await t.act("a", { type: "done", ink: [0, 5] });
+    // Thinking, but not asleep.
+    await t.act("b", { type: "here" });
+    await t.ring();
+    expect(t.members).toHaveLength(2);
+    expect(t.see("a")).toMatchObject({
+      phase: "ready",
+      round: 0,
+      note: "fewDrawings",
+    });
+    await t.ring();
+    expect(t.see("a")).toMatchObject({ phase: "draw", round: 1, note: null });
+  });
+
   it("sends out who did nothing until the time was up", async () => {
     const t = table("a", "b", "c");
     await t.round();
@@ -303,7 +351,8 @@ describe("Kritzel-Omen", () => {
     );
     await drawAll(t, ["a", "b"]);
     await strikeAll(t, ["a", "b"], true);
-    expect(t.loose()).toBe(true);
+    // Who one is was settled with the start of the game.
+    expect(t.loose()).toBe(false);
     await t.act("b", { type: "swap" });
     // What is on the table stays as it was drawn.
     const drawn = t.see("a").drawings.find((d) => d.id === "b");
