@@ -17,6 +17,7 @@ import { SPRING, SWELL } from "@/components/motion";
 import { Button } from "@/components/ui";
 import { markerOf } from "@/features/rooms/colors";
 import { Avatar } from "@/features/rooms/ui/avatar";
+import { Hopping } from "@/features/rooms/ui/pointers";
 import { dictionaryOf } from "@/i18n/dictionaries";
 import { cn } from "@/lib/cn";
 import { GameSetup } from "./game-setup";
@@ -100,11 +101,13 @@ const aboutOf = ({ locale, view }: Pick<ScreenProps, "locale" | "view">) => {
     if (!now) return null;
     return (
       <p className="flex items-center gap-2 font-black sm:text-lg">
-        <Avatar
-          avatar={now.avatar}
-          className="boil h-9 w-9"
-          color={now.color}
-        />
+        <Hopping by={now.id}>
+          <Avatar
+            avatar={now.avatar}
+            className="boil h-9 w-9"
+            color={now.color}
+          />
+        </Hopping>
         <span className="truncate max-sm:max-w-36">
           {now.id === view.you ? t.youAreOn : t.theirTurn(now.name)}
         </span>
@@ -264,6 +267,9 @@ export const Docked = ({
                 now?.id === props.view.you && "scribble-bold"
               )}
               data-dock=""
+              // A press on its buttons is one to see, too (Hopping) – not
+              // while everyone draws for themselves.
+              data-point={phase === "draw" ? undefined : "bar"}
               style={
                 now && ({ "--tone": markerOf(now.color) } as CSSProperties)
               }

@@ -4,6 +4,7 @@ import { Check } from "@/components/doodles";
 import { SPRING } from "@/components/motion";
 import { markerOf } from "@/features/rooms/colors";
 import { Avatar } from "@/features/rooms/ui/avatar";
+import { Hopping } from "@/features/rooms/ui/pointers";
 import { dictionaryOf } from "@/i18n/dictionaries";
 import { cn } from "@/lib/cn";
 import type { ScreenProps } from "./screen";
@@ -39,11 +40,9 @@ export const Order = ({ locale, view }: ScreenProps) => {
               transition={SPRING.bouncy}
             />
           )}
-          <Avatar
-            avatar={player.avatar}
-            className="relative"
-            color={player.color}
-          />
+          <Hopping by={player.id} className="relative">
+            <Avatar avatar={player.avatar} color={player.color} />
+          </Hopping>
           {i < at && (
             <Check className="absolute right-0 bottom-0 h-4.5 w-4.5" />
           )}

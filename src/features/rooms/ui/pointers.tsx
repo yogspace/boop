@@ -41,21 +41,20 @@ const TRAIL_MS = 1400;
 const createStore = () => {
   const points = new Map<string, Point>();
   const listeners = new Set<(id: string, point: Point | null) => void>();
-  /** How often a thing was pressed, or someone pressed one (`by-…`). */
+  /** How often someone has pressed a thing, by member. */
   const presses = new Map<string, number>();
-  const count = (key: string) => presses.set(key, (presses.get(key) ?? 0) + 1);
+  const count = (id: string) => presses.set(id, (presses.get(id) ?? 0) + 1);
   return {
     points,
     presses,
-    press: (id: string, at: string) => {
-      count(at);
+    press: (id: string) => {
+      count(id);
       for (const listener of listeners) listener(id, null);
     },
     set: (id: string, point: Point | null) => {
       const before = points.get(id);
       if (point?.down && !(before?.down && before.at === point.at)) {
-        count(point.at);
-        count(`by-${id}`);
+        count(id);
       }
       if (point) points.set(id, point);
       else points.delete(id);
@@ -107,7 +106,8 @@ export const Pointers = <State,>({
 
   /**
    * One after the other: on a slow line fewer, the last one counts. Only one
-   * to `keep` (the pen comes down) is never left out, or a click got lost.
+   * to `keep` (the pen comes down or up) is never left out, or a click of
+   * several would be lost.
    */
   const send = async (where: () => Point | null, keep = false) => {
     if (!queue.current.at(-1)?.keep) queue.current.pop();
@@ -146,15 +146,16 @@ export const Pointers = <State,>({
       const thing = thingAt(clientX, clientY);
       if (!thing) return null;
       const at = thing.dataset.point as string;
-      if (!("live" in thing.dataset)) return { at, x: 0.5, y: 0.5 };
+      const pressed = buttons & 1 && { down: true as const };
+      if (!("live" in thing.dataset)) return { at, x: 0.5, y: 0.5, ...pressed };
       const on = thing.getBoundingClientRect();
       return {
         at,
         x: (clientX - on.left) / on.width,
         y: (clientY - on.top) / on.height,
-        ...(buttons & 1 && { down: true as const }),
+        ...pressed,
       };
-    }, type === "pointerdown");
+    }, type !== "pointermove");
   };
 
   const gone = ({ pointerType, clientX, clientY }: PointerEvent) => {
@@ -173,10 +174,7 @@ export const Pointers = <State,>({
       <div
         onPointerDown={(event) => {
           moved(event);
-          const thing = thingAt(event.clientX, event.clientY);
-          if (thing && "live" in thing.dataset) {
-            store.press(view.you, thing.dataset.point as string);
-          }
+          if (thingAt(event.clientX, event.clientY)) store.press(view.you);
         }}
         onPointerLeave={gone}
         onPointerMove={moved}
@@ -202,12 +200,14 @@ export const usePointed = (at: string): Member[] => {
     .sort((a, b) => Number(b.id === lead) - Number(a.id === lead));
 };
 
-/** Hops whenever a thing is pressed, by anyone – or by someone (`by-…`). */
+/** Someone's face, that hops whenever they press a thing (`by`: their id). */
 export const Hopping = ({
   by,
+  className,
   children,
 }: {
   by: string;
+  className?: string;
   children: ReactNode;
 }) => {
   const { store } = useContext(Team);
@@ -216,8 +216,13 @@ export const Hopping = ({
     () => store.presses.get(by) ?? 0,
     () => 0
   );
+  // Not for what was pressed before it was there.
+  const [before] = useState(times);
   return (
-    <span className={cn("block", times > 0 && "animate-hop")} key={times}>
+    <span
+      className={cn("block", times !== before && "animate-hop", className)}
+      key={times}
+    >
       {children}
     </span>
   );
@@ -286,11 +291,13 @@ export const Lookers = ({ who }: { who: Member[] }) => {
               transition={SPRING.bouncy}
             >
               <span className="block rounded-full bg-card p-0.5">
-                <Avatar
-                  avatar={member.avatar}
-                  className={leads ? "h-7.5 w-7.5" : "h-4 w-4"}
-                  color={member.color}
-                />
+                <Hopping by={member.id}>
+                  <Avatar
+                    avatar={member.avatar}
+                    className={leads ? "h-7.5 w-7.5" : "h-4 w-4"}
+                    color={member.color}
+                  />
+                </Hopping>
               </span>
             </m.span>
           );
@@ -517,7 +524,7 @@ export const LiveField = ({
                 style={{ background: color }}
               >
                 <span className="rounded-full bg-card p-0.5">
-                  <Hopping by={`by-${member.id}`}>
+                  <Hopping by={member.id}>
                     <Avatar
                       avatar={member.avatar}
                       className={leads ? "h-10 w-10" : "h-6 w-6"}

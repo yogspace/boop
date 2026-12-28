@@ -63,36 +63,34 @@ const Screen = (props: ScreenProps) => {
   const beforeGame = phase === "lobby" || (phase === "ready" && loose);
   const scene = beforeGame ? "lobby" : (SCENE[phase] ?? phase);
   return (
-    <Docked {...props}>
-      {!beforeGame && (
-        <div className="mb-5 empty:hidden">
-          <News locale={props.locale} state={state} />
-        </div>
-      )}
-      <AnimatePresence
-        initial={false}
-        mode="wait"
-        // Wherever one had scrolled to: the next page begins at its top.
-        onExitComplete={() => window.scrollTo({ top: 0, behavior: "instant" })}
-      >
-        <m.div
-          animate={{ opacity: 1, y: 0, rotate: 0 }}
-          exit={{ opacity: 0, y: -24, rotate: -1, transition: LIFT }}
-          initial={{ opacity: 0, y: 44, rotate: 1.2 }}
-          key={scene}
-          transition={SPRING.soft}
+    // While drawing, nothing can be pointed at: it would give the word away.
+    <Pointers lead={state.turn?.id} room={props.room} view={props.view}>
+      <Docked {...props}>
+        {!beforeGame && (
+          <div className="mb-5 empty:hidden">
+            <News locale={props.locale} state={state} />
+          </div>
+        )}
+        <AnimatePresence
+          initial={false}
+          mode="wait"
+          // Wherever one had scrolled to: the next page begins at its top.
+          onExitComplete={() =>
+            window.scrollTo({ top: 0, behavior: "instant" })
+          }
         >
-          {phase === "draw" ? (
-            // Everyone for themselves: a pointer would give the word away.
+          <m.div
+            animate={{ opacity: 1, y: 0, rotate: 0 }}
+            exit={{ opacity: 0, y: -24, rotate: -1, transition: LIFT }}
+            initial={{ opacity: 0, y: 44, rotate: 1.2 }}
+            key={scene}
+            transition={SPRING.soft}
+          >
             <Phase {...props} />
-          ) : (
-            <Pointers lead={state.turn?.id} room={props.room} view={props.view}>
-              <Phase {...props} />
-            </Pointers>
-          )}
-        </m.div>
-      </AnimatePresence>
-    </Docked>
+          </m.div>
+        </AnimatePresence>
+      </Docked>
+    </Pointers>
   );
 };
 

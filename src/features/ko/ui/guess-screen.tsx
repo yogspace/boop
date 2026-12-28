@@ -14,7 +14,6 @@ import { BADGE, Button, PILL } from "@/components/ui";
 import { markerOf } from "@/features/rooms/colors";
 import { Avatar } from "@/features/rooms/ui/avatar";
 import {
-  Hopping,
   LiveField,
   Lookers,
   pointedStyle,
@@ -82,9 +81,7 @@ const Shown = ({
         />
       </LiveField>
       <figcaption className="flex items-center gap-2 px-1">
-        <Hopping by={field}>
-          <Avatar avatar={avatar} color={color} />
-        </Hopping>
+        <Avatar avatar={avatar} color={color} />
         <span className={cn("min-w-0", open && "text-sm leading-tight")}>
           <span className="block font-bold" style={{ color: markerOf(color) }}>
             {name}
