@@ -867,6 +867,10 @@ export interface Translation {
      */
     nextCard?: string | null;
     /**
+     * DE: Anpassen  ·  EN: Adjust
+     */
+    adjust?: string | null;
+    /**
      * DE: Gleich geht's los!  ·  EN: Get ready!
      */
     readyTitle?: string | null;
@@ -1433,6 +1437,7 @@ export interface TranslationsSelect<T extends boolean = true> {
             };
         swap?: T;
         nextCard?: T;
+        adjust?: T;
         readyTitle?: T;
         seconds?:
           | T

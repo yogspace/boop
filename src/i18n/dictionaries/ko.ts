@@ -31,6 +31,7 @@ const de = {
     levelHints: ["viele", "", "wenige"],
     swap: "Karte tauschen",
     nextCard: "Für die nächste Runde",
+    adjust: "Anpassen",
     readyTitle: "Gleich geht's los!",
     seconds: template(
       { one: "1 Sekunde", many: "{n} Sekunden" },
@@ -190,6 +191,7 @@ const en: Shape<typeof de> = {
     levelHints: ["many", "", "few"],
     swap: "Swap card",
     nextCard: "For the next round",
+    adjust: "Adjust",
     readyTitle: "Get ready!",
     seconds: { one: "1 second", many: "{n} seconds" },
     stop: "Cancel",

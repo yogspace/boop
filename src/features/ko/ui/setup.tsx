@@ -1,6 +1,9 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { AnimatePresence, m } from "motion/react";
+import { type CSSProperties, useId, useState } from "react";
+import { Gear } from "@/components/doodles";
+import { SPRING } from "@/components/motion";
 import { Button } from "@/components/ui";
 import { markerOf } from "@/features/rooms/colors";
 import { LooksPicker } from "@/features/rooms/ui/looks";
@@ -78,8 +81,8 @@ export const Setup = (props: ScreenProps) => {
 };
 
 /**
- * Between two rounds only the card, small: a strip, or – beside the last
- * round's drawings – a narrow column.
+ * Between two rounds only the card: beside the last round's drawings, on a
+ * phone above them. What can be done with it comes out from behind a button.
  */
 export const NextCard = ({
   className,
@@ -87,22 +90,57 @@ export const NextCard = ({
 }: ScreenProps & { className?: string }) => {
   const t = dictionaryOf(props.locale).ko;
   const { card, slider, swap, notice } = useCardMoves(props, "rounded-2xl");
+  const [open, setOpen] = useState(false);
+  const id = useId();
   return (
     <section
       className={cn(
-        "scribble scribble-tone flex shrink-0 flex-col gap-3 rounded-3xl p-4",
+        "scribble scribble-tone flex flex-col rounded-3xl p-4",
         className
       )}
       style={toneOf(props)}
     >
-      <div className="grid grid-cols-[8rem_1fr] items-center gap-x-5 gap-y-2 [grid-template-areas:'card_title'_'card_slider'_'swap_slider'] lg:grid-cols-1 lg:gap-y-2.5 lg:[grid-template-areas:'title'_'card'_'slider'_'swap']">
-        <h3 className="text-base tracking-normal [grid-area:title]">
+      <div className="grid grid-cols-[3fr_2fr] items-center gap-x-4 gap-y-3 max-md:[grid-template-areas:'card_title'_'card_adjust'] md:grid-cols-1">
+        <h3 className="text-base tracking-normal max-md:self-end max-md:[grid-area:title]">
           {t.nextCard}
         </h3>
-        <div className="[grid-area:card] lg:mx-auto lg:w-44">{card}</div>
-        <div className="[grid-area:slider]">{slider}</div>
-        <div className="flex justify-center [grid-area:swap]">{swap}</div>
+        <div className="max-md:[grid-area:card]">{card}</div>
+        <div className="flex max-md:self-start max-md:[grid-area:adjust] md:justify-center">
+          <Button
+            aria-controls={id}
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+            size="sm"
+            variant="plain"
+          >
+            <Gear
+              className={cn(
+                "h-4.5 w-4.5 transition-transform duration-300",
+                open && "rotate-90"
+              )}
+            />
+            {t.adjust}
+          </Button>
+        </div>
       </div>
+      <AnimatePresence initial={false}>
+        {open && (
+          <m.div
+            animate={{ height: "auto", opacity: 1 }}
+            // Its own padding, for no border to be cut off while it unfolds.
+            className="-mx-2 -mb-2 overflow-hidden px-2"
+            exit={{ height: 0, opacity: 0 }}
+            id={id}
+            initial={{ height: 0, opacity: 0 }}
+            transition={SPRING.soft}
+          >
+            <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 pt-4 pb-2 md:flex-col md:items-center">
+              {slider}
+              {swap}
+            </div>
+          </m.div>
+        )}
+      </AnimatePresence>
       {notice}
     </section>
   );

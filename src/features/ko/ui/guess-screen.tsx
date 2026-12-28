@@ -199,7 +199,8 @@ export const GuessScreen = (props: ScreenProps) => {
         className={cn(
           "grid grid-cols-1",
           open ? "gap-x-8 gap-y-6" : "gap-y-8",
-          next && "lg:grid-cols-[minmax(0,1fr)_15rem] lg:grid-rows-[auto_1fr]"
+          next &&
+            "md:grid-cols-[minmax(0,1fr)_18rem] md:grid-rows-[auto_1fr] xl:grid-cols-[minmax(0,1fr)_20rem]"
         )}
       >
         <ul
@@ -305,7 +306,7 @@ export const GuessScreen = (props: ScreenProps) => {
           // On a phone last: there the drawings are what one scrolls to.
           <div
             className={cn(
-              "grid max-lg:order-1",
+              "grid max-md:order-1",
               open
                 ? "grid-cols-2 gap-4 lg:max-w-(--fit) lg:grid-cols-[repeat(var(--columns),minmax(0,1fr))]"
                 : "gap-x-6 gap-y-8 md:grid-cols-2"
@@ -320,7 +321,7 @@ export const GuessScreen = (props: ScreenProps) => {
         {next && (
           <NextCard
             {...props}
-            className="animate-pop-in lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start"
+            className="animate-pop-in md:col-start-2 md:row-span-2 md:row-start-1 md:self-start"
           />
         )}
       </div>
