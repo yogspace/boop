@@ -43,7 +43,15 @@ const KoPicture = () => {
       viewBox={`0 0 ${width} ${height}`}
     >
       <path className="stroke-[#a3a39e]" d={dots} strokeWidth={5.5} />
-      <path d={ink} stroke={MARKERS[1]} strokeWidth={13} />
+      {/* Drawn once, as the page opens. */}
+      <path
+        className="animate-draw"
+        d={ink}
+        pathLength={1}
+        stroke={MARKERS[1]}
+        strokeDasharray="1 1"
+        strokeWidth={13}
+      />
     </svg>
   );
 };

@@ -1,18 +1,20 @@
 "use client";
 
+import { AnimatePresence, m } from "motion/react";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
-import { Cross, Leave, Star } from "@/components/doodles";
+import { Cross, Star } from "@/components/doodles";
+import { SPRING } from "@/components/motion";
 import { Button, Card, Field, Notice } from "@/components/ui";
 import { trackEvent } from "@/features/analytics/client";
 import type { GameSlug } from "@/features/games/list";
 import type { Locale } from "@/i18n/config";
 import { dictionaryOf } from "@/i18n/dictionaries";
-import { cn } from "@/lib/cn";
 import { CODE_PARAM } from "../code";
 import { myLooks } from "../me";
 import { NAME_LENGTH, type RoomView } from "../protocol";
 import { Avatar } from "./avatar";
 import { CodeForm, errorText } from "./code-form";
+import { LeaveButton } from "./leave";
 import { type Room, useRoom } from "./use-room";
 
 /** The name used last (me.ts) – to not type it every time. */
@@ -151,7 +153,18 @@ const TeamBar = <State,>({
 }) => {
   const t = dictionaryOf(locale).rooms;
   const [copied, setCopied] = useState(false);
+  const [codeCopied, setCodeCopied] = useState(false);
   const isHost = view.host === view.you;
+
+  const copyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(view.code);
+      setCodeCopied(true);
+      setTimeout(() => setCodeCopied(false), 2000);
+    } catch {
+      window.prompt(t.code, view.code);
+    }
+  };
 
   const share = async () => {
     // Without the language: everyone gets their own.
@@ -177,71 +190,68 @@ const TeamBar = <State,>({
       className="mb-8 flex flex-wrap items-center gap-x-5 gap-y-4"
     >
       <span className="flex items-center gap-2.5 sm:gap-3">
-        <span className="scribble scribble-ink flex items-baseline gap-2 rounded-2xl px-3.5 py-1.5 sm:px-4">
-          <abbr
-            className="font-bold text-xs no-underline opacity-70"
-            title={t.code}
-          >
-            {t.codeShort}
-          </abbr>
-          <span className="font-black text-xl tracking-[0.12em] sm:tracking-[0.18em]">
+        <button
+          aria-label={`${t.copyCode}: ${view.code}`}
+          className="scribble scribble-ink flex select-none flex-col items-center rounded-2xl px-4 py-1.5 transition-transform hover:-rotate-1 hover:scale-105 active:scale-95"
+          onClick={copyCode}
+          title={t.copyCode}
+          type="button"
+        >
+          <span aria-live="polite" className="font-bold text-xs opacity-75">
+            {codeCopied ? t.codeCopied : t.code}
+          </span>
+          <span className="font-black text-xl leading-6 tracking-[0.18em]">
             {view.code}
           </span>
-        </span>
+        </button>
         <Button onClick={share} size="sm" variant="plain">
           {copied ? t.copied : t.share}
         </Button>
       </span>
       <ul className="flex flex-1 flex-wrap items-center gap-x-4 gap-y-2 max-md:order-last max-md:basis-full">
-        {view.members.map((member) => (
-          <li
-            className={cn(
-              "flex items-center gap-1.5 font-bold text-sm",
-              !member.online && "opacity-45"
-            )}
-            key={member.id}
-            title={member.online ? undefined : t.away}
-          >
-            <Avatar avatar={member.avatar} color={member.color} />
-            {member.name}
-            {member.id === view.you && (
-              <span className="font-medium text-muted">({t.you})</span>
-            )}
-            {!member.online && <span className="sr-only">({t.away})</span>}
-            {member.id === view.host && (
-              <span title={t.host}>
-                <Star className="h-4 w-4" />
-                <span className="sr-only">({t.host})</span>
-              </span>
-            )}
-            {isHost && member.id !== view.you && (
-              <button
-                aria-label={t.remove(member.name)}
-                className="-m-1 p-1 text-muted hover:text-ink"
-                onClick={() => {
-                  if (window.confirm(t.removeSure(member.name))) {
-                    room.remove(member.id);
-                  }
-                }}
-                type="button"
-              >
-                <Cross className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </li>
-        ))}
+        <AnimatePresence initial={false}>
+          {view.members.map((member) => (
+            <m.li
+              animate={{ opacity: member.online ? 1 : 0.45, scale: 1 }}
+              className="flex items-center gap-1.5 font-bold text-sm"
+              exit={{ opacity: 0, scale: 0.4 }}
+              initial={{ opacity: 0, scale: 0.4 }}
+              key={member.id}
+              layout
+              title={member.online ? undefined : t.away}
+              transition={SPRING.bouncy}
+            >
+              <Avatar avatar={member.avatar} color={member.color} />
+              {member.name}
+              {member.id === view.you && (
+                <span className="font-medium text-muted">({t.you})</span>
+              )}
+              {!member.online && <span className="sr-only">({t.away})</span>}
+              {member.id === view.host && (
+                <span title={t.host}>
+                  <Star className="h-4 w-4" />
+                  <span className="sr-only">({t.host})</span>
+                </span>
+              )}
+              {isHost && member.id !== view.you && (
+                <button
+                  aria-label={t.remove(member.name)}
+                  className="-m-1 p-1 text-muted hover:text-ink"
+                  onClick={() => {
+                    if (window.confirm(t.removeSure(member.name))) {
+                      room.remove(member.id);
+                    }
+                  }}
+                  type="button"
+                >
+                  <Cross className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </m.li>
+          ))}
+        </AnimatePresence>
       </ul>
-      <Button
-        className="ml-auto text-danger max-sm:px-2"
-        onClick={() => {
-          if (window.confirm(t.leaveSure)) room.leave();
-        }}
-        size="sm"
-        variant="ghost"
-      >
-        <Leave className="h-5 w-5" />
-        {t.leave}
-      </Button>
+      <LeaveButton className="ml-auto" locale={locale} room={room} />
     </section>
   );
 };

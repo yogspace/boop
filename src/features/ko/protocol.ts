@@ -1,3 +1,4 @@
+import type { Difficulty } from "@/features/words/word";
 import type { Level } from "./card";
 
 /** What Kritzel-Omen's rules and pages tell each other. Client-safe. */
@@ -67,6 +68,8 @@ export type KoView = {
   rounds: number;
   /** The time to draw, in seconds. */
   drawTime: number;
+  /** Which words are drawn, in this round or – between two – the next. */
+  difficulty: Difficulty;
   /** Mistakes per round played. */
   mistakes: number[];
   /** The team wins with fewer mistakes than this. */
@@ -82,6 +85,8 @@ export type KoView = {
   players: (Player & { done: boolean })[];
   drawings: Drawing[];
   table: TableWord[];
+  /** All drawings of the game, only once it is over. */
+  gallery: (Drawing & { word: string; round: number })[];
   /** Whose turn it is; `open`: they are away, anyone may. */
   turn: { id: string; open: boolean } | null;
   /** Who has handed in a word (or passed), or voted. */
@@ -94,6 +99,8 @@ export type KoView = {
 export type KoAction =
   | { type: "rounds"; rounds: number }
   | { type: "time"; seconds: number }
+  /** Before any round, not only the first. */
+  | { type: "difficulty"; difficulty: Difficulty }
   /** Starts the countdown to the first round … */
   | { type: "start" }
   /** … and calls it off. */

@@ -123,12 +123,16 @@ export interface Word {
   id: string;
   de?: string | null;
   en?: string | null;
+  /**
+   * The host picks for each round which words are drawn: normal ones or hard ones.
+   */
+  difficulty?: ('normal' | 'hard') | null;
   title?: string | null;
   updatedAt: string;
   createdAt: string;
 }
 /**
- * Each game's winning word, in the language it was typed in. “Add” puts it into Words. You can enter the other language here or fill it in there later. “Discard” turns it down for good. Delete the entry to let it be suggested again.
+ * Each game's winning word, in the language it was typed in. “Add” puts it into Words. You can enter the other language here or fill it in there later, and say how hard the word is. “Discard” turns it down for good. Delete the entry to let it be suggested again.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "word-suggestions".
@@ -289,6 +293,7 @@ export interface UsersSelect<T extends boolean = true> {
 export interface WordsSelect<T extends boolean = true> {
   de?: T;
   en?: T;
+  difficulty?: T;
   title?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -562,9 +567,13 @@ export interface Translation {
      */
     code?: string | null;
     /**
-     * DE: TC  ·  EN: TC
+     * DE: Teamcode kopieren  ·  EN: Copy the team code
      */
-    codeShort?: string | null;
+    copyCode?: string | null;
+    /**
+     * DE: Kopiert  ·  EN: Copied
+     */
+    codeCopied?: string | null;
     /**
      * DE: Beitreten  ·  EN: Join
      */
@@ -764,13 +773,43 @@ export interface Translation {
       _2?: string | null;
     };
     /**
-     * DE: Zum Zeichnen habt ihr drei Minuten. Wer eine ganze Runde nichts macht, fliegt raus und kann mit dem Code wieder beitreten. Nach jeder Runde kann der Host eine Pause machen.  ·  EN: You have three minutes to draw. Anyone who does nothing for a whole round is out and can join again with the code. The host can take a break after every round.
+     * DE: Wer eine ganze Runde nichts macht, fliegt raus und kann mit dem Code wieder beitreten. Nach jeder Runde kann der Host eine Pause machen.  ·  EN: Anyone who does nothing for a whole round is out and can join again with the code. The host can take a break after every round.
      */
     clockHint?: string | null;
+    /**
+     * DE: Das Spiel  ·  EN: The game
+     */
+    settings?: string | null;
     /**
      * DE: Runden  ·  EN: Rounds
      */
     rounds?: string | null;
+    /**
+     * DE: Zeit zum Zeichnen  ·  EN: Time to draw
+     */
+    drawTime?: string | null;
+    /**
+     * DE: {time} min  ·  EN: {time} min  ·  Keeps {time}
+     */
+    minutes?: string | null;
+    /**
+     * DE: Wörter  ·  EN: Words
+     */
+    words?: string | null;
+    difficulties?: {
+      /**
+       * DE: normal  ·  EN: normal
+       */
+      normal?: string | null;
+      /**
+       * DE: schwierig  ·  EN: hard
+       */
+      hard?: string | null;
+    };
+    /**
+     * DE: Schwierige Wörter  ·  EN: Hard words
+     */
+    hardWords?: string | null;
     /**
      * DE: Eine Runde weniger  ·  EN: One round less
      */
@@ -784,7 +823,7 @@ export interface Translation {
      */
     start?: string | null;
     /**
-     * DE: {name} startet das Spiel.  ·  EN: {name} starts the game.  ·  Keeps {name}
+     * DE: {name} stellt das Spiel ein und startet es.  ·  EN: {name} sets up the game and starts it.  ·  Keeps {name}
      */
     waitHost?: string | null;
     /**
@@ -800,7 +839,7 @@ export interface Translation {
      */
     cardHint?: string | null;
     /**
-     * DE: Schwierigkeit  ·  EN: Difficulty
+     * DE: Linien auf der Karte  ·  EN: Lines on the card
      */
     density?: string | null;
     levels?: {
@@ -819,7 +858,7 @@ export interface Translation {
     };
     levelHints?: {
       /**
-       * DE: viele Linien  ·  EN: many lines
+       * DE: viele  ·  EN: many
        */
       _0?: string | null;
       /**
@@ -827,7 +866,7 @@ export interface Translation {
        */
       _1?: string | null;
       /**
-       * DE: wenige Linien  ·  EN: few lines
+       * DE: wenige  ·  EN: few
        */
       _2?: string | null;
     };
@@ -895,10 +934,20 @@ export interface Translation {
        */
       many?: string | null;
     };
+    notes?: {
+      /**
+       * DE: Es sind zu wenige Spieler übrig. Die Runde ist beendet.  ·  EN: There are too few players left. The round is over.
+       */
+      fewPlayers?: string | null;
+      /**
+       * DE: Es gab weniger als zwei Zeichnungen. Die Runde wird wiederholt.  ·  EN: There were fewer than two drawings. The round starts again.
+       */
+      fewDrawings?: string | null;
+    };
     /**
-     * DE: Es sind zu wenige Spieler übrig. Die Runde ist beendet.  ·  EN: There are too few players left. The round is over.
+     * DE: Runde wiederholen  ·  EN: Repeat the round
      */
-    tooFew?: string | null;
+    repeatTitle?: string | null;
     /**
      * DE: Zeit abgelaufen  ·  EN: time ran out
      */
@@ -924,9 +973,21 @@ export interface Translation {
      */
     clear?: string | null;
     /**
-     * DE: Ganze Karte  ·  EN: Whole card
+     * DE: Näher ran  ·  EN: Zoom in
+     */
+    zoomIn?: string | null;
+    /**
+     * DE: Weiter weg  ·  EN: Zoom out
      */
     zoomOut?: string | null;
+    /**
+     * DE: Ganze Karte zeigen  ·  EN: Show the whole card
+     */
+    wholeCard?: string | null;
+    /**
+     * DE: Verschieben  ·  EN: Move
+     */
+    move?: string | null;
     /**
      * DE: Zeichenfläche. Fahr mit dem Stift die Linien nach.  ·  EN: Drawing area. Trace the lines with your pen.
      */
@@ -956,15 +1017,27 @@ export interface Translation {
      */
     guessTitle?: string | null;
     /**
-     * DE: Du bist dran. Streich ein Wort, das niemand gezeichnet hat.  ·  EN: Your turn. Strike a word that nobody drew.
+     * DE: Du bist dran  ·  EN: It's your turn
+     */
+    youAreOn?: string | null;
+    /**
+     * DE: Streich ein Wort, das niemand gezeichnet hat.  ·  EN: Strike a word that nobody drew.
      */
     yourTurn?: string | null;
     /**
-     * DE: {name} ist dran.  ·  EN: It's {name}'s turn.  ·  Keeps {name}
+     * DE: Du wartest gerade. Ihr könnt euch schon beraten.  ·  EN: You're waiting. You can already talk it over.
+     */
+    waitTurn?: string | null;
+    /**
+     * DE: Reihenfolge  ·  EN: Order
+     */
+    order?: string | null;
+    /**
+     * DE: {name} ist dran  ·  EN: It's {name}'s turn  ·  Keeps {name}
      */
     theirTurn?: string | null;
     /**
-     * DE: {name} ist gerade weg. Jemand anderes kann streichen.  ·  EN: {name} is away. Someone else can strike a word.  ·  Keeps {name}
+     * DE: {name} ist gerade weg. Alle anderen dürfen streichen.  ·  EN: {name} is away. Everyone else can strike a word.  ·  Keeps {name}
      */
     openTurn?: string | null;
     /**
@@ -990,23 +1063,35 @@ export interface Translation {
       many?: string | null;
     };
     /**
-     * DE: niemand  ·  EN: nobody
+     * DE: Gestrichen von {name}  ·  EN: Struck by {name}  ·  Keeps {name}
      */
-    nobody?: string | null;
+    struckBy?: string | null;
     /**
-     * DE: Falsch gestrichen  ·  EN: Wrongly struck
+     * DE: gezeichnet von {name}  ·  EN: drawn by {name}  ·  Keeps {name}
+     */
+    drawnBy?: string | null;
+    /**
+     * DE: nicht gezeichnet  ·  EN: not drawn
+     */
+    notDrawn?: string | null;
+    /**
+     * DE: falsch gestrichen  ·  EN: wrongly struck
      */
     wrong?: string | null;
     /**
-     * DE: Richtig gestrichen  ·  EN: Correctly struck
+     * DE: richtig gestrichen  ·  EN: correctly struck
      */
     right?: string | null;
     /**
-     * DE: Übersehen  ·  EN: Missed
+     * DE: übersehen  ·  EN: missed
      */
     missed?: string | null;
     /**
-     * DE: Nächste Runde  ·  EN: Next round
+     * DE: Nächste Runde in  ·  EN: Next round in
+     */
+    nextIn?: string | null;
+    /**
+     * DE: Nächste Runde starten  ·  EN: Start next round
      */
     next?: string | null;
     /**
@@ -1099,6 +1184,10 @@ export interface Translation {
        */
       known?: string | null;
       /**
+       * DE: Dieses Wort wurde schon einmal vorgeschlagen.  ·  EN: This word has been suggested before.
+       */
+      before?: string | null;
+      /**
        * DE: Das Wort konnte leider nicht eingereicht werden.  ·  EN: Sorry, the word couldn't be sent in.
        */
       failed?: string | null;
@@ -1108,9 +1197,21 @@ export interface Translation {
      */
     noWinner?: string | null;
     /**
-     * DE: Noch mal spielen  ·  EN: Play again
+     * DE: Neues Spiel  ·  EN: New game
      */
     again?: string | null;
+    /**
+     * DE: Mit denselben Leuten. Runden, Zeit und Wörter kannst du neu einstellen.  ·  EN: With the same people. You can set the rounds, the time and the words again.
+     */
+    againHint?: string | null;
+    /**
+     * DE: Nur {name} kann ein neues Spiel starten. Du kannst warten oder das Team verlassen.  ·  EN: Only {name} can start a new game. You can wait or leave the team.  ·  Keeps {name}
+     */
+    waitAgain?: string | null;
+    /**
+     * DE: Alle Zeichnungen  ·  EN: All drawings
+     */
+    gallery?: string | null;
   };
   contact?: {
     /**
@@ -1278,7 +1379,8 @@ export interface TranslationsSelect<T extends boolean = true> {
         name?: T;
         namePlaceholder?: T;
         code?: T;
-        codeShort?: T;
+        copyCode?: T;
+        codeCopied?: T;
         join?: T;
         or?: T;
         create?: T;
@@ -1340,7 +1442,18 @@ export interface TranslationsSelect<T extends boolean = true> {
               _2?: T;
             };
         clockHint?: T;
+        settings?: T;
         rounds?: T;
+        drawTime?: T;
+        minutes?: T;
+        words?: T;
+        difficulties?:
+          | T
+          | {
+              normal?: T;
+              hard?: T;
+            };
+        hardWords?: T;
         fewer?: T;
         more?: T;
         start?: T;
@@ -1386,14 +1499,23 @@ export interface TranslationsSelect<T extends boolean = true> {
               one?: T;
               many?: T;
             };
-        tooFew?: T;
+        notes?:
+          | T
+          | {
+              fewPlayers?: T;
+              fewDrawings?: T;
+            };
+        repeatTitle?: T;
         chance?: T;
         draw?: T;
         pen?: T;
         eraser?: T;
         undo?: T;
         clear?: T;
+        zoomIn?: T;
         zoomOut?: T;
+        wholeCard?: T;
+        move?: T;
         padLabel?: T;
         done?: T;
         undone?: T;
@@ -1401,7 +1523,10 @@ export interface TranslationsSelect<T extends boolean = true> {
         late?: T;
         go?: T;
         guessTitle?: T;
+        youAreOn?: T;
         yourTurn?: T;
+        waitTurn?: T;
+        order?: T;
         theirTurn?: T;
         openTurn?: T;
         strike?: T;
@@ -1413,10 +1538,13 @@ export interface TranslationsSelect<T extends boolean = true> {
               one?: T;
               many?: T;
             };
-        nobody?: T;
+        struckBy?: T;
+        drawnBy?: T;
+        notDrawn?: T;
         wrong?: T;
         right?: T;
         missed?: T;
+        nextIn?: T;
         next?: T;
         finish?: T;
         waitNext?: T;
@@ -1450,10 +1578,14 @@ export interface TranslationsSelect<T extends boolean = true> {
           | {
               sent?: T;
               known?: T;
+              before?: T;
               failed?: T;
             };
         noWinner?: T;
         again?: T;
+        againHint?: T;
+        waitAgain?: T;
+        gallery?: T;
       };
   contact?:
     | T

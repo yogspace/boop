@@ -1,6 +1,8 @@
 "use client";
 
+import { m } from "motion/react";
 import { Check } from "@/components/doodles";
+import { SPRING } from "@/components/motion";
 import { Avatar } from "@/features/rooms/ui/avatar";
 import { dictionaryOf } from "@/i18n/dictionaries";
 import { cn } from "@/lib/cn";
@@ -24,7 +26,13 @@ export const TurnBanner = ({ locale, view }: ScreenProps) => {
       )}
       data-point="turn"
     >
-      <span className="flex min-w-0 flex-1 basis-64 items-center gap-4">
+      <m.span
+        animate={{ opacity: 1, x: 0 }}
+        className="flex min-w-0 flex-1 basis-64 items-center gap-4"
+        initial={{ opacity: 0, x: 40 }}
+        key={turn.id}
+        transition={SPRING.bouncy}
+      >
         <Avatar
           avatar={now.avatar}
           className="boil h-16 w-16 shrink-0"
@@ -38,7 +46,7 @@ export const TurnBanner = ({ locale, view }: ScreenProps) => {
             {mine ? t.yourTurn : turn.open ? t.openTurn(now.name) : t.waitTurn}
           </span>
         </span>
-      </span>
+      </m.span>
       <ol aria-label={t.order} className="flex flex-wrap items-center gap-1.5">
         {players.map((player, i) => (
           <li

@@ -1,7 +1,10 @@
 "use client";
 
+import { AnimatePresence, m } from "motion/react";
 import { useEffect, useRef } from "react";
+import { SPRING } from "@/components/motion";
 import { trackEvent } from "@/features/analytics/client";
+import { Cursors } from "@/features/rooms/ui/cursors";
 import { RoomPage } from "@/features/rooms/ui/room-page";
 import type { Locale } from "@/i18n/config";
 import { dictionaryOf } from "@/i18n/dictionaries";
@@ -13,6 +16,17 @@ import { Lobby } from "./lobby";
 import { Pace } from "./pace";
 import { ReadyScreen } from "./ready-screen";
 import type { ScreenProps } from "./screen";
+
+/** Phases on one page: they pass into each other without a change of scene. */
+const SCENE: Partial<Record<KoView["phase"], string>> = {
+  guess: "table",
+  reveal: "table",
+  suggest: "end",
+  vote: "end",
+  end: "end",
+};
+/** A sheet is lifted off quicker than the next one lies down. */
+const LIFT = { duration: 0.16, ease: "easeIn" } as const;
 
 const Phase = (props: ScreenProps) => {
   const { state } = props.view;
@@ -46,7 +60,24 @@ const Screen = (props: ScreenProps) => {
   return (
     <>
       {!["lobby", "ready", "end"].includes(phase) && <Pace {...props} />}
-      <Phase {...props} />
+      <AnimatePresence initial={false} mode="wait">
+        <m.div
+          animate={{ opacity: 1, y: 0, rotate: 0 }}
+          exit={{ opacity: 0, y: -24, rotate: -1, transition: LIFT }}
+          initial={{ opacity: 0, y: 44, rotate: 1.2 }}
+          key={SCENE[phase] ?? phase}
+          transition={SPRING.soft}
+        >
+          {phase === "draw" ? (
+            // Everyone for themselves: a pointer would give the word away.
+            <Phase {...props} />
+          ) : (
+            <Cursors room={props.room} view={props.view}>
+              <Phase {...props} />
+            </Cursors>
+          )}
+        </m.div>
+      </AnimatePresence>
     </>
   );
 };

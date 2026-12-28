@@ -5,7 +5,16 @@ import {
   type Table,
   type Turn,
 } from "@/features/rooms/server/game";
-import { cleanWord, type Word, wordIn, wordKey } from "@/features/words/word";
+import {
+  cleanWord,
+  type Difficulty,
+  difficultyOf,
+  isDifficulty,
+  isKnown,
+  type Word,
+  wordIn,
+  wordKey,
+} from "@/features/words/word";
 import { DEFAULT_LOCALE, LOCALES, type Locale } from "@/i18n/config";
 import { isLevel, type Level } from "../card";
 import { offsets, packInk, readInk, unpackInk } from "../ink";
@@ -56,6 +65,8 @@ type State = {
   rounds: number;
   /** The time to draw, in seconds. */
   drawTime: number;
+  /** Which words the rounds from now on get. */
+  difficulty: Difficulty;
   mistakes: number[];
   /** How many started the game – what the limit goes by. */
   size: number;
@@ -63,6 +74,8 @@ type State = {
   cards: Map<string, { seed: number; level: Level }>;
   hands: Hand[];
   table: { word: Word; by: string | null; struck: string | null }[];
+  /** Every round's drawings, for the end. */
+  gallery: (Hand & { round: number })[];
   /** Who was in the team as the round began, and who did something in it. */
   there: string[];
   active: Set<string>;
@@ -96,7 +109,7 @@ const LATE_MS = 1500;
 /** Where a pause holds the clock – never in the middle of a round. */
 const PAUSES: Phase[] = ["reveal", "suggest", "vote"];
 
-/** Between rounds: when one's card can be changed. */
+/** Between rounds: when one's card can be changed, and how hard it gets. */
 const LOOSE: Phase[] = ["lobby", "ready", "reveal"];
 
 type Outside = {
@@ -141,13 +154,15 @@ export const createKo = ({
   const online = ({ members }: Table) => members.filter((m) => m.online);
 
   /**
-   * So many words not had yet, all in every language the team reads – and
-   * all over again once they run out.
+   * So many words not had yet, as hard as the host wants them and all in
+   * every language the team reads – and all over again once they run out.
    */
   const drawWords = async (state: State, table: Table, count: number) => {
     const needed = new Set(table.members.map((m) => m.locale));
-    const all = (await words()).filter((word) =>
-      [...needed].every((locale) => word[locale])
+    const all = (await words()).filter(
+      (word) =>
+        difficultyOf(word) === state.difficulty &&
+        [...needed].every((locale) => word[locale])
     );
     // By name: the list is read anew now and then.
     const had = (some: Iterable<Word>) => {
@@ -198,6 +213,8 @@ export const createKo = ({
     state.paused = false;
     state.note = null;
     enter(state, "ready");
+    // At hand by the time they are dealt.
+    words().catch(() => undefined);
   };
 
   /**
@@ -218,6 +235,7 @@ export const createKo = ({
       mistakes: [],
       hands: [],
       table: [],
+      gallery: [],
       suggestions: [],
       votes: new Map(),
       winner: null,
@@ -346,6 +364,8 @@ export const createKo = ({
       return;
     }
     state.mistakes.push(state.table.filter((w) => w.struck && w.by).length);
+    const { round } = state;
+    state.gallery.push(...state.hands.map((hand) => ({ ...hand, round })));
     // Away from beginning to end: they missed a whole round.
     sendOut(
       state,
@@ -432,11 +452,13 @@ export const createKo = ({
       round: 0,
       rounds: ROUNDS.usual,
       drawTime: DRAW_TIME.usual,
+      difficulty: "normal",
       mistakes: [],
       size: 0,
       cards: new Map(),
       hands: [],
       table: [],
+      gallery: [],
       there: [],
       active: new Set(),
       asleep: [],
@@ -478,6 +500,12 @@ export const createKo = ({
           state.drawTime = seconds;
           return;
         }
+        case "difficulty":
+          needHost(turn);
+          needPhase(state, ...LOOSE);
+          if (!isDifficulty(action.difficulty)) throw new RoomError("unknown");
+          state.difficulty = action.difficulty;
+          return;
         case "start":
           needHost(turn);
           needPhase(state, "lobby");
@@ -575,13 +603,10 @@ export const createKo = ({
             word = cleanWord(action.word);
             if (!word) throw new RoomError("badWord");
             const key = wordKey(word);
-            const known = [
-              ...(await words()).flatMap((w) => Object.values(w)),
-              ...state.suggestions.flatMap((s) =>
-                s.word && s.by !== me ? [s.word] : []
-              ),
-            ];
-            if (known.some((other) => wordKey(other) === key)) {
+            const same = state.suggestions.some(
+              (s) => s.word && s.by !== me && wordKey(s.word) === key
+            );
+            if (same || isKnown(word, await words())) {
               throw new RoomError("knownWord");
             }
           }
@@ -702,6 +727,7 @@ export const createKo = ({
         round: state.round,
         rounds: state.rounds,
         drawTime: state.drawTime,
+        difficulty: state.difficulty,
         mistakes: state.mistakes,
         // Four rounds: fewer mistakes than players; more rounds, more room.
         limit: Math.ceil((state.size * state.rounds) / 4),
@@ -736,6 +762,20 @@ export const createKo = ({
               ...(open && { by }),
             }))
           : [],
+        gallery:
+          phase === "end"
+            ? state.gallery.map(({ word, round, ...hand }) => ({
+                id: hand.id,
+                name: hand.name,
+                color: hand.color,
+                avatar: hand.avatar,
+                seed: hand.seed,
+                level: hand.level,
+                ink: hand.ink,
+                word: wordIn(word, locale),
+                round,
+              }))
+            : [],
         turn: turnOf(state, table),
         settled:
           phase === "suggest"

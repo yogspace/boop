@@ -2,7 +2,7 @@ import type { Outcome } from "@/features/ko/protocol";
 import type { Locale } from "@/i18n/config";
 import { keepWords, keptWords } from "./cache";
 import { DEFAULT_WORDS } from "./defaults";
-import { isKnown, type Word } from "./word";
+import { DIFFICULTIES, difficultyOf, isKnown, type Word } from "./word";
 
 /**
  * The one bridge between the games and the CMS: words come out, a winning
@@ -17,7 +17,7 @@ const connect = async () => {
   return { payload: await getPayload({ config }), ...collections };
 };
 
-/** Fewer than this can't fill a game: the code's words it is. */
+/** Fewer than this of a difficulty can't fill a game: the code's it is. */
 const ENOUGH = 60;
 
 export const wordsFor = async (): Promise<Word[]> => {
@@ -26,7 +26,13 @@ export const wordsFor = async (): Promise<Word[]> => {
   try {
     const { payload, allWords } = await connect();
     const words = (await allWords(payload)).map(({ id: _, ...word }) => word);
-    return keepWords(words.length >= ENOUGH ? words : DEFAULT_WORDS);
+    return keepWords(
+      DIFFICULTIES.flatMap((difficulty) => {
+        const these = (word: Word) => difficultyOf(word) === difficulty;
+        const own = words.filter(these);
+        return own.length >= ENOUGH ? own : DEFAULT_WORDS.filter(these);
+      })
+    );
   } catch (error) {
     console.error("[words] the code's words it is:", error);
     return keepWords(DEFAULT_WORDS);

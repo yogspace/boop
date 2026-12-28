@@ -1,5 +1,5 @@
 import { LOCALES, type Locale } from "@/i18n/config";
-import type { Word } from "./word";
+import { DIFFICULTIES, type Difficulty, type Word } from "./word";
 
 /**
  * The words the code brings along – the first content of Content → Words,
@@ -10,8 +10,9 @@ import type { Word } from "./word";
  */
 const list = (text: string) => text.trim().split(/\s*,\s*/);
 
-export const WORD_LISTS: Record<Locale, string[]> = {
-  de: list(`
+export const WORD_LISTS: Record<Difficulty, Record<Locale, string[]>> = {
+  normal: {
+    de: list(`
     Schnecke, Fisch, Wal, Hai, Krake, Qualle, Seepferdchen, Krebs, Schildkröte, Pinguin,
     Ente, Schwan, Eule, Flamingo, Papagei, Hahn, Storch, Fledermaus, Schmetterling, Biene,
     Spinne, Raupe, Ameise, Maus, Katze, Hund, Hase, Igel, Fuchs, Schaf,
@@ -33,7 +34,7 @@ export const WORD_LISTS: Record<Locale, string[]> = {
     Hand, Fuß, Auge, Nase, Ohr, Zahn, Knochen, Schnurrbart, Fußball, Tennisschläger,
     Pokal, Schaukel, Rutsche, Drachen, Luftballon, Geschenk, Würfel, Magnet, Angel, Schatzkiste
   `),
-  en: list(`
+    en: list(`
     Snail, Fish, Whale, Shark, Octopus, Jellyfish, Seahorse, Crab, Turtle, Penguin,
     Duck, Swan, Owl, Flamingo, Parrot, Rooster, Stork, Bat, Butterfly, Bee,
     Spider, Caterpillar, Ant, Mouse, Cat, Dog, Rabbit, Hedgehog, Fox, Sheep,
@@ -55,8 +56,41 @@ export const WORD_LISTS: Record<Locale, string[]> = {
     Hand, Foot, Eye, Nose, Ear, Tooth, Bone, Moustache, Football, Tennis racket,
     Trophy, Swing, Slide, Kite, Balloon, Gift, Dice, Magnet, Fishing rod, Treasure chest
   `),
+  },
+  // Places, people, moods: no outline that says it all.
+  hard: {
+    de: list(`
+      Achterbahn, Zirkus, Bauernhof, Spielplatz, Flughafen, Krankenhaus, Schwimmbad, Bibliothek, Supermarkt, Baustelle,
+      Astronaut, Feuerwehr, Zahnarzt, Friseur, Koch, Zauberer, Ritter, Vampir, Mumie, Zombie,
+      Detektiv, Taucher, Bergsteiger, Ballerina, Braut, König, Riese, Teufel, Weihnachtsmann, Osterhase,
+      Hochzeit, Geburtstag, Picknick, Lagerfeuer, Schneeballschlacht, Urlaub, Stau, Mondlandung, Sonnenuntergang, Gewitter,
+      Erdbeben, Lawine, Wasserfall, Wüste, Dschungel, Nordpol, Sonnensystem, Milchstraße, Schwarzes Loch, Schatten,
+      Traum, Albtraum, Liebe, Angst, Musik, Zeit, Glück, Frieden, Hunger, Langeweile,
+      Winter, Frühling, Sommer, Herbst, Kopfschmerzen, Sonnenbrand, Muskelkater, Schluckauf, Gänsehaut, Ohrwurm,
+      Handstand, Purzelbaum, Seiltänzer, Tauziehen, Yoga, Skispringen, Marathon, Boxkampf, Surfen, Karaoke,
+      Staubsauger, Waschmaschine, Rolltreppe, Aufzug, Ampel, Kreisverkehr, Riesenrad, Labyrinth, Vogelscheuche, Flaschenpost,
+      Kuckucksuhr, Sanduhr, Mausefalle, Spinnennetz, Kartenhaus, Sandburg, Baumhaus, Bienenstock, Ameisenhaufen, Aquarium
+  `),
+    en: list(`
+      Roller coaster, Circus, Farm, Playground, Airport, Hospital, Swimming pool, Library, Supermarket, Building site,
+      Astronaut, Fire brigade, Dentist, Hairdresser, Chef, Wizard, Knight, Vampire, Mummy, Zombie,
+      Detective, Diver, Mountaineer, Ballerina, Bride, King, Giant, Devil, Santa Claus, Easter Bunny,
+      Wedding, Birthday, Picnic, Campfire, Snowball fight, Holiday, Traffic jam, Moon landing, Sunset, Thunderstorm,
+      Earthquake, Avalanche, Waterfall, Desert, Jungle, North Pole, Solar system, Milky Way, Black hole, Shadow,
+      Dream, Nightmare, Love, Fear, Music, Time, Luck, Peace, Hunger, Boredom,
+      Winter, Spring, Summer, Autumn, Headache, Sunburn, Sore muscles, Hiccups, Goosebumps, Earworm,
+      Handstand, Somersault, Tightrope walker, Tug-of-war, Yoga, Ski jumping, Marathon, Boxing match, Surfing, Karaoke,
+      Vacuum cleaner, Washing machine, Escalator, Lift, Traffic light, Roundabout, Ferris wheel, Maze, Scarecrow, Message in a bottle,
+      Cuckoo clock, Hourglass, Mousetrap, Cobweb, House of cards, Sandcastle, Tree house, Beehive, Anthill, Aquarium
+  `),
+  },
 };
 
-export const DEFAULT_WORDS: Word[] = WORD_LISTS[LOCALES[0]].map((_, i) =>
-  Object.fromEntries(LOCALES.map((locale) => [locale, WORD_LISTS[locale][i]]))
+export const DEFAULT_WORDS: Word[] = DIFFICULTIES.flatMap((difficulty) =>
+  WORD_LISTS[difficulty][LOCALES[0]].map((_, i) => ({
+    ...Object.fromEntries(
+      LOCALES.map((locale) => [locale, WORD_LISTS[difficulty][locale][i]])
+    ),
+    difficulty,
+  }))
 );

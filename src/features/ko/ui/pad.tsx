@@ -23,7 +23,7 @@ import type { Locale } from "@/i18n/config";
 import { dictionaryOf } from "@/i18n/dictionaries";
 import { cn } from "@/lib/cn";
 import { CARD, type Card, type Level } from "../card";
-import { type Ink, penFor, type Spot } from "../ink";
+import { type Ink, inkPath, penFor, type Spot } from "../ink";
 import { Loupe, type LoupeHandle } from "./loupe";
 import { CardArt, Paper } from "./sheet";
 
@@ -46,6 +46,17 @@ const within = ({ x, y, zoom }: Window): Window => {
 
 const ICON = "h-5 w-5 shrink-0";
 const OFF = "disabled:pointer-events-none disabled:opacity-40";
+
+/**
+ * How far from a line pen and eraser still reach it: so many pixels on the
+ * screen – a finger is less exact than a mouse – so closer up it is exact.
+ */
+const REACH = { mouse: 8, touch: 9, eraser: 9 };
+const reachOf = (event: { pointerType: string }, unit: number) =>
+  unit * (event.pointerType === "touch" ? REACH.touch : REACH.mouse);
+
+/** What a hovering mouse shows: where the pen would draw, the eraser rub. */
+type Aim = { at: Spot; pieces: Ink; radius: number };
 
 type Stroke = {
   /** The ink before – what undo and a pinch go back to. */
@@ -92,6 +103,8 @@ export const Pad = ({
   const svg = useRef<SVGSVGElement>(null);
   /** Where the hand has the card. */
   const held = useRef<Spot | null>(null);
+  /** The mouse hovers here – and what it would do. */
+  const [aim, setAim] = useState<Aim | null>(null);
   const loupe = useRef<LoupeHandle>(null);
   const [touched, setTouched] = useState(false);
   const artId = useId();
@@ -158,6 +171,24 @@ export const Pad = ({
     loupe.current?.show(event, at, unit);
   };
 
+  const hover = (event: PointerEvent) => {
+    if (event.pointerType === "touch" || tool === "hand") return;
+    const { unit, ...at } = spotOf(event);
+    setAim((old) => {
+      const dx = at.x - (old?.at.x ?? at.x);
+      const dy = at.y - (old?.at.y ?? at.y);
+      const length = Math.hypot(dx, dy);
+      const way = length > 1 ? { x: dx / length, y: dy / length } : null;
+      return tool === "pen"
+        ? {
+            at,
+            pieces: new Set(pen.aim(at, way, reachOf(event, unit))),
+            radius: 0,
+          }
+        : { at, pieces: new Set(), radius: REACH.eraser * unit };
+    });
+  };
+
   const commit = (before: Set<number>) => {
     history.current.push(before);
     if (history.current.length > 60) history.current.shift();
@@ -174,6 +205,7 @@ export const Pad = ({
       // Gone already – its moves come all the same.
     }
     if (event.pointerType === "touch") setTouched(true);
+    setAim(null);
     fingers.current.set(event.pointerId, {
       x: event.clientX,
       y: event.clientY,
@@ -229,7 +261,10 @@ export const Pad = ({
   };
 
   const move = (event: PointerEvent) => {
-    if (!fingers.current.has(event.pointerId)) return;
+    if (!fingers.current.has(event.pointerId)) {
+      hover(event);
+      return;
+    }
     const finger = { x: event.clientX, y: event.clientY };
     if (fingers.current.size > 1) pinch(event.pointerId, finger);
     fingers.current.set(event.pointerId, finger);
@@ -244,17 +279,12 @@ export const Pad = ({
     for (const each of events.length ? events : [event.nativeEvent]) {
       const { unit, ...to } = spotOf(each);
       // Too short a way has no direction yet.
-      if (Math.hypot(to.x - now.at.x, to.y - now.at.y) < 5) continue;
+      if (Math.hypot(to.x - now.at.x, to.y - now.at.y) < 4 * unit) continue;
       now.moved = true;
       if (tool === "pen") {
-        now.on = pen.draw(
-          ink.current,
-          now.at,
-          to,
-          Math.max(20, 14 * unit),
-          now.on
-        );
-      } else pen.erase(ink.current, now.at, to, Math.max(14, 10 * unit));
+        const reach = reachOf(event, unit);
+        now.on = pen.draw(ink.current, now.at, to, reach, now.on);
+      } else pen.erase(ink.current, now.at, to, REACH.eraser * unit);
       now.at = to;
     }
     magnify(event);
@@ -275,10 +305,13 @@ export const Pad = ({
     }
     if (!now.moved) {
       const { unit } = spotOf(event);
-      if (tool === "pen") pen.dot(ink.current, now.at, Math.max(16, 12 * unit));
-      else {
+      if (tool === "pen") {
+        for (const piece of pen.aim(now.at, null, reachOf(event, unit))) {
+          ink.current.add(piece);
+        }
+      } else {
         const next = { x: now.at.x + 0.1, y: now.at.y };
-        pen.erase(ink.current, now.at, next, Math.max(14, 10 * unit));
+        pen.erase(ink.current, now.at, next, REACH.eraser * unit);
       }
     }
     const { before } = now;
@@ -316,6 +349,7 @@ export const Pad = ({
           )}
           onPointerCancel={up}
           onPointerDown={down}
+          onPointerLeave={() => setAim(null)}
           onPointerMove={move}
           onPointerUp={up}
           ref={svg}
@@ -330,6 +364,28 @@ export const Pad = ({
               level={level}
             />
           </g>
+          {aim && aim.pieces.size > 0 && (
+            <path
+              className="pointer-events-none"
+              d={inkPath(card, level, aim.pieces)}
+              fill="none"
+              opacity={0.4}
+              stroke={color}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={11}
+            />
+          )}
+          {aim && aim.radius > 0 && (
+            <circle
+              className="pointer-events-none fill-ink/5 stroke-ink"
+              cx={aim.at.x}
+              cy={aim.at.y}
+              r={aim.radius}
+              strokeWidth={1.5}
+              vectorEffect="non-scaling-stroke"
+            />
+          )}
         </svg>
       </Paper>
       {touched && <Loupe ref={loupe} source={artId} />}

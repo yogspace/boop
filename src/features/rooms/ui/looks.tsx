@@ -47,7 +47,12 @@ export const LooksPicker = <State,>({
           rename();
         }}
       >
-        <Avatar avatar={me.avatar} className="h-16 w-16" color={me.color} />
+        <Avatar
+          avatar={me.avatar}
+          className="h-16 w-16 animate-boop"
+          color={me.color}
+          key={`${me.avatar}-${me.color}`}
+        />
         <span className={cn(FIELD_BOX, "max-w-64 flex-1")}>
           <input
             aria-label={t.name}
@@ -68,9 +73,10 @@ export const LooksPicker = <State,>({
               aria-label={faceName(avatar, locale)}
               aria-pressed={avatar === me.avatar}
               className={cn(
-                "scribble scribble-sm scribble-bare scribble-clear flex h-13 w-13 items-center justify-center rounded-2xl transition-transform hover:-rotate-3 hover:scale-105",
+                "scribble scribble-sm scribble-bare scribble-clear flex h-13 w-13 items-center justify-center rounded-2xl transition-transform hover:scale-110 active:scale-90",
                 avatar === me.avatar && "scribble-thin"
               )}
+              data-point={`face-${avatar}`}
               key={avatar}
               onClick={() => change({ avatar })}
               title={faceName(avatar, locale)}
@@ -104,6 +110,7 @@ export const LooksPicker = <State,>({
                   "scribble scribble-sm scribble-bare scribble-clear flex h-11 w-11 items-center justify-center rounded-full transition-transform hover:scale-110 disabled:pointer-events-none",
                   own && "scribble-thin"
                 )}
+                data-point={`color-${color}`}
                 disabled={taken}
                 key={color}
                 onClick={() => change({ color })}

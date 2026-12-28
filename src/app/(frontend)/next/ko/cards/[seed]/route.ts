@@ -3,7 +3,7 @@ import { clientIp, rateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
-const tooMany = rateLimit({ limit: 120, windowMs: 60 * 1000 });
+const tooMany = rateLimit({ limit: 400, windowMs: 60 * 1000 });
 
 /** GET /next/ko/cards/:seed – a card's lines. The same for good. */
 export const GET = async (

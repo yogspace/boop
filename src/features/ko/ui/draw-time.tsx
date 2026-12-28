@@ -6,8 +6,8 @@ import { DRAW_TIME } from "../protocol";
 import { clock } from "./pace";
 import type { ScreenProps } from "./screen";
 
-/** After the last move of the slider, so not every step is sent. */
-const SEND_MS = 250;
+/** The others watch the slider move: soon, but not for every step. */
+const SEND_MS = 100;
 
 /** How long everyone has to draw: the host sets it, the others see it. */
 export const DrawTime = ({ locale, view, room }: ScreenProps) => {
@@ -19,18 +19,8 @@ export const DrawTime = ({ locale, view, room }: ScreenProps) => {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  if (view.host !== view.you) {
-    return (
-      <p>
-        <span className="block font-bold text-sm">{t.drawTime}</span>
-        <span className="font-black text-2xl tabular-nums">
-          {t.minutes(clock(drawTime))}
-        </span>
-      </p>
-    );
-  }
   return (
-    <div className="flex w-full max-w-64 flex-col gap-1">
+    <div className="flex w-full max-w-64 flex-col gap-1" data-point="time">
       <label
         className="flex items-baseline justify-between font-bold text-sm"
         htmlFor={id}
@@ -47,7 +37,8 @@ export const DrawTime = ({ locale, view, room }: ScreenProps) => {
         />
         <input
           aria-valuetext={t.seconds(now)}
-          className="marker-range relative w-full"
+          className="marker-range relative w-full disabled:pointer-events-none"
+          disabled={view.host !== view.you}
           id={id}
           max={DRAW_TIME.max}
           min={DRAW_TIME.min}

@@ -85,7 +85,7 @@ export const ROUND_BUTTON = cn(
  * ink when it is the one – `aria-pressed` or `aria-current` says so.
  */
 export const PILL = cn(
-  "scribble flex shrink-0 select-none items-center gap-2 rounded-full px-4 py-2 font-bold text-sm aria-pressed:scribble-ink aria-[current=page]:scribble-ink",
+  "scribble flex shrink-0 select-none items-center gap-2 rounded-full px-4 py-2 font-bold text-sm disabled:pointer-events-none aria-pressed:scribble-ink aria-[current=page]:scribble-ink",
   LIVELY
 );
 

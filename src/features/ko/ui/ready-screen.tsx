@@ -5,6 +5,7 @@ import { dictionaryOf } from "@/i18n/dictionaries";
 import { News, useSeconds } from "./pace";
 import { type ScreenProps, useMoves } from "./screen";
 import { Setup } from "./setup";
+import { WordChoice } from "./word-choice";
 
 /** Ten seconds to a round: the last chance to change one's things. */
 export const ReadyScreen = (props: ScreenProps) => {
@@ -40,6 +41,7 @@ export const ReadyScreen = (props: ScreenProps) => {
         </div>
         {notice}
       </section>
+      <WordChoice {...props} />
       <Setup {...props} />
     </div>
   );

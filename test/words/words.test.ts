@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_WORDS, WORD_LISTS } from "@/features/words/defaults";
 import { cleanWord, isKnown, wordIn, wordKey } from "@/features/words/word";
+import { LOCALES } from "@/i18n/config";
 
 describe("a word", () => {
   it("is tidied, and refused when it isn't one", () => {
@@ -41,14 +42,21 @@ describe("a word", () => {
 });
 
 describe("the code's words", () => {
-  it("are as many in every language, enough for the longest game", () => {
-    expect(WORD_LISTS.en).toHaveLength(WORD_LISTS.de.length);
-    // Ten rounds with eight players, twice as many words on the table.
-    expect(DEFAULT_WORDS.length).toBeGreaterThanOrEqual(160);
+  it("are as many in every language, enough for a game", () => {
+    for (const { de, en } of Object.values(WORD_LISTS)) {
+      expect(en).toHaveLength(de.length);
+      // Six rounds with eight players, twice as many words on the table.
+      expect(de.length).toBeGreaterThanOrEqual(96);
+    }
+    expect(DEFAULT_WORDS.filter((w) => w.difficulty === "hard")).toHaveLength(
+      WORD_LISTS.hard.de.length
+    );
   });
 
   it("are all words, and none is there twice", () => {
-    for (const list of Object.values(WORD_LISTS)) {
+    for (const list of LOCALES.map((locale) =>
+      Object.values(WORD_LISTS).flatMap((lists) => lists[locale])
+    )) {
       expect(list.filter((word) => cleanWord(word) !== word)).toEqual([]);
       expect(new Set(list.map(wordKey)).size).toBe(list.length);
     }

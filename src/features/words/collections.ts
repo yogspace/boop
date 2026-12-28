@@ -7,7 +7,13 @@ import type {
 import { adminOnly, isAdmin, nobody } from "@/access";
 import { LOCALE_NAMES, LOCALES, type Locale } from "@/i18n/config";
 import { forgetWords } from "./cache";
-import { cleanWord, type Word, wordKey } from "./word";
+import {
+  cleanWord,
+  DIFFICULTIES,
+  isDifficulty,
+  type Word,
+  wordKey,
+} from "./word";
 
 /**
  * The words to draw, and the ones players would like to add. The only thing
@@ -20,6 +26,8 @@ import { cleanWord, type Word, wordKey } from "./word";
  */
 
 const RULE = "Letters, spaces and hyphens, 2 to 24 characters";
+
+const DIFFICULTY_NAMES = { normal: "Normal", hard: "Hard" };
 
 const languageField = (locale: Locale): Field => ({
   name: locale,
@@ -46,7 +54,7 @@ export const Words: CollectionConfig = {
   admin: {
     group: "Content",
     useAsTitle: "title",
-    defaultColumns: ["title", ...LOCALES, "createdAt"],
+    defaultColumns: ["title", ...LOCALES, "difficulty", "createdAt"],
     listSearchableFields: ["title"],
     description:
       "What gets drawn in Kritzel-Omen. Everyone sees a word in their own language; one that lacks a language only comes up in teams that don't need it. A change counts from the next round on.",
@@ -91,6 +99,20 @@ export const Words: CollectionConfig = {
   },
   fields: [
     { type: "row", fields: LOCALES.map(languageField) },
+    {
+      name: "difficulty",
+      type: "select",
+      defaultValue: "normal",
+      options: DIFFICULTIES.map((value) => ({
+        label: DIFFICULTY_NAMES[value],
+        value,
+      })),
+      admin: {
+        isClearable: false,
+        description:
+          "The host picks for each round which words are drawn: normal ones or hard ones.",
+      },
+    },
     // All languages in one – to list, sort and search by.
     {
       name: "title",
@@ -117,12 +139,14 @@ export const allWords = async (
     ...Object.fromEntries(
       LOCALES.flatMap((locale) => (doc[locale] ? [[locale, doc[locale]]] : []))
     ),
+    difficulty: doc.difficulty ?? "normal",
   }));
 };
 
 /**
  * POST /api/word-suggestions/:id/accept – with its names in the other
- * languages, as far as they are known ({ en: "Snail" }) – and …/discard.
+ * languages, as far as they are known, and how hard it is
+ * ({ en: "Snail", difficulty: "normal" }) – and …/discard.
  */
 const decide = (what: "accept" | "discard"): Endpoint => ({
   path: `/:id/${what}`,
@@ -151,7 +175,10 @@ const decide = (what: "accept" | "discard"): Endpoint => ({
     }
 
     const given = ((await req.json?.().catch(() => null)) ?? {}) as Word;
-    const word: Word = { [suggestion.locale]: suggestion.word };
+    const word: Word = {
+      [suggestion.locale]: suggestion.word,
+      difficulty: isDifficulty(given.difficulty) ? given.difficulty : "normal",
+    };
     for (const locale of LOCALES) {
       if (locale === suggestion.locale || !given[locale]?.trim()) continue;
       const name = cleanWord(given[locale]);
@@ -202,7 +229,7 @@ export const WordSuggestions: CollectionConfig = {
     useAsTitle: "word",
     defaultColumns: ["word", "locale", "votes", "status", "decide"],
     description:
-      "Each game's winning word, in the language it was typed in. “Add” puts it into Words. You can enter the other language here or fill it in there later. “Discard” turns it down for good. Delete the entry to let it be suggested again.",
+      "Each game's winning word, in the language it was typed in. “Add” puts it into Words. You can enter the other language here or fill it in there later, and say how hard the word is. “Discard” turns it down for good. Delete the entry to let it be suggested again.",
   },
   defaultSort: ["-status", "-createdAt"],
   endpoints: [decide("accept"), decide("discard")],

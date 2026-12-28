@@ -13,23 +13,27 @@ const de = {
     ],
     clockHint:
       "Wer eine ganze Runde nichts macht, fliegt raus und kann mit dem Code wieder beitreten. Nach jeder Runde kann der Host eine Pause machen.",
+    settings: "Das Spiel",
     rounds: "Runden",
     drawTime: "Zeit zum Zeichnen",
     minutes: template("{time} min", (say) => (time: string) => say({ time })),
+    words: "Wörter",
+    difficulties: { normal: "normal", hard: "schwierig" },
+    hardWords: "Schwierige Wörter",
     fewer: "Eine Runde weniger",
     more: "Eine Runde mehr",
     start: "Los geht's",
     waitHost: template(
-      "{name} startet das Spiel.",
+      "{name} stellt das Spiel ein und startet es.",
       (say) => (name: string) => say({ name })
     ),
     needTwo: "Ihr müsst mindestens zu zweit sein.",
     yourCard: "Deine Karte",
     cardHint:
       "Du behältst sie in jeder Runde. Tauschen geht nur zwischen den Runden.",
-    density: "Schwierigkeit",
+    density: "Linien auf der Karte",
     levels: ["leicht", "mittel", "schwer"],
-    levelHints: ["viele Linien", "", "wenige Linien"],
+    levelHints: ["viele", "", "wenige"],
     swap: "Karte tauschen",
     nextCard: "Für die nächste Runde",
     readyTitle: "Gleich geht's los!",
@@ -161,7 +165,12 @@ const de = {
     noWinner: "Diesmal gibt es kein neues Wort.",
     again: "Neues Spiel",
     againHint:
-      "Mit denselben Leuten. Runden und Zeit könnt ihr neu einstellen.",
+      "Mit denselben Leuten. Runden, Zeit und Wörter kannst du neu einstellen.",
+    waitAgain: template(
+      "Nur {name} kann ein neues Spiel starten. Du kannst warten oder das Team verlassen.",
+      (say) => (name: string) => say({ name })
+    ),
+    gallery: "Alle Zeichnungen",
   },
 };
 
@@ -175,19 +184,23 @@ const en: Shape<typeof de> = {
     ],
     clockHint:
       "Anyone who does nothing for a whole round is out and can join again with the code. The host can take a break after every round.",
+    settings: "The game",
     rounds: "Rounds",
     drawTime: "Time to draw",
     minutes: "{time} min",
+    words: "Words",
+    difficulties: { normal: "normal", hard: "hard" },
+    hardWords: "Hard words",
     fewer: "One round less",
     more: "One round more",
     start: "Start",
-    waitHost: "{name} starts the game.",
+    waitHost: "{name} sets up the game and starts it.",
     needTwo: "You need at least two players.",
     yourCard: "Your card",
     cardHint: "You keep it every round. You can only swap it between rounds.",
-    density: "Difficulty",
+    density: "Lines on the card",
     levels: ["easy", "medium", "hard"],
-    levelHints: ["many lines", "", "few lines"],
+    levelHints: ["many", "", "few"],
     swap: "Swap card",
     nextCard: "For the next round",
     readyTitle: "Get ready!",
@@ -277,7 +290,10 @@ const en: Shape<typeof de> = {
     noWinner: "No new word this time.",
     again: "New game",
     againHint:
-      "With the same people. You can set the rounds and the time again.",
+      "With the same people. You can set the rounds, the time and the words again.",
+    waitAgain:
+      "Only {name} can start a new game. You can wait or leave the team.",
+    gallery: "All drawings",
   },
 };
 

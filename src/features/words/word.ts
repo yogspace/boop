@@ -4,7 +4,19 @@ import { LOCALES, type Locale } from "@/i18n/config";
  * A word to draw – one thing, by its name in each language. A language may be
  * missing: then only teams that don't need it get the word. Client-safe.
  */
-export type Word = Partial<Record<Locale, string>>;
+export type Word = Partial<Record<Locale, string>> & {
+  /** How hard it is to draw. Without one: normal. */
+  difficulty?: Difficulty;
+};
+
+export const DIFFICULTIES = ["normal", "hard"] as const;
+export type Difficulty = (typeof DIFFICULTIES)[number];
+
+export const isDifficulty = (value: unknown): value is Difficulty =>
+  DIFFICULTIES.includes(value as Difficulty);
+
+export const difficultyOf = (word: Word): Difficulty =>
+  word.difficulty ?? "normal";
 
 /** In a language – or in whichever there is. */
 export const wordIn = (word: Word, locale: Locale) =>

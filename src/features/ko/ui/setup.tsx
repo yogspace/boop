@@ -18,7 +18,7 @@ export const Setup = ({ locale, view, room }: ScreenProps) => {
   return (
     <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[1fr_1.15fr]">
       {view.loose && <LooksPicker locale={locale} room={room} view={view} />}
-      <section>
+      <section data-point="card">
         <h2 className="text-2xl">{t.yourCard}</h2>
         <p className="mb-4 text-pretty text-muted">{t.cardHint}</p>
         <Sheet label={t.yourCard} level={card.level} seed={card.seed} />

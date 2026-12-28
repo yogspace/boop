@@ -84,6 +84,29 @@ export const inkPath = (card: Card, level: Level, ink: Ink): string => {
   return d;
 };
 
+/** The square around what is drawn, as a viewBox. Null for no drawing. */
+export const inkBox = (card: Card, level: Level, ink: Ink): string | null => {
+  let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
+  let piece = 0;
+  for (const line of card.lines.slice(0, card.shown[level])) {
+    for (let i = 0; i < line.length / 2 - 1; i++, piece++) {
+      if (!ink.has(piece)) continue;
+      for (const n of [i, i + 1]) {
+        left = Math.min(left, line[n * 2]);
+        right = Math.max(right, line[n * 2]);
+        top = Math.min(top, line[n * 2 + 1]);
+        bottom = Math.max(bottom, line[n * 2 + 1]);
+      }
+    }
+  }
+  if (left > right) return null;
+  // A single dash doesn't get as big as a house.
+  const side = Math.max(right - left, bottom - top, 200) + 30;
+  const x = (left + right - side) / 2;
+  const y = (top + bottom - side) / 2;
+  return `${x} ${y} ${side} ${side}`;
+};
+
 // ── The pen ─────────────────────────────────────────────────────────────────
 
 type Piece = {
@@ -139,6 +162,35 @@ export const penFor = (card: Card, level: Level) => {
     return found;
   };
 
+  /**
+   * The piece meant at a spot: close, and running the way the pen moves
+   * (a unit vector; none for a tap). The line it is on holds it; another one
+   * has to be nearer and run the same way, so what the pen only passes or
+   * crosses stays clean.
+   */
+  const meant = (
+    { x, y }: Spot,
+    way: Spot | null,
+    radius: number,
+    on: number | null
+  ): Piece | null => {
+    let best: Piece | null = null;
+    let least = Number.POSITIVE_INFINITY;
+    for (const { piece, distance } of near(x, y, radius)) {
+      const same = on !== null && Math.abs(piece.id - on) <= 4;
+      const along = way ? Math.abs(piece.dx * way.x + piece.dy * way.y) : 1;
+      if (!same && (along < 0.75 || (on !== null && distance > radius * 0.7))) {
+        continue;
+      }
+      const cost = distance + (1 - along) * radius - (same ? radius * 0.5 : 0);
+      if (cost < least) {
+        best = piece;
+        least = cost;
+      }
+    }
+    return best;
+  };
+
   /** Goes from one spot to the other in small steps. */
   const along = (
     from: Spot,
@@ -157,9 +209,8 @@ export const penFor = (card: Card, level: Level) => {
 
   return {
     /**
-     * The pen moved: inks the line that runs its way and is closest – not
-     * the ones it only crosses. Prefers the line it is on, and closes small
-     * gaps on it. Returns the piece it is on now, for the next move.
+     * The pen moved: inks the line meant and closes small gaps on it.
+     * Returns the piece it is on now, for the next move.
      */
     draw: (
       ink: Set<number>,
@@ -174,22 +225,11 @@ export const penFor = (card: Card, level: Level) => {
       const uy = (to.y - from.y) / length;
       let last = on;
       along(from, to, (x, y) => {
-        let best: Piece | null = null;
-        let least = radius;
-        for (const { piece, distance } of near(x, y, radius)) {
-          const across = 1 - Math.abs(piece.dx * ux + piece.dy * uy);
-          const same = last !== null && Math.abs(piece.id - last) <= 4;
-          const cost = distance + across * radius * 1.2 - (same ? 5 : 0);
-          if (cost < least) {
-            best = piece;
-            least = cost;
-          }
-        }
+        const best = meant({ x, y }, { x: ux, y: uy }, radius, last);
         if (!best) return;
-        const id = (best as Piece).id;
+        const { id, line } = best;
         ink.add(id);
         if (last !== null && Math.abs(id - last) <= 5) {
-          const { line } = best as Piece;
           for (let i = Math.min(id, last); i < Math.max(id, last); i++) {
             if (i >= starts[line] && i < starts[line + 1]) ink.add(i);
           }
@@ -198,12 +238,19 @@ export const penFor = (card: Card, level: Level) => {
       });
       return last;
     },
-    /** A tap: the closest piece, whichever way it runs. */
-    dot: (ink: Set<number>, { x, y }: Spot, radius: number) => {
-      const [closest] = near(x, y, radius).sort(
-        (a, b) => a.distance - b.distance
-      );
-      if (closest) ink.add(closest.piece.id);
+    /**
+     * What a tap would ink, or a stroke begin with: a short bit of the line
+     * meant. Shown under a hovering mouse. `way`: how it moves, if it does.
+     */
+    aim: (at: Spot, way: Spot | null, radius: number): number[] => {
+      const piece =
+        meant(at, way, radius, null) ?? meant(at, null, radius, null);
+      if (!piece) return [];
+      return [-1, 0, 1]
+        .map((step) => piece.id + step)
+        .filter(
+          (id) => id >= starts[piece.line] && id < starts[piece.line + 1]
+        );
     },
     /** The eraser: takes whatever is under it. */
     erase: (ink: Set<number>, from: Spot, to: Spot, radius: number) =>

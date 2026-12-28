@@ -1,11 +1,12 @@
 "use client";
 
+import { m } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { Bang, Check } from "@/components/doodles";
+import { SPRING } from "@/components/motion";
 import { BADGE, Button, PILL } from "@/components/ui";
 import { markerOf } from "@/features/rooms/colors";
 import { Avatar } from "@/features/rooms/ui/avatar";
-import { Cursors } from "@/features/rooms/ui/cursors";
 import { dictionaryOf } from "@/i18n/dictionaries";
 import { cn } from "@/lib/cn";
 import { unpackInk } from "../ink";
@@ -14,14 +15,18 @@ import { type ScreenProps, useMoves } from "./screen";
 import { Setup } from "./setup";
 import { Sheet } from "./sheet";
 import { TurnBanner } from "./turn";
+import { WordChoice } from "./word-choice";
 
-const Shown = ({ drawing }: { drawing: Drawing }) => {
+const Shown = ({ drawing, at }: { drawing: Drawing; at: number }) => {
   const { name, word, color, avatar, seed, level } = drawing;
   const ink = useMemo(() => unpackInk(drawing.ink), [drawing.ink]);
   return (
-    <figure
+    <m.figure
+      animate={{ opacity: 1, y: 0, rotate: 0 }}
       className="flex flex-col gap-2.5"
       data-point={`drawing-${drawing.id}`}
+      initial={{ opacity: 0, y: 60, rotate: at % 2 ? 4 : -4 }}
+      transition={{ ...SPRING.bouncy, delay: 0.15 + at * 0.09 }}
     >
       <Sheet
         color={markerOf(color)}
@@ -37,7 +42,7 @@ const Shown = ({ drawing }: { drawing: Drawing }) => {
         </span>
         {word && <span className="font-black text-xl">{word}</span>}
       </figcaption>
-    </figure>
+    </m.figure>
   );
 };
 
@@ -63,7 +68,7 @@ export const GuessScreen = (props: ScreenProps) => {
   }, [gone, mayStrike]);
 
   return (
-    <Cursors className="flex flex-col gap-8" room={room} view={view}>
+    <div className="flex flex-col gap-8">
       <header>
         <h2 className="text-balance text-3xl sm:text-4xl">
           {!open
@@ -89,7 +94,7 @@ export const GuessScreen = (props: ScreenProps) => {
           );
           /** Who threw it out. */
           const thrower = by ? (
-            <span className="flex" title={t.struckBy(by.name)}>
+            <span className="flex animate-boop" title={t.struckBy(by.name)}>
               <Avatar avatar={by.avatar} className="h-7 w-7" color={by.color} />
               <span className="sr-only">{t.struckBy(by.name)}</span>
             </span>
@@ -103,7 +108,7 @@ export const GuessScreen = (props: ScreenProps) => {
               <li
                 className={cn(
                   "scribble rounded-2xl px-4 py-2.5",
-                  wrong && "scribble-bold",
+                  wrong && "scribble-bold animate-wiggle",
                   !wrong && !missed && "scribble-thin"
                 )}
                 data-point={`word-${id}`}
@@ -125,7 +130,12 @@ export const GuessScreen = (props: ScreenProps) => {
             );
           }
           return (
-            <li data-point={`word-${id}`} key={`${id}-${entry.word}`}>
+            <li
+              className="animate-pop-in"
+              data-point={`word-${id}`}
+              key={`${id}-${entry.word}`}
+              style={{ animationDelay: `${id * 45}ms` }}
+            >
               <button
                 aria-pressed={picked === id}
                 className={cn(
@@ -173,17 +183,18 @@ export const GuessScreen = (props: ScreenProps) => {
       )}
 
       <div className="grid gap-x-6 gap-y-8 md:grid-cols-2">
-        {state.drawings.map((drawing) => (
-          <Shown drawing={drawing} key={drawing.id} />
+        {state.drawings.map((drawing, at) => (
+          <Shown at={at} drawing={drawing} key={drawing.id} />
         ))}
       </div>
       {open && state.round < state.rounds && (
         <section className="flex flex-col gap-8">
           <span aria-hidden="true" className="scribble-rule" />
           <p className="font-bold text-muted text-sm">{t.nextCard}</p>
+          <WordChoice {...props} />
           <Setup {...props} />
         </section>
       )}
-    </Cursors>
+    </div>
   );
 };

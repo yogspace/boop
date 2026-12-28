@@ -10,6 +10,7 @@ import {
 import { cn } from "@/lib/cn";
 import { markerOf } from "../colors";
 import type { Point, RoomView } from "../protocol";
+import { Avatar } from "./avatar";
 import type { Room } from "./use-room";
 
 /** At most this often one's own pointer is sent (ms). */
@@ -76,7 +77,7 @@ export const Cursors = <State,>({
         mark.style.transform = `translate3d(${one.x.toFixed(1)}px, ${one.y.toFixed(1)}px, 0)`;
         mark.style.opacity = "1";
         // Near the right edge its name goes to the other side.
-        mark.toggleAttribute("data-left", one.x > box.width - 130);
+        mark.toggleAttribute("data-left", one.x > box.width - 160);
       }
       if (moving) running = requestAnimationFrame(draw);
     };
@@ -199,9 +200,16 @@ export const Cursors = <State,>({
                 />
               </svg>
               <span
-                className="absolute top-5 left-4 whitespace-nowrap rounded-[10px_14px_11px_13px] px-2.5 py-1 font-bold text-card text-xs group-data-[left]:right-1 group-data-[left]:left-auto"
+                className="absolute top-4 left-4 flex items-center gap-1.5 whitespace-nowrap rounded-[20px_18px_21px_17px] py-1 pr-3 pl-1 font-bold text-card text-xs group-data-[left]:right-1 group-data-[left]:left-auto"
                 style={{ background: color }}
               >
+                <span className="rounded-full bg-card p-0.5">
+                  <Avatar
+                    avatar={member.avatar}
+                    className="h-6 w-6"
+                    color={member.color}
+                  />
+                </span>
                 {member.name}
               </span>
             </div>

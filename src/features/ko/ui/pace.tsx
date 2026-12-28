@@ -89,6 +89,7 @@ export const Pace = ({ locale, view, room }: ScreenProps) => {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <p className="font-bold text-muted text-sm">
           {t.round(state.round, state.rounds)}
+          {inRound && state.difficulty === "hard" && ` · ${t.hardWords}`}
         </p>
         {state.phase === "reveal" &&
           state.round < state.rounds &&

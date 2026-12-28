@@ -5,12 +5,22 @@ import { useRouter } from "next/navigation";
 import type { DefaultCellComponentProps } from "payload";
 import { useState } from "react";
 import { LOCALE_NAMES, LOCALES, type Locale } from "@/i18n/config";
-import type { Word } from "../word";
+import type { Difficulty, Word } from "../word";
+
+const FIELD = {
+  background: "var(--theme-input-bg)",
+  border: "1px solid var(--theme-elevation-150)",
+  borderRadius: "var(--style-radius-s)",
+  color: "var(--theme-elevation-800)",
+  font: "inherit",
+  padding: "4px 10px",
+} as const;
 
 /**
  * A suggested word's yes or no (collections.ts, `decide`). It came in one
  * language: a field for each other one goes along with “Add” – left empty,
  * it can be filled in under Words later.
+ * And how hard it is to draw.
  */
 export const Decide = ({
   id,
@@ -71,19 +81,26 @@ export const Decide = ({
             setNames((now) => ({ ...now, [other]: event.target.value }))
           }
           placeholder={`${LOCALE_NAMES[other]} …`}
-          style={{
-            background: "var(--theme-input-bg)",
-            border: "1px solid var(--theme-elevation-150)",
-            borderRadius: "var(--style-radius-s)",
-            color: "var(--theme-elevation-800)",
-            font: "inherit",
-            padding: "4px 10px",
-            width: 160,
-          }}
+          style={{ ...FIELD, width: 160 }}
           type="text"
           value={names[other] ?? ""}
         />
       ))}
+      <select
+        aria-label={`How hard “${word}” is`}
+        disabled={busy}
+        onChange={(event) =>
+          setNames((now) => ({
+            ...now,
+            difficulty: event.target.value as Difficulty,
+          }))
+        }
+        style={FIELD}
+        value={names.difficulty ?? "normal"}
+      >
+        <option value="normal">Normal</option>
+        <option value="hard">Hard</option>
+      </select>
       <Button
         buttonStyle="primary"
         disabled={busy}

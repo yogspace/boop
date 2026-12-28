@@ -11,6 +11,11 @@ const WORDS: Word[] = [
     return { de: `De${letters}${"x".repeat(i % 7)}`, en: `En${letters}${i}` };
   }),
   { de: "Nurdeutsch" },
+  ...Array.from({ length: 20 }, (_, i) => ({
+    de: `Schwer${"y".repeat(i + 1)}`,
+    en: `Hard${"y".repeat(i + 1)}`,
+    difficulty: "hard" as const,
+  })),
 ];
 
 const suggest = vi.fn(async () => "sent" as const);
@@ -228,6 +233,29 @@ describe("Kritzel-Omen", () => {
     await t.round();
     expect(t.see("b").drawTime).toBe(20);
     expect(t.see("b").timeLeft).toBeLessThanOrEqual(20_000);
+  });
+
+  it("deals normal or hard words, as the host sets it for each round", async () => {
+    const t = table("a", "b");
+    const hard = { type: "difficulty", difficulty: "hard" } as const;
+    await expect(t.act("b", hard)).rejects.toThrow("host");
+    await expect(
+      t.act("a", { type: "difficulty", difficulty: "no" } as never)
+    ).rejects.toThrow("unknown");
+    await t.round();
+    expect(t.see("a").word).not.toMatch(/^Schwer/);
+    await expect(t.act("a", hard)).rejects.toThrow("late");
+    await drawAll(t, ["a", "b"]);
+    await strikeAll(t, ["a", "b"], true);
+    await t.act("a", hard);
+    // The others see it at once.
+    expect(t.see("b").difficulty).toBe("hard");
+    await t.round();
+    await drawAll(t, ["a", "b"]);
+    expect(t.see("b").table).toHaveLength(4);
+    expect(t.see("b").table.every((w) => w.word.startsWith("Schwer"))).toBe(
+      true
+    );
   });
 
   it("repeats a round with too few drawings while enough are there", async () => {
@@ -480,6 +508,9 @@ describe("Kritzel-Omen", () => {
       phase: "end",
       winner: { word: "Platypus", votes: 2, outcome: "sent" },
     });
+    // Every drawing of the game, only now.
+    expect(t.see("b").gallery).toHaveLength(9);
+    expect(t.see("b").gallery[0]).toMatchObject({ round: 1, ink: [0, 5] });
     // A new game with the same people; everything can be set again.
     await t.act("a", { type: "again" });
     expect(t.members).toHaveLength(3);
@@ -492,6 +523,7 @@ describe("Kritzel-Omen", () => {
       rounds: 5,
       drawTime: 40,
     });
+    expect(t.see("b").gallery).toEqual([]);
     await t.round();
     expect(t.see("b")).toMatchObject({ phase: "draw", round: 1, mistakes: [] });
   });
