@@ -1,12 +1,18 @@
 "use client";
 
 import { m } from "motion/react";
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { Bang, Check } from "@/components/doodles";
 import { SPRING } from "@/components/motion";
 import { BADGE, Button, PILL } from "@/components/ui";
 import { markerOf } from "@/features/rooms/colors";
 import { Avatar } from "@/features/rooms/ui/avatar";
+import {
+  LiveField,
+  Lookers,
+  pointedStyle,
+  usePointed,
+} from "@/features/rooms/ui/pointers";
 import { dictionaryOf } from "@/i18n/dictionaries";
 import { cn } from "@/lib/cn";
 import { unpackInk } from "../ink";
@@ -20,21 +26,24 @@ import { WordChoice } from "./word-choice";
 const Shown = ({ drawing, at }: { drawing: Drawing; at: number }) => {
   const { name, word, color, avatar, seed, level } = drawing;
   const ink = useMemo(() => unpackInk(drawing.ink), [drawing.ink]);
+  const field = `drawing-${drawing.id}`;
+  const who = usePointed(field);
   return (
     <m.figure
       animate={{ opacity: 1, y: 0, rotate: 0 }}
       className="flex flex-col gap-2.5"
-      data-point={`drawing-${drawing.id}`}
       initial={{ opacity: 0, y: 60, rotate: at % 2 ? 4 : -4 }}
       transition={{ ...SPRING.bouncy, delay: 0.15 + at * 0.09 }}
     >
-      <Sheet
-        color={markerOf(color)}
-        ink={ink}
-        label={word ? `${name}: ${word}` : name}
-        level={level}
-        seed={seed}
-      />
+      <LiveField at={field} style={pointedStyle(who)}>
+        <Sheet
+          color={markerOf(color)}
+          ink={ink}
+          label={word ? `${name}: ${word}` : name}
+          level={level}
+          seed={seed}
+        />
+      </LiveField>
       <figcaption className="flex items-center gap-2 px-1">
         <Avatar avatar={avatar} color={color} />
         <span className="font-bold" style={{ color: markerOf(color) }}>
@@ -43,6 +52,36 @@ const Shown = ({ drawing, at }: { drawing: Drawing; at: number }) => {
         {word && <span className="font-black text-xl">{word}</span>}
       </figcaption>
     </m.figure>
+  );
+};
+
+/** A word on the table, with the faces of whoever is looking at it. */
+const Tile = ({
+  id,
+  picked,
+  className,
+  children,
+}: {
+  id: number;
+  picked?: boolean;
+  className?: string;
+  children: ReactNode;
+}) => {
+  const at = `word-${id}`;
+  const who = usePointed(at);
+  return (
+    <li
+      className={cn("relative", className)}
+      data-point={at}
+      style={{
+        animationDelay: `${id * 45}ms`,
+        // One's own pick stays black.
+        ...(!picked && pointedStyle(who)),
+      }}
+    >
+      {children}
+      <Lookers who={who} />
+    </li>
   );
 };
 
@@ -105,13 +144,13 @@ export const GuessScreen = (props: ScreenProps) => {
             const wrong = struck && entry.by;
             const missed = !struck && !entry.by;
             return (
-              <li
+              <Tile
                 className={cn(
                   "scribble rounded-2xl px-4 py-2.5",
                   wrong && "scribble-bold animate-wiggle",
                   !wrong && !missed && "scribble-thin"
                 )}
-                data-point={`word-${id}`}
+                id={id}
                 key={`${id}-${entry.word}`}
               >
                 <span className="flex items-center gap-2 font-black text-lg">
@@ -126,15 +165,15 @@ export const GuessScreen = (props: ScreenProps) => {
                   {struck && !wrong && ` · ${t.right}`}
                   {missed && ` · ${t.missed}`}
                 </span>
-              </li>
+              </Tile>
             );
           }
           return (
-            <li
+            <Tile
               className="animate-pop-in"
-              data-point={`word-${id}`}
+              id={id}
               key={`${id}-${entry.word}`}
-              style={{ animationDelay: `${id * 45}ms` }}
+              picked={picked === id}
             >
               <button
                 aria-pressed={picked === id}
@@ -153,7 +192,7 @@ export const GuessScreen = (props: ScreenProps) => {
                 {word}
                 {entry.mine && <span className={BADGE}>{t.yours}</span>}
               </button>
-            </li>
+            </Tile>
           );
         })}
       </ul>

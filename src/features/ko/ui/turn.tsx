@@ -24,7 +24,6 @@ export const TurnBanner = ({ locale, view }: ScreenProps) => {
         "scribble flex flex-wrap items-center gap-x-6 gap-y-4 rounded-[28px] px-5 py-4 sm:px-6",
         may ? "scribble-bold" : "scribble-thin scribble-soft"
       )}
-      data-point="turn"
     >
       <m.span
         animate={{ opacity: 1, x: 0 }}

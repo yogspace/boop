@@ -110,11 +110,7 @@ export const EndScreen = ({ locale, view, room }: ScreenProps) => {
             <p className="mt-1 mb-5 text-muted">{t.voteText}</p>
             <ul className="flex flex-wrap gap-3">
               {state.suggestions.map((suggestion) => (
-                <li
-                  className="animate-pop-in"
-                  data-point={`suggestion-${suggestion.id}`}
-                  key={suggestion.id}
-                >
+                <li className="animate-pop-in" key={suggestion.id}>
                   <button
                     aria-pressed={state.vote === suggestion.id}
                     className={cn(PILL, "px-5 py-2.5 text-lg")}

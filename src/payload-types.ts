@@ -781,6 +781,10 @@ export interface Translation {
      */
     settings?: string | null;
     /**
+     * DE: Zum Aufwärmen. Hier seht ihr euch gegenseitig live.  ·  EN: Warm up here. You can see each other live.
+     */
+    playground?: string | null;
+    /**
      * DE: Runden  ·  EN: Rounds
      */
     rounds?: string | null;
@@ -1443,6 +1447,7 @@ export interface TranslationsSelect<T extends boolean = true> {
             };
         clockHint?: T;
         settings?: T;
+        playground?: T;
         rounds?: T;
         drawTime?: T;
         minutes?: T;

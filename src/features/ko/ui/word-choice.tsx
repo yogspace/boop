@@ -11,7 +11,7 @@ export const WordChoice = ({ locale, view, room }: ScreenProps) => {
   const { move, notice } = useMoves(room, locale);
   const isHost = view.host === view.you;
   return (
-    <fieldset data-point="words">
+    <fieldset>
       <legend className="mb-2 font-bold text-sm">{t.words}</legend>
       <div className="flex flex-wrap gap-2.5">
         {DIFFICULTIES.map((difficulty) => (

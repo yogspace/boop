@@ -20,7 +20,7 @@ export const DrawTime = ({ locale, view, room }: ScreenProps) => {
   useEffect(() => () => clearTimeout(timer.current), []);
 
   return (
-    <div className="flex w-full max-w-64 flex-col gap-1" data-point="time">
+    <div className="flex w-full max-w-64 flex-col gap-1">
       <label
         className="flex items-baseline justify-between font-bold text-sm"
         htmlFor={id}

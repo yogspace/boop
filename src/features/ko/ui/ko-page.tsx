@@ -4,7 +4,7 @@ import { AnimatePresence, m } from "motion/react";
 import { useEffect, useRef } from "react";
 import { SPRING } from "@/components/motion";
 import { trackEvent } from "@/features/analytics/client";
-import { Cursors } from "@/features/rooms/ui/cursors";
+import { Pointers } from "@/features/rooms/ui/pointers";
 import { RoomPage } from "@/features/rooms/ui/room-page";
 import type { Locale } from "@/i18n/config";
 import { dictionaryOf } from "@/i18n/dictionaries";
@@ -72,9 +72,9 @@ const Screen = (props: ScreenProps) => {
             // Everyone for themselves: a pointer would give the word away.
             <Phase {...props} />
           ) : (
-            <Cursors room={props.room} view={props.view}>
+            <Pointers room={props.room} view={props.view}>
               <Phase {...props} />
-            </Cursors>
+            </Pointers>
           )}
         </m.div>
       </AnimatePresence>
