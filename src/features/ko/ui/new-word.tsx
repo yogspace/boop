@@ -210,9 +210,7 @@ export const NewWord = ({ locale, view, room }: ScreenProps) => {
         >
           {winner ? (
             <>
-              <p className="font-black text-lg">
-                {t.winner(winner.votes)}
-              </p>
+              <p className="font-black text-lg">{t.winner(winner.votes)}</p>
               <p className="text-muted">{t.outcome[winner.outcome]}</p>
             </>
           ) : timeLeft !== null ? (

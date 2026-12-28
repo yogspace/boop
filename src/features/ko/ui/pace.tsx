@@ -5,9 +5,7 @@ import { Notice } from "@/components/ui";
 import type { RoomView } from "@/features/rooms/protocol";
 import type { Locale } from "@/i18n/config";
 import { dictionaryOf } from "@/i18n/dictionaries";
-import { cn } from "@/lib/cn";
 import type { KoView } from "../protocol";
-import type { ScreenProps } from "./screen";
 
 /**
  * Seconds until the game goes on by itself, or null while no clock runs. The
@@ -52,25 +50,17 @@ export const News = ({ locale, state }: { locale: Locale; state: KoView }) => {
   );
 };
 
-/** On top of a running game: which round it is, and what is new. */
-export const Pace = ({ locale, view }: ScreenProps) => {
+/** Which round it is and what holds for it, in a line. */
+export const Pace = ({ locale, state }: { locale: Locale; state: KoView }) => {
   const t = dictionaryOf(locale).ko;
-  const { phase, round, rounds, difficulty, paused } = view.state;
+  const { phase, round, rounds, difficulty, paused } = state;
+  if (phase === "end") return null;
   const inRound = phase === "draw" || phase === "guess";
   return (
-    <div
-      className={cn(
-        "flex flex-col gap-4",
-        // Between two rounds everything is to fit in the window.
-        phase === "reveal" || phase === "ready" ? "mb-2" : "mb-2 sm:mb-6"
-      )}
-    >
-      <p aria-live="polite" className="font-bold text-muted text-sm">
-        {t.round(round, rounds)}
-        {difficulty === "hard" && ` · ${t.hardWords}`}
-        {inRound && paused && ` · ${t.pauseSoon}`}
-      </p>
-      <News locale={locale} state={view.state} />
-    </div>
+    <p aria-live="polite" className="font-bold text-muted text-sm">
+      {t.round(round, rounds)}
+      {difficulty === "hard" && ` · ${t.hardWords}`}
+      {inRound && paused && ` · ${t.pauseSoon}`}
+    </p>
   );
 };

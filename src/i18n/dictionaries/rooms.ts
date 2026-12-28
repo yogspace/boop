@@ -26,6 +26,7 @@ const de = {
       "Spiel mit bei {game}! Teamcode: {code}",
       (say) => (game: string, code: string) => say({ game, code })
     ),
+    team: "Team",
     leave: "Verlassen",
     leaveSure: "Willst du das Team wirklich verlassen?",
     host: "Host",
@@ -89,6 +90,7 @@ const en: Shape<typeof de> = {
     share: "Invite",
     copied: "Link copied",
     shareText: "Come play {game}! Team code: {code}",
+    team: "Team",
     leave: "Leave",
     leaveSure: "Do you really want to leave the team?",
     host: "Host",

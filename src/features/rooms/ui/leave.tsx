@@ -12,10 +12,13 @@ export const LeaveButton = <State,>({
   locale,
   room,
   className,
+  small,
 }: {
   locale: Locale;
   room: Room<State>;
   className?: string;
+  /** On a phone only the sign. */
+  small?: boolean;
 }) => {
   const t = dictionaryOf(locale).rooms;
   return (
@@ -28,7 +31,7 @@ export const LeaveButton = <State,>({
       variant="ghost"
     >
       <Leave className="h-5 w-5" />
-      {t.leave}
+      <span className={cn(small && "max-sm:sr-only")}>{t.leave}</span>
     </Button>
   );
 };

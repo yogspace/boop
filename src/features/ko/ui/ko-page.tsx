@@ -14,7 +14,7 @@ import { DrawScreen } from "./draw-screen";
 import { EndScreen } from "./end-screen";
 import { GuessScreen } from "./guess-screen";
 import { Lobby } from "./lobby";
-import { Pace } from "./pace";
+import { News, Pace } from "./pace";
 import type { ScreenProps } from "./screen";
 
 /** Phases on one page: they pass into each other without a change of scene. */
@@ -64,7 +64,11 @@ const Screen = (props: ScreenProps) => {
   const scene = beforeGame ? "lobby" : (SCENE[phase] ?? phase);
   return (
     <Docked {...props}>
-      {!beforeGame && phase !== "end" && <Pace {...props} />}
+      {!beforeGame && (
+        <div className="mb-5 empty:hidden">
+          <News locale={props.locale} state={state} />
+        </div>
+      )}
       <AnimatePresence
         initial={false}
         mode="wait"
@@ -109,6 +113,7 @@ export const KoPage = ({ locale }: { locale: Locale }) => {
         </header>
       }
       locale={locale}
+      status={({ state }) => <Pace locale={locale} state={state} />}
     >
       {(view, room) => <Screen locale={locale} room={room} view={view} />}
     </RoomPage>

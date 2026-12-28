@@ -298,6 +298,18 @@ export const ZoomOut = (props: Props) => (
   </svg>
 );
 
+/** A gear: what can be set. */
+export const Gear = (props: Props) => (
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    {...base({ strokeWidth: 2.2, ...props })}
+  >
+    <path d="M10 5.5L10.1 2.4L13.6 2.5L13.8 5.6L15.3 6.2L17.3 4.1L19.9 6.6L17.8 8.6L18.8 10.3L21.6 10.3L21.7 13.4L18.8 13.8L17.9 15.2L19.7 17.7L17.4 19.7L15.5 18L14 18.6L13.8 21.3L10.4 21.6L10.2 18.6L8.7 18L6.2 20L4.2 17.4L5.9 15.3L5.3 14L2.2 13.9L2.6 10.2L5.5 10.2L6.2 8.7L4 6.3L6.3 4.1L8.6 5.9Z" />
+    <path d="M12.1 9.2C13.8 9.1 15 10.4 14.9 12.1C14.8 13.8 13.6 14.9 11.9 14.8C10.2 14.7 9.1 13.5 9.2 11.8C9.3 10.2 10.4 9.3 12.1 9.2Z" />
+  </svg>
+);
+
 /** Two bars: a break. */
 export const Pause = (props: Props) => (
   <svg

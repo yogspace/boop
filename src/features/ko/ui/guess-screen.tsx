@@ -39,7 +39,7 @@ const fitted = (count: number, words: number) => {
   const rows = Math.ceil(count / columns);
   // What is above and below them, the words' lines (some five fit in one),
   // and a caption with the gaps around it.
-  const above = 19 + Math.ceil(words / 5) * 4.5;
+  const above = 15.5 + Math.ceil(words / 5) * 4.5;
   const height = `(100dvh - ${above}rem) / ${rows} - 3.75rem`;
   return {
     "--columns": columns,
@@ -200,99 +200,105 @@ export const GuessScreen = (props: ScreenProps) => {
           next && "lg:grid-cols-[minmax(0,1fr)_15rem] lg:grid-rows-[auto_1fr]"
         )}
       >
-      <ul
-        className={cn(
-          "flex flex-wrap gap-x-3",
-          // Room for the faces of who is looking (Lookers).
-          open ? "gap-y-4.5" : "gap-y-9 pt-3"
-        )}
-      >
-        {state.table.map((entry, id) => {
-          const struck = entry.struck !== null;
-          const by = state.players.find(({ id: who }) => who === entry.struck);
-          const word = (
-            <span className="relative">
-              {entry.word}
-              {struck && (
-                <span
-                  aria-hidden="true"
-                  className="-inset-x-1 absolute top-[48%] h-1 origin-left animate-strike rounded-full bg-muted"
-                  style={{ background: by && markerOf(by.color) }}
+        <ul
+          className={cn(
+            "flex flex-wrap gap-x-3",
+            // Room for the faces of who is looking (Lookers).
+            open ? "gap-y-4.5" : "gap-y-9 pt-3"
+          )}
+        >
+          {state.table.map((entry, id) => {
+            const struck = entry.struck !== null;
+            const by = state.players.find(
+              ({ id: who }) => who === entry.struck
+            );
+            const word = (
+              <span className="relative">
+                {entry.word}
+                {struck && (
+                  <span
+                    aria-hidden="true"
+                    className="-inset-x-1 absolute top-[48%] h-1 origin-left animate-strike rounded-full bg-muted"
+                    style={{ background: by && markerOf(by.color) }}
+                  />
+                )}
+              </span>
+            );
+            /** Who threw it out. */
+            const thrower = by ? (
+              <span className="flex animate-boop" title={t.struckBy(by.name)}>
+                <Avatar
+                  avatar={by.avatar}
+                  className="h-7 w-7"
+                  color={by.color}
                 />
-              )}
-            </span>
-          );
-          /** Who threw it out. */
-          const thrower = by ? (
-            <span className="flex animate-boop" title={t.struckBy(by.name)}>
-              <Avatar avatar={by.avatar} className="h-7 w-7" color={by.color} />
-              <span className="sr-only">{t.struckBy(by.name)}</span>
-            </span>
-          ) : (
-            struck && <span className={BADGE}>{t.chance}</span>
-          );
-          if (open) {
-            const wrong = struck && entry.by;
-            const missed = !struck && !entry.by;
+                <span className="sr-only">{t.struckBy(by.name)}</span>
+              </span>
+            ) : (
+              struck && <span className={BADGE}>{t.chance}</span>
+            );
+            if (open) {
+              const wrong = struck && entry.by;
+              const missed = !struck && !entry.by;
+              return (
+                <Tile
+                  className={cn(
+                    "scribble rounded-2xl px-3.5 py-1.5",
+                    wrong && "scribble-bold scribble-wrong animate-wiggle",
+                    struck && !wrong && "scribble-right",
+                    missed && "scribble-sun",
+                    !wrong && !missed && "scribble-thin"
+                  )}
+                  id={id}
+                  key={`${id}-${entry.word}`}
+                >
+                  <span className="flex items-center gap-1.5 font-black">
+                    {thrower}
+                    {word}
+                    {wrong && <Bang className="h-4 w-4" />}
+                    {struck && !wrong && <Check className="h-4 w-4" />}
+                  </span>
+                  <span className="block text-muted text-xs">
+                    {entry.by
+                      ? t.drawnBy(nameOf(entry.by))
+                      : struck
+                        ? t.right
+                        : t.missed}
+                    {/* To see, it is red and struck out. */}
+                    {wrong && <span className="sr-only">, {t.wrong}</span>}
+                  </span>
+                </Tile>
+              );
+            }
             return (
               <Tile
-                className={cn(
-                  "scribble rounded-2xl px-3.5 py-1.5",
-                  wrong && "scribble-bold scribble-wrong animate-wiggle",
-                  struck && !wrong && "scribble-right",
-                  missed && "scribble-sun",
-                  !wrong && !missed && "scribble-thin"
-                )}
+                className="animate-pop-in"
+                fill
                 id={id}
                 key={`${id}-${entry.word}`}
+                picked={picked === id}
               >
-                <span className="flex items-center gap-1.5 font-black">
+                <button
+                  aria-pressed={picked === id}
+                  className={cn(
+                    PILL,
+                    "px-5 py-2.5 text-lg",
+                    (struck || !mayStrike) && "scribble-thin",
+                    struck && "text-muted",
+                    (!mayStrike || struck || entry.mine) && "cursor-default"
+                  )}
+                  disabled={!mayStrike || struck || entry.mine}
+                  onClick={() => setPicked(picked === id ? null : id)}
+                  type="button"
+                >
                   {thrower}
                   {word}
-                  {wrong && <Bang className="h-4 w-4" />}
-                  {struck && !wrong && <Check className="h-4 w-4" />}
-                </span>
-                <span className="block text-muted text-xs">
-                  {entry.by
-                    ? t.drawnBy(nameOf(entry.by))
-                    : struck
-                      ? t.right
-                      : t.missed}
-                  {/* To see, it is red and struck out. */}
-                  {wrong && <span className="sr-only">, {t.wrong}</span>}
-                </span>
+                  {entry.mine && <span className={BADGE}>{t.yours}</span>}
+                </button>
               </Tile>
             );
-          }
-          return (
-            <Tile
-              className="animate-pop-in"
-              fill
-              id={id}
-              key={`${id}-${entry.word}`}
-              picked={picked === id}
-            >
-              <button
-                aria-pressed={picked === id}
-                className={cn(
-                  PILL,
-                  "px-5 py-2.5 text-lg",
-                  (struck || !mayStrike) && "scribble-thin",
-                  struck && "text-muted",
-                  (!mayStrike || struck || entry.mine) && "cursor-default"
-                )}
-                disabled={!mayStrike || struck || entry.mine}
-                onClick={() => setPicked(picked === id ? null : id)}
-                type="button"
-              >
-                {thrower}
-                {word}
-                {entry.mine && <span className={BADGE}>{t.yours}</span>}
-              </button>
-            </Tile>
-          );
-        })}
-      </ul>
+          })}
+        </ul>
         {state.drawings.length > 0 && (
           // On a phone last: there the drawings are what one scrolls to.
           <div

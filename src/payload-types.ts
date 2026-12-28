@@ -615,6 +615,10 @@ export interface Translation {
      */
     shareText?: string | null;
     /**
+     * DE: Team  ·  EN: Team
+     */
+    team?: string | null;
+    /**
      * DE: Verlassen  ·  EN: Leave
      */
     leave?: string | null;
@@ -1113,7 +1117,7 @@ export interface Translation {
      */
     suggestTitle?: string | null;
     /**
-     * DE: Schlagt neue Wörter vor. Danach stimmt ihr ab.  ·  EN: Suggest new words. Then you all vote.
+     * DE: Wer mag, schlägt Wörter vor. Das mit den meisten Stimmen wird eingereicht.  ·  EN: Suggest a word if you like. The one with the most votes gets sent in.
      */
     suggestText?: string | null;
     /**
@@ -1125,33 +1129,31 @@ export interface Translation {
      */
     suggest?: string | null;
     /**
-     * DE: Kein Vorschlag  ·  EN: No suggestion
+     * DE: Vorschlag von {name}  ·  EN: Suggested by {name}  ·  Keeps {name}
      */
-    pass?: string | null;
+    ideaBy?: string | null;
     /**
-     * DE: Danke! Die anderen überlegen noch.  ·  EN: Thanks! The others are still thinking.
+     * DE: Mehr als drei Wörter pro Person gehen nicht.  ·  EN: Three words per person is the limit.
      */
-    suggested?: string | null;
+    ideasFull?: string | null;
     /**
-     * DE: {n} von {all}  ·  EN: {n} of {all}  ·  Keeps {n}, {all}
-     */
-    count?: string | null;
-    /**
-     * DE: Nicht länger warten  ·  EN: Stop waiting
-     */
-    skip?: string | null;
-    /**
-     * DE: Welches Wort soll ins Spiel?  ·  EN: Which word should be in the game?
-     */
-    voteTitle?: string | null;
-    /**
-     * DE: Du hast eine Stimme und kannst sie noch ändern.  ·  EN: You have one vote and can still change it.
+     * DE: Tippt auf ein Wort, um dafür zu stimmen.  ·  EN: Tap a word to vote for it.
      */
     voteText?: string | null;
     /**
-     * DE: Euer Wort  ·  EN: Your word
+     * DE: Die Abstimmung endet in  ·  EN: The vote ends in
      */
-    winner?: string | null;
+    voteEnds?: string | null;
+    winner?: {
+      /**
+       * DE: Euer Wort mit 1 Stimme  ·  EN: Your word with 1 vote
+       */
+      one?: string | null;
+      /**
+       * DE: Euer Wort mit {n} Stimmen  ·  EN: Your word with {n} votes  ·  Keeps {n}
+       */
+      many?: string | null;
+    };
     votes?: {
       /**
        * DE: 1 Stimme  ·  EN: 1 vote
@@ -1181,19 +1183,11 @@ export interface Translation {
       failed?: string | null;
     };
     /**
-     * DE: Diesmal gibt es kein neues Wort.  ·  EN: No new word this time.
-     */
-    noWinner?: string | null;
-    /**
      * DE: Neues Spiel  ·  EN: New game
      */
     again?: string | null;
     /**
-     * DE: Mit denselben Leuten. Runden, Zeit und Wörter kannst du neu einstellen.  ·  EN: With the same people. You can set the rounds, the time and the words again.
-     */
-    againHint?: string | null;
-    /**
-     * DE: Nur {name} kann ein neues Spiel starten. Du kannst warten oder das Team verlassen.  ·  EN: Only {name} can start a new game. You can wait or leave the team.  ·  Keeps {name}
+     * DE: Nur {name} kann neu starten.  ·  EN: Only {name} can start again.  ·  Keeps {name}
      */
     waitAgain?: string | null;
     /**
@@ -1379,6 +1373,7 @@ export interface TranslationsSelect<T extends boolean = true> {
         share?: T;
         copied?: T;
         shareText?: T;
+        team?: T;
         leave?: T;
         leaveSure?: T;
         host?: T;
@@ -1545,13 +1540,16 @@ export interface TranslationsSelect<T extends boolean = true> {
         suggestText?: T;
         suggestPlaceholder?: T;
         suggest?: T;
-        pass?: T;
-        suggested?: T;
-        count?: T;
-        skip?: T;
-        voteTitle?: T;
+        ideaBy?: T;
+        ideasFull?: T;
         voteText?: T;
-        winner?: T;
+        voteEnds?: T;
+        winner?:
+          | T
+          | {
+              one?: T;
+              many?: T;
+            };
         votes?:
           | T
           | {
@@ -1566,9 +1564,7 @@ export interface TranslationsSelect<T extends boolean = true> {
               before?: T;
               failed?: T;
             };
-        noWinner?: T;
         again?: T;
-        againHint?: T;
         waitAgain?: T;
         gallery?: T;
       };

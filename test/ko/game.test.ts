@@ -503,9 +503,9 @@ describe("Kritzel-Omen", () => {
     for (const word of ["Kaulquappe", "Lurch", "Molch"]) {
       await t.act("b", { type: "suggest", word });
     }
-    await expect(
-      t.act("b", { type: "suggest", word: "Unke" })
-    ).rejects.toThrow("late");
+    await expect(t.act("b", { type: "suggest", word: "Unke" })).rejects.toThrow(
+      "late"
+    );
     expect(t.see("c").suggestions).toHaveLength(4);
     expect(t.see("c").suggestions[0]).toMatchObject({
       word: "Platypus",

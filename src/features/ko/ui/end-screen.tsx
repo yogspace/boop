@@ -26,7 +26,10 @@ export const EndScreen = (props: ScreenProps) => {
       <header className="flex flex-col items-center text-center">
         {won && <Ticks className="boil h-9 w-16" />}
         <h2
-          className={cn("text-5xl sm:text-6xl", won ? "text-go" : "text-danger")}
+          className={cn(
+            "text-5xl sm:text-6xl",
+            won ? "text-go" : "text-danger"
+          )}
         >
           {won ? t.won : t.lost}
         </h2>

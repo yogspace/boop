@@ -267,16 +267,18 @@ const en: Shape<typeof de> = {
       lost: "{n} mistakes in {rounds} rounds. Only {most} were allowed.",
     },
     suggestTitle: "Which word is missing from the game?",
-    suggestText: "Suggest new words. Then you all vote.",
+    suggestText:
+      "Suggest a word if you like. The one with the most votes gets sent in.",
     suggestPlaceholder: "e.g. platypus",
     suggest: "Suggest",
-    pass: "No suggestion",
-    suggested: "Thanks! The others are still thinking.",
-    count: "{n} of {all}",
-    skip: "Stop waiting",
-    voteTitle: "Which word should be in the game?",
-    voteText: "You have one vote and can still change it.",
-    winner: "Your word",
+    ideaBy: "Suggested by {name}",
+    ideasFull: "Three words per person is the limit.",
+    voteText: "Tap a word to vote for it.",
+    voteEnds: "The vote ends in",
+    winner: {
+      one: "Your word with 1 vote",
+      many: "Your word with {n} votes",
+    },
     votes: { one: "1 vote", many: "{n} votes" },
     outcome: {
       sent: "The word has been sent in. If it fits, it will be added to the game.",
@@ -284,12 +286,8 @@ const en: Shape<typeof de> = {
       before: "This word has been suggested before.",
       failed: "Sorry, the word couldn't be sent in.",
     },
-    noWinner: "No new word this time.",
     again: "New game",
-    againHint:
-      "With the same people. You can set the rounds, the time and the words again.",
-    waitAgain:
-      "Only {name} can start a new game. You can wait or leave the team.",
+    waitAgain: "Only {name} can start again.",
     gallery: "All drawings",
   },
 };

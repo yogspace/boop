@@ -25,8 +25,8 @@ import {
   type KoView,
   type Outcome,
   type Phase,
-  type Player,
   PLAYERS,
+  type Player,
   ROUNDS,
 } from "../protocol";
 import { cardOf, SEEDS } from "./cards";
