@@ -242,8 +242,7 @@ export const Docked = ({
   const now = players.find(({ id }) => id === turn?.id);
   return (
     <Slots value={slots}>
-      {/* Room to scroll the last things out from under the bar. */}
-      <div className={lobby ? "pb-40 lg:pb-28" : "pb-28"}>{children}</div>
+      {children}
       <AnimatePresence initial={false}>
         {lobby ? (
           <Bar key="lobby">

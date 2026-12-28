@@ -30,7 +30,9 @@ const SiteLayout = async ({
     // gives it room) – at the screen's edge it is cut here, rather than
     // letting the page scroll a little (iOS does). On the frame, not on
     // <html>/<body>: there `clip` only stops the finger, not the page.
-    <div className="flex min-h-dvh flex-col overflow-x-clip">
+    // Below a game's bar (features/ko/ui/dock.tsx) there is room to scroll the
+    // footer out from under it.
+    <div className="flex min-h-dvh flex-col overflow-x-clip has-[[data-dock]]:pb-40 lg:has-[[data-dock]]:pb-26">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-5 sm:px-6">
         <Link aria-label={t.nav.home} draggable={false} href={`/${locale}`}>
           <Logo className="text-[32px]" />
