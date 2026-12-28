@@ -31,6 +31,10 @@ export const useSeconds = (view: RoomView<KoView>) => {
   return left === null ? null : Math.ceil(left / 1000);
 };
 
+/** As on a clock, 1:05. */
+export const clock = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+
 /** The last seconds count. */
 const SOON = 10;
 
@@ -45,7 +49,7 @@ const Clock = ({ view }: { view: RoomView<KoView> }) => {
       )}
       role="timer"
     >
-      {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
+      {clock(seconds)}
     </span>
   );
 };
@@ -62,7 +66,7 @@ export const News = ({ locale, state }: { locale: Locale; state: KoView }) => {
           {t.asleep(new Intl.ListFormat(locale).format(asleep), asleep.length)}
         </Notice>
       )}
-      {note && <Notice>{t.tooFew}</Notice>}
+      {note && <Notice>{t.notes[note]}</Notice>}
     </div>
   );
 };

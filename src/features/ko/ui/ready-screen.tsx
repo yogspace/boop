@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui";
 import { dictionaryOf } from "@/i18n/dictionaries";
-import { useSeconds } from "./pace";
+import { News, useSeconds } from "./pace";
 import { type ScreenProps, useMoves } from "./screen";
 import { Setup } from "./setup";
 
@@ -14,6 +14,7 @@ export const ReadyScreen = (props: ScreenProps) => {
   const seconds = useSeconds(view) ?? 0;
   return (
     <div className="flex flex-col gap-12">
+      <News locale={locale} state={view.state} />
       <section className="flex flex-wrap items-center gap-x-8 gap-y-4">
         <span
           className="scribble scribble-bold flex h-24 w-24 items-center justify-center rounded-full font-black text-5xl tabular-nums"

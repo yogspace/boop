@@ -224,6 +224,92 @@ export const Mail = (props: Props) => (
   </svg>
 );
 
+// ── Tools ───────────────────────────────────────────────────────────────────
+
+/** A pencil – draw. */
+export const Pencil = (props: Props) => (
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    {...base({ strokeWidth: 2.4, ...props })}
+  >
+    <path d="M4.8 19.3L6.1 14.6L15.9 4.8C16.9 3.9 18.3 4 19.2 4.9C20.1 5.8 20.1 7.1 19.2 8.1L9.4 17.9L4.8 19.3Z" />
+    <path d="M13.8 7L17 10.2" />
+  </svg>
+);
+
+/** An eraser. */
+export const Eraser = (props: Props) => (
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    {...base({ strokeWidth: 2.4, ...props })}
+  >
+    <path d="M9 19.3L4.4 14.7C3.6 13.9 3.6 13 4.4 12.2L12.3 4.4C13.1 3.7 14.1 3.7 14.8 4.4L19.6 9.2C20.4 10 20.4 10.9 19.6 11.7L12.1 19.3Z" />
+    <path d="M8.3 8.4L15.6 15.7M12.1 19.3C14.9 19.2 17.6 19.4 20.3 19.3" />
+  </svg>
+);
+
+/** An arrow back – undo. */
+export const Undo = (props: Props) => (
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    {...base({ strokeWidth: 2.4, ...props })}
+  >
+    <path d="M8.5 4.8C6.9 6.2 5.4 7.6 4 9.2C5.5 10.7 7 12.1 8.7 13.4" />
+    <path d="M4.4 9.2C9 8.9 14.5 8.2 17.6 10.6C20.6 12.9 19.9 17.6 16.4 18.8C14.4 19.5 12.2 19.2 10.1 19.3" />
+  </svg>
+);
+
+/** A bin – all of it goes. */
+export const Trash = (props: Props) => (
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    {...base({ strokeWidth: 2.2, ...props })}
+  >
+    <path d="M4.4 6.7C9.4 6.3 14.6 6.3 19.7 6.6M9.2 6.3C9.1 4.4 9.6 3.8 11.2 3.7C13.9 3.6 15 3.9 14.9 6.3" />
+    <path d="M6.2 6.9C6.5 11.3 6.7 15.6 7.3 20C10.4 20.4 13.7 20.4 16.8 20C17.4 15.6 17.6 11.2 17.9 6.9M10.2 10.6C10.2 12.7 10.3 14.6 10.5 16.5M13.9 10.6C13.9 12.7 13.8 14.6 13.6 16.5" />
+  </svg>
+);
+
+/** A magnifier with a plus – closer. */
+export const ZoomIn = (props: Props) => (
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    {...base({ strokeWidth: 2.2, ...props })}
+  >
+    <path d="M10.4 3.9C14.2 3.8 17 6.7 16.9 10.4C16.8 14.1 14 16.9 10.3 16.8C6.6 16.7 3.9 13.9 4 10.2C4.1 6.6 6.8 4 10.4 3.9ZM15.3 15.3C16.9 16.8 18.5 18.5 20.2 20.2" />
+    <path d="M10.5 7.7C10.4 9.5 10.5 11.3 10.4 13.1M7.7 10.5C9.6 10.3 11.4 10.5 13.2 10.4" />
+  </svg>
+);
+
+/** A magnifier with a minus – further away. */
+export const ZoomOut = (props: Props) => (
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    {...base({ strokeWidth: 2.2, ...props })}
+  >
+    <path d="M10.4 3.9C14.2 3.8 17 6.7 16.9 10.4C16.8 14.1 14 16.9 10.3 16.8C6.6 16.7 3.9 13.9 4 10.2C4.1 6.6 6.8 4 10.4 3.9ZM15.3 15.3C16.9 16.8 18.5 18.5 20.2 20.2" />
+    <path d="M7.7 10.5C9.6 10.3 11.4 10.5 13.2 10.4" />
+  </svg>
+);
+
+/** Arrows all ways – move around. */
+export const Move = (props: Props) => (
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    {...base({ strokeWidth: 2.2, ...props })}
+  >
+    <path d="M12.1 3.8C11.9 9.2 12.2 14.8 11.9 20.2M3.8 12.1C9.2 11.8 14.8 12.2 20.2 11.9" />
+    <path d="M9.5 6.2L12.1 3.7L14.5 6.1M9.5 17.9L11.9 20.3L14.5 17.8M6.2 9.5L3.7 12.1L6.1 14.5M17.9 9.5L20.3 11.9L17.8 14.5" />
+  </svg>
+);
+
 // ── Boop's own world ────────────────────────────────────────────────────────
 
 /** The ticks around a fresh print – boop! Fanned upwards. */

@@ -2,23 +2,37 @@
 
 import {
   type PointerEvent,
+  useEffect,
+  useId,
   useMemo,
   useReducer,
   useRef,
   useState,
 } from "react";
-import { PILL } from "@/components/ui";
+import {
+  Eraser,
+  Move,
+  Pencil,
+  Trash,
+  Undo,
+  ZoomIn,
+  ZoomOut,
+} from "@/components/doodles";
+import { PILL, ROUND_BUTTON } from "@/components/ui";
 import type { Locale } from "@/i18n/config";
 import { dictionaryOf } from "@/i18n/dictionaries";
 import { cn } from "@/lib/cn";
 import { CARD, type Card, type Level } from "../card";
 import { type Ink, penFor, type Spot } from "../ink";
+import { Loupe, type LoupeHandle } from "./loupe";
 import { CardArt, Paper } from "./sheet";
 
 type Window = { x: number; y: number; zoom: number };
 
 const WHOLE: Window = { x: 0, y: 0, zoom: 1 };
 const MAX_ZOOM = 4;
+/** What the buttons do at a time. */
+const ZOOM_STEP = 1.5;
 
 /** The part of the card shown – never past its edges. */
 const within = ({ x, y, zoom }: Window): Window => {
@@ -30,6 +44,9 @@ const within = ({ x, y, zoom }: Window): Window => {
   };
 };
 
+const ICON = "h-5 w-5 shrink-0";
+const OFF = "disabled:pointer-events-none disabled:opacity-40";
+
 type Stroke = {
   /** The ink before – what undo and a pinch go back to. */
   before: Set<number>;
@@ -40,8 +57,10 @@ type Stroke = {
 
 /**
  * The card to draw on. The pen inks the line that runs its way, the eraser
- * takes pieces off; two fingers zoom and move the card. `onInk` after every
- * stroke.
+ * takes pieces off. Closer with two fingers, the buttons or the wheel with
+ * Ctrl (which is also a trackpad's pinch); then the wheel, the wheel's button
+ * or the hand moves the card. Under a finger a loupe helps. `onInk` after
+ * every stroke.
  */
 export const Pad = ({
   locale,
@@ -60,8 +79,10 @@ export const Pad = ({
   onInk: (ink: Ink) => void;
 }) => {
   const t = dictionaryOf(locale).ko;
-  const [tool, setTool] = useState<"pen" | "eraser">("pen");
+  const [picked, setTool] = useState<"pen" | "eraser" | "hand">("pen");
   const [shown, setShown] = useState(WHOLE);
+  // The whole card can't be moved.
+  const tool = picked === "hand" && shown.zoom === 1 ? "pen" : picked;
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   const ink = useRef<Set<number>>(null as unknown as Set<number>);
   ink.current ??= new Set(start);
@@ -69,6 +90,11 @@ export const Pad = ({
   const stroke = useRef<Stroke | null>(null);
   const fingers = useRef(new Map<number, Spot>());
   const svg = useRef<SVGSVGElement>(null);
+  /** Where the hand has the card. */
+  const held = useRef<Spot | null>(null);
+  const loupe = useRef<LoupeHandle>(null);
+  const [touched, setTouched] = useState(false);
+  const artId = useId();
   const pen = useMemo(() => penFor(card, level), [card, level]);
 
   /** Where a pointer is on the card, and how big a screen pixel is there. */
@@ -82,6 +108,56 @@ export const Pad = ({
     };
   };
 
+  /** So many times closer, around a point on the screen or the middle. */
+  const zoomBy = (factor: number, at?: { clientX: number; clientY: number }) =>
+    setShown((old) => {
+      const box = svg.current?.getBoundingClientRect();
+      if (!box) return old;
+      const zoom = Math.max(1, Math.min(MAX_ZOOM, old.zoom * factor));
+      const fx = at ? (at.clientX - box.left) / box.width : 0.5;
+      const fy = at ? (at.clientY - box.top) / box.height : 0.5;
+      const less = 1 / old.zoom - 1 / zoom;
+      return within({
+        zoom,
+        x: old.x + fx * CARD.width * less,
+        y: old.y + fy * CARD.height * less,
+      });
+    });
+
+  /** The card along with the hand, by so many pixels. */
+  const moveBy = (dx: number, dy: number) =>
+    setShown((old) => {
+      const box = svg.current?.getBoundingClientRect();
+      if (!box) return old;
+      const unit = CARD.width / old.zoom / box.width;
+      return within({ ...old, x: old.x - dx * unit, y: old.y - dy * unit });
+    });
+
+  // By hand, as React's wheel events can't keep the page from scrolling.
+  const zoomed = shown.zoom > 1;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: both only set state
+  useEffect(() => {
+    const pad = svg.current;
+    if (!pad) return;
+    const wheel = (event: WheelEvent) => {
+      if (event.ctrlKey || event.metaKey) {
+        event.preventDefault();
+        zoomBy(Math.exp(-event.deltaY * 0.01), event);
+      } else if (zoomed) {
+        event.preventDefault();
+        moveBy(-event.deltaX, -event.deltaY);
+      }
+    };
+    pad.addEventListener("wheel", wheel, { passive: false });
+    return () => pad.removeEventListener("wheel", wheel);
+  }, [zoomed]);
+
+  const magnify = (event: PointerEvent) => {
+    if (event.pointerType !== "touch") return;
+    const { unit, ...at } = spotOf(event);
+    loupe.current?.show(event, at, unit);
+  };
+
   const commit = (before: Set<number>) => {
     history.current.push(before);
     if (history.current.length > 60) history.current.shift();
@@ -90,8 +166,14 @@ export const Pad = ({
   };
 
   const down = (event: PointerEvent) => {
-    if (event.pointerType === "mouse" && event.button !== 0) return;
-    svg.current?.setPointerCapture(event.pointerId);
+    const wheelButton = event.pointerType === "mouse" && event.button === 1;
+    if (event.pointerType === "mouse" && event.button && !wheelButton) return;
+    try {
+      svg.current?.setPointerCapture(event.pointerId);
+    } catch {
+      // Gone already – its moves come all the same.
+    }
+    if (event.pointerType === "touch") setTouched(true);
     fingers.current.set(event.pointerId, {
       x: event.clientX,
       y: event.clientY,
@@ -100,9 +182,17 @@ export const Pad = ({
       // A second finger: this was never meant to be a stroke.
       if (stroke.current) ink.current = stroke.current.before;
       stroke.current = null;
+      held.current = null;
+      loupe.current?.hide();
       redraw();
       return;
     }
+    if (tool === "hand" || wheelButton) {
+      event.preventDefault();
+      held.current = { x: event.clientX, y: event.clientY };
+      return;
+    }
+    magnify(event);
     stroke.current = {
       before: new Set(ink.current),
       at: spotOf(event),
@@ -143,6 +233,11 @@ export const Pad = ({
     const finger = { x: event.clientX, y: event.clientY };
     if (fingers.current.size > 1) pinch(event.pointerId, finger);
     fingers.current.set(event.pointerId, finger);
+    if (held.current) {
+      moveBy(finger.x - held.current.x, finger.y - held.current.y);
+      held.current = finger;
+      return;
+    }
     const now = stroke.current;
     if (!now) return;
     const events = event.nativeEvent.getCoalescedEvents?.() ?? [];
@@ -162,11 +257,14 @@ export const Pad = ({
       } else pen.erase(ink.current, now.at, to, Math.max(14, 10 * unit));
       now.at = to;
     }
+    magnify(event);
     redraw();
   };
 
   const up = (event: PointerEvent) => {
     fingers.current.delete(event.pointerId);
+    held.current = null;
+    loupe.current?.hide();
     const now = stroke.current;
     if (!now) return;
     stroke.current = null;
@@ -211,8 +309,10 @@ export const Pad = ({
         <svg
           aria-label={t.padLabel}
           className={cn(
-            "h-full w-full touch-none select-none rounded-[inherit]",
-            tool === "pen" ? "cursor-crosshair" : "cursor-cell"
+            "h-full w-full touch-none select-none rounded-[inherit] [-webkit-touch-callout:none]",
+            tool === "pen" && "cursor-crosshair",
+            tool === "eraser" && "cursor-cell",
+            tool === "hand" && "cursor-grab active:cursor-grabbing"
           )}
           onPointerCancel={up}
           onPointerDown={down}
@@ -222,51 +322,99 @@ export const Pad = ({
           role="img"
           viewBox={`${shown.x} ${shown.y} ${CARD.width / shown.zoom} ${CARD.height / shown.zoom}`}
         >
-          <CardArt card={card} color={color} ink={ink.current} level={level} />
+          <g id={artId}>
+            <CardArt
+              card={card}
+              color={color}
+              ink={ink.current}
+              level={level}
+            />
+          </g>
         </svg>
       </Paper>
-      <div className="flex flex-wrap gap-2.5">
-        <button
-          aria-pressed={tool === "pen"}
-          className={PILL}
-          onClick={() => setTool("pen")}
-          type="button"
-        >
-          {t.pen}
-        </button>
-        <button
-          aria-pressed={tool === "eraser"}
-          className={PILL}
-          onClick={() => setTool("eraser")}
-          type="button"
-        >
-          {t.eraser}
-        </button>
-        <button
-          className={cn(PILL, "disabled:opacity-40")}
-          disabled={!history.current.length}
-          onClick={undo}
-          type="button"
-        >
-          {t.undo}
-        </button>
-        <button
-          className={cn(PILL, "disabled:opacity-40")}
-          disabled={!ink.current.size}
-          onClick={clear}
-          type="button"
-        >
-          {t.clear}
-        </button>
-        {shown.zoom > 1 && (
+      {touched && <Loupe ref={loupe} source={artId} />}
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <div className="flex flex-wrap gap-2 sm:gap-2.5">
           <button
+            aria-pressed={tool === "pen"}
             className={PILL}
-            onClick={() => setShown(WHOLE)}
+            onClick={() => setTool("pen")}
             type="button"
           >
-            {t.zoomOut}
+            <Pencil className={ICON} />
+            {t.pen}
           </button>
-        )}
+          <button
+            aria-pressed={tool === "eraser"}
+            className={PILL}
+            onClick={() => setTool("eraser")}
+            type="button"
+          >
+            <Eraser className={ICON} />
+            {t.eraser}
+          </button>
+          <button
+            className={cn(PILL, OFF)}
+            disabled={!history.current.length}
+            onClick={undo}
+            type="button"
+          >
+            <Undo className={ICON} />
+            <span className="max-sm:sr-only">{t.undo}</span>
+          </button>
+          <button
+            className={cn(PILL, OFF)}
+            disabled={!ink.current.size}
+            onClick={clear}
+            type="button"
+          >
+            <Trash className={ICON} />
+            <span className="max-sm:sr-only">{t.clear}</span>
+          </button>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            aria-label={t.zoomOut}
+            className={cn(ROUND_BUTTON, OFF)}
+            disabled={!zoomed}
+            onClick={() => zoomBy(1 / ZOOM_STEP)}
+            title={t.zoomOut}
+            type="button"
+          >
+            <ZoomOut className={ICON} />
+          </button>
+          <button
+            aria-label={t.wholeCard}
+            className="min-w-14 text-center font-bold text-sm tabular-nums"
+            disabled={!zoomed}
+            onClick={() => setShown(WHOLE)}
+            title={t.wholeCard}
+            type="button"
+          >
+            {Math.round(shown.zoom * 100)} %
+          </button>
+          <button
+            aria-label={t.zoomIn}
+            className={cn(ROUND_BUTTON, OFF)}
+            disabled={shown.zoom >= MAX_ZOOM}
+            onClick={() => zoomBy(ZOOM_STEP)}
+            title={t.zoomIn}
+            type="button"
+          >
+            <ZoomIn className={ICON} />
+          </button>
+          {zoomed && (
+            <button
+              aria-pressed={tool === "hand"}
+              className={PILL}
+              onClick={() => setTool(tool === "hand" ? "pen" : "hand")}
+              type="button"
+            >
+              <Move className={ICON} />
+              {t.move}
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

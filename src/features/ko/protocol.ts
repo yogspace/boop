@@ -3,6 +3,8 @@ import type { Level } from "./card";
 /** What Kritzel-Omen's rules and pages tell each other. Client-safe. */
 
 export const ROUNDS = { min: 3, max: 10, usual: 4 } as const;
+/** The time to draw, in seconds. */
+export const DRAW_TIME = { min: 20, max: 120, step: 10, usual: 90 } as const;
 export const PLAYERS = { min: 2, max: 8 } as const;
 
 /** “Who” struck a word when a turn ran out of time. */
@@ -59,10 +61,12 @@ export type KoView = {
   paused: boolean;
   /** Who did nothing in this round and is out, by name. */
   asleep: string[];
-  /** Why the game is back here. */
-  note: "fewPlayers" | null;
+  /** Why the game is back here, or the round begins again. */
+  note: "fewPlayers" | "fewDrawings" | null;
   round: number;
   rounds: number;
+  /** The time to draw, in seconds. */
+  drawTime: number;
   /** Mistakes per round played. */
   mistakes: number[];
   /** The team wins with fewer mistakes than this. */
@@ -89,6 +93,7 @@ export type KoView = {
 
 export type KoAction =
   | { type: "rounds"; rounds: number }
+  | { type: "time"; seconds: number }
   /** Starts the countdown to the first round … */
   | { type: "start" }
   /** … and calls it off. */
@@ -97,6 +102,8 @@ export type KoAction =
   | { type: "pause"; on: boolean }
   | { type: "level"; level: Level }
   | { type: "swap" }
+  /** Still thinking, but there. */
+  | { type: "here" }
   | { type: "ink"; ink: number[] }
   | { type: "done"; ink: number[] }
   | { type: "undone" }

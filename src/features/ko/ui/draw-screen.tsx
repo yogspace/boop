@@ -41,6 +41,20 @@ const Drawing = ({ locale, view, room }: ScreenProps) => {
     return () => clearTimeout(timer);
   }, [ink, done, play]);
 
+  // Not a stroke yet, but a hand on the mouse or the screen: not asleep.
+  useEffect(() => {
+    const events = ["pointerdown", "pointermove", "keydown"] as const;
+    const stop = () => {
+      for (const name of events) window.removeEventListener(name, here);
+    };
+    const here = () => {
+      stop();
+      play({ type: "here" });
+    };
+    for (const name of events) window.addEventListener(name, here);
+    return stop;
+  }, [play]);
+
   // The time is up: the last strokes go at once.
   const up = useSeconds(view) === 0;
   useEffect(() => {

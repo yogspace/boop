@@ -4,6 +4,7 @@ import { Button, ROUND_BUTTON } from "@/components/ui";
 import { trackEvent } from "@/features/analytics/client";
 import { dictionaryOf } from "@/i18n/dictionaries";
 import { PLAYERS, ROUNDS } from "../protocol";
+import { DrawTime } from "./draw-time";
 import { News } from "./pace";
 import { hostName, type ScreenProps, useMoves } from "./screen";
 import { Setup } from "./setup";
@@ -53,6 +54,7 @@ export const Lobby = (props: ScreenProps) => {
             </button>
           )}
         </div>
+        <DrawTime {...props} />
         {isHost && (
           <Button
             disabled={busy || !enough}

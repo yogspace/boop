@@ -61,7 +61,11 @@ export const GuessScreen = (props: ScreenProps) => {
     <div className="flex flex-col gap-8">
       <header>
         <h2 className="text-balance text-3xl sm:text-4xl">
-          {open ? t.revealTitle(state.mistakes.at(-1) ?? 0) : t.guessTitle}
+          {!open
+            ? t.guessTitle
+            : state.table.length
+              ? t.revealTitle(state.mistakes.at(-1) ?? 0)
+              : t.repeatTitle}
         </h2>
         {turn && (
           <p aria-live="polite" className="mt-2 text-lg">

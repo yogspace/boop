@@ -11,6 +11,7 @@ import { isLevel, type Level } from "../card";
 import { offsets, packInk, readInk, unpackInk } from "../ink";
 import {
   CHANCE,
+  DRAW_TIME,
   type KoView,
   type Outcome,
   type Phase,
@@ -27,7 +28,7 @@ import { cardOf, SEEDS } from "./cards";
  * mistake.
  *
  * Every phase has its time, so nobody waits for someone who fell asleep:
- * whoever does nothing until the time to draw is up is out. The host can
+ * whoever does nothing at all while the time to draw runs is out. The host can
  * pause between rounds – then no clock runs.
  */
 
@@ -53,6 +54,8 @@ type State = {
   from: "lobby" | "reveal";
   round: number;
   rounds: number;
+  /** The time to draw, in seconds. */
+  drawTime: number;
   mistakes: number[];
   /** How many started the game – what the limit goes by. */
   size: number;
@@ -75,10 +78,12 @@ type State = {
   winner: KoView["winner"];
 };
 
-/** The time each phase has; in “guess”, each turn. The others have no end. */
-export const TIMES: Partial<Record<Phase, number>> = {
+/**
+ * The time each phase has; in “guess”, each turn. Drawing has what the host
+ * sets, the others have no end.
+ */
+const TIMES: Partial<Record<Phase, number>> = {
   ready: 10_000,
-  draw: 180_000,
   guess: 90_000,
   reveal: 60_000,
   suggest: 90_000,
@@ -162,12 +167,10 @@ export const createKo = ({
   /** Winds up the clock of the phase – or leaves it, in a pause. */
   const wind = (state: State) => {
     const { phase, paused } = state;
-    const time = TIMES[phase];
+    const time =
+      phase === "draw" ? state.drawTime * 1000 + LATE_MS : TIMES[phase];
     const held = paused && PAUSES.includes(phase);
-    state.until =
-      time && !held
-        ? Date.now() + time + (phase === "draw" ? LATE_MS : 0)
-        : null;
+    state.until = time && !held ? Date.now() + time : null;
   };
   const enter = (state: State, phase: Phase) => {
     state.phase = phase;
@@ -267,19 +270,38 @@ export const createKo = ({
     }
   };
 
+  /**
+   * Too few drawings to guess: the round once more, with whoever is there.
+   * With too few people, the game is over.
+   */
+  const repeat = (state: State, table: Table, there: number) => {
+    if (there < PLAYERS.min) {
+      reset(state, "fewPlayers");
+      return;
+    }
+    state.round--;
+    state.hands = [];
+    state.table = [];
+    state.from = state.round ? "reveal" : "lobby";
+    try {
+      countDown(state, table, state.from);
+    } catch {
+      stop(state);
+    }
+    state.note = "fewDrawings";
+  };
+
   /** The time to draw is up: on with what there is, without the sleepers. */
   const timeUp = async (state: State, table: Table) => {
-    const idle = state.hands.filter(({ id }) => !state.active.has(id));
-    sendOut(
-      state,
-      table,
-      idle.map(({ id }) => id)
+    const idle = state.hands.flatMap(({ id }) =>
+      state.active.has(id) ? [] : [id]
     );
-    try {
+    sendOut(state, table, idle);
+    if (state.hands.filter((hand) => visible(hand).length).length >= 2) {
       await toGuess(state, table);
-    } catch (error) {
-      reset(state, "fewPlayers");
-      if (!(error instanceof RoomError)) throw error;
+    } else {
+      const there = table.members.filter(({ id }) => !idle.includes(id));
+      repeat(state, table, there.length);
     }
   };
 
@@ -394,6 +416,7 @@ export const createKo = ({
       from: "lobby",
       round: 0,
       rounds: ROUNDS.usual,
+      drawTime: DRAW_TIME.usual,
       mistakes: [],
       size: 0,
       cards: new Map(),
@@ -426,6 +449,20 @@ export const createKo = ({
           state.rounds = rounds as number;
           return;
         }
+        case "time": {
+          needHost(turn);
+          needPhase(state, "lobby");
+          const seconds = Number(action.seconds);
+          if (
+            !Number.isInteger(seconds / DRAW_TIME.step) ||
+            seconds < DRAW_TIME.min ||
+            seconds > DRAW_TIME.max
+          ) {
+            throw new RoomError("unknown");
+          }
+          state.drawTime = seconds;
+          return;
+        }
         case "start":
           needHost(turn);
           needPhase(state, "lobby");
@@ -456,6 +493,9 @@ export const createKo = ({
           return;
         }
 
+        case "here":
+          if (state.phase === "draw") state.active.add(me);
+          return "quiet";
         case "ink": {
           // Late ones – sent just before “done” – are no trouble.
           const hand = state.hands.find(({ id }) => id === me);
@@ -618,10 +658,11 @@ export const createKo = ({
         state.hands = state.hands.filter((hand) => hand.id !== id);
       }
       const playing = ["ready", "draw", "guess", "reveal"].includes(phase);
-      const alone =
-        table.members.length < PLAYERS.min ||
-        (phase === "draw" && state.hands.length < PLAYERS.min);
-      if (playing && alone) reset(state, "fewPlayers");
+      const { length } = table.members;
+      if (playing && length < PLAYERS.min) reset(state, "fewPlayers");
+      else if (phase === "draw" && state.hands.length < PLAYERS.min) {
+        repeat(state, table, length);
+      }
       // They were the last one everybody waited for.
       else if (phase === "draw" && everyoneDone(state, table)) {
         await toGuess(state, table);
@@ -648,6 +689,7 @@ export const createKo = ({
         note: state.note,
         round: state.round,
         rounds: state.rounds,
+        drawTime: state.drawTime,
         mistakes: state.mistakes,
         // Four rounds: fewer mistakes than players; more rounds, more room.
         limit: Math.ceil((state.size * state.rounds) / 4),
