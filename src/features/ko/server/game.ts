@@ -255,7 +255,11 @@ export const createKo = ({
     enter(state, "guess");
   };
 
-  const sendOut = (state: State, { members, dismiss }: Table, ids: string[]) => {
+  const sendOut = (
+    state: State,
+    { members, dismiss }: Table,
+    ids: string[]
+  ) => {
     for (const { id, name } of members) {
       if (!ids.includes(id)) continue;
       state.asleep.push(name);
@@ -274,8 +278,8 @@ export const createKo = ({
     try {
       await toGuess(state, table);
     } catch (error) {
-      if (!(error instanceof RoomError)) throw error;
       reset(state, "fewPlayers");
+      if (!(error instanceof RoomError)) throw error;
     }
   };
 

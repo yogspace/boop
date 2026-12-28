@@ -28,8 +28,9 @@ const counting: Game<{ n: number }> = {
   // Loose until the count begins; at 5 it counts on by itself, a second later.
   loose: ({ n }) => n === 0,
   alarm: ({ n }) => (n === 5 ? due : null),
-  ring: (state) => {
+  ring: (state, { members, dismiss }) => {
     state.n = 100;
+    for (const { id, name } of members) if (name === "Schlafmütze") dismiss(id);
   },
   act: async (state, action) => {
     if (action.type !== "up") throw new RoomError("unknown");
@@ -174,6 +175,20 @@ describe("a room", () => {
     expect(viewOf(other.room, other.seats[0].id).state).toBe(6);
   });
 
+  it("sends out who the game says is asleep – they may come back", async () => {
+    const { room, seats } = open("Schlafmütze");
+    const { send } = watch(room, seats[0]);
+    due = Date.now() + 1000;
+    for (let i = 0; i < 5; i++) await play(room, seats[0], { type: "up" });
+    await vi.advanceTimersByTimeAsync(1100);
+    expect(send).toHaveBeenLastCalledWith("gone", { reason: "asleep" });
+    expect(findRoom(room.code)).toBe(room);
+    const back = join(room, { name: "Wach" }, "de");
+    expect(viewOf(room, back.id).host).toBe(back.id);
+    await leave(room, back);
+    expect(findRoom(room.code)).toBeNull();
+  });
+
   it("forgives a reload, then shows someone as away and passes the host on", () => {
     const { room, seats } = open("Anna", "Ben");
     const anna = watch(room, seats[0]);
@@ -198,7 +213,7 @@ describe("a room", () => {
     const { send } = watch(room, cem);
     await expect(remove(room, ben, cem.id)).rejects.toThrow("host");
     await remove(room, anna, cem.id);
-    expect(send).toHaveBeenLastCalledWith("gone", {});
+    expect(send).toHaveBeenLastCalledWith("gone", { reason: "out" });
     expect(seatOf(room, `${cem.id}.${cem.secret}`)).toBeNull();
     await leave(room, anna);
     expect(room.host).toBe(ben.id);

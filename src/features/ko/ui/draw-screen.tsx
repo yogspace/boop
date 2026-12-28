@@ -8,6 +8,7 @@ import { Avatar } from "@/features/rooms/ui/avatar";
 import { dictionaryOf } from "@/i18n/dictionaries";
 import { cn } from "@/lib/cn";
 import { type Ink, packInk, unpackInk } from "../ink";
+import { useSeconds } from "./pace";
 import { Pad } from "./pad";
 import { type ScreenProps, useMoves } from "./screen";
 import { Sheet, useCard } from "./sheet";
@@ -39,6 +40,14 @@ const Drawing = ({ locale, view, room }: ScreenProps) => {
     }, SAVE_MS);
     return () => clearTimeout(timer);
   }, [ink, done, play]);
+
+  // The time is up: the last strokes go at once.
+  const up = useSeconds(view) === 0;
+  useEffect(() => {
+    if (!up || done || saved.current === ink) return;
+    saved.current = ink;
+    play({ type: "ink", ink: packInk(ink) });
+  }, [up, ink, done, play]);
 
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[1.9fr_1fr]">
@@ -109,9 +118,6 @@ export const DrawScreen = (props: ScreenProps) => {
   );
   return (
     <div className="flex flex-col gap-8">
-      <h2 className="font-bold text-muted text-sm tracking-normal">
-        {t.round(state.round, state.rounds)}
-      </h2>
       {state.playing ? (
         <Drawing {...props} key={state.round} />
       ) : (

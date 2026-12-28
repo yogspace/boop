@@ -289,6 +289,12 @@ export const RoomPage = <State,>({
           <Notice tone="error">
             {errorText(locale, room.error ?? "failed")}
           </Notice>
+          {room.error === "asleep" && (
+            // The code is still in the address: to the door.
+            <Button onClick={() => window.location.reload()}>
+              {t.rooms.comeBack}
+            </Button>
+          )}
           <Button
             onClick={() => window.location.assign(`/${locale}/${game}`)}
             variant="plain"

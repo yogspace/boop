@@ -3,14 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { Bang, Check } from "@/components/doodles";
 import { BADGE, Button, PILL } from "@/components/ui";
-import { trackEvent } from "@/features/analytics/client";
 import { markerOf } from "@/features/rooms/colors";
 import { Avatar } from "@/features/rooms/ui/avatar";
 import { dictionaryOf } from "@/i18n/dictionaries";
 import { cn } from "@/lib/cn";
 import { unpackInk } from "../ink";
-import type { Drawing } from "../protocol";
-import { hostName, type ScreenProps, useMoves } from "./screen";
+import { CHANCE, type Drawing } from "../protocol";
+import { type ScreenProps, useMoves } from "./screen";
 import { Setup } from "./setup";
 import { Sheet } from "./sheet";
 
@@ -61,10 +60,7 @@ export const GuessScreen = (props: ScreenProps) => {
   return (
     <div className="flex flex-col gap-8">
       <header>
-        <p className="font-bold text-muted text-sm">
-          {t.round(state.round, state.rounds)}
-        </p>
-        <h2 className="mt-1 text-balance text-3xl sm:text-4xl">
+        <h2 className="text-balance text-3xl sm:text-4xl">
           {open ? t.revealTitle(state.mistakes.at(-1) ?? 0) : t.guessTitle}
         </h2>
         {turn && (
@@ -105,6 +101,7 @@ export const GuessScreen = (props: ScreenProps) => {
                   {wrong && ` · ${t.wrong}`}
                   {struck && !wrong && ` · ${t.right}`}
                   {missed && ` · ${t.missed}`}
+                  {entry.struck === CHANCE && ` (${t.chance})`}
                 </span>
               </li>
             );
@@ -125,6 +122,9 @@ export const GuessScreen = (props: ScreenProps) => {
               >
                 {entry.word}
                 {entry.mine && <span className={BADGE}>{t.yours}</span>}
+                {entry.struck === CHANCE && (
+                  <span className={BADGE}>{t.chance}</span>
+                )}
               </button>
             </li>
           );
@@ -142,23 +142,15 @@ export const GuessScreen = (props: ScreenProps) => {
               {t.strike(state.table[picked].word)}
             </Button>
           )}
-          {open &&
-            (view.host === view.you ? (
-              <Button
-                disabled={busy}
-                onClick={async () => {
-                  const last = state.round === state.rounds;
-                  if (!(await move({ type: "next" })) && last) {
-                    trackEvent("game-finished");
-                  }
-                }}
-                size="lg"
-              >
-                {state.round < state.rounds ? t.next : t.finish}
-              </Button>
-            ) : (
-              <p className="text-muted">{t.waitNext(hostName(view))}</p>
-            ))}
+          {open && view.host === view.you && (
+            <Button
+              disabled={busy}
+              onClick={() => move({ type: "next" })}
+              size="lg"
+            >
+              {state.round < state.rounds ? t.next : t.finish}
+            </Button>
+          )}
           {notice}
         </div>
       )}

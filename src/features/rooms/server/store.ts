@@ -140,7 +140,9 @@ const windUp = (room: Room) => {
       inTurn(room, async () => {
         // Stopped or gone while it waited in line.
         const now = room.rules.alarm?.(room.state) ?? null;
-        if (rooms.get(room.code) !== room || now === null || now > Date.now()) {
+        if (rooms.get(room.code) !== room || now === null) return;
+        if (now > Date.now()) {
+          windUp(room);
           return;
         }
         const asleep = new Set<string>();

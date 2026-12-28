@@ -11,6 +11,8 @@ const de = {
       "Dann liegen alle Wörter offen da, gemischt mit genauso vielen, die niemand gezeichnet hat.",
       "Reihum streicht jede:r ein Wort, das nicht im Spiel ist. Streicht ihr ein gezeichnetes, ist das ein Fehler für alle.",
     ],
+    clockHint:
+      "Zum Zeichnen habt ihr drei Minuten. Wer in einer Runde gar nichts macht, ist raus – kann mit dem Code aber wieder dazukommen. Braucht ihr eine Pause? Die gibt's nach jeder Runde, der Host drückt den Knopf.",
     rounds: "Runden",
     fewer: "Eine Runde weniger",
     more: "Eine Runde mehr",
@@ -38,6 +40,22 @@ const de = {
       "Runde {n} von {all}",
       (say) => (n: number, all: number) => say({ n, all })
     ),
+    pause: "Pause",
+    pauseAfter: "Pause nach dieser Runde",
+    pauseNot: "Doch keine Pause",
+    pauseSoon: "Danach ist Pause.",
+    paused: "Pause!",
+    resume: "Weiter geht's",
+    asleep: template(
+      {
+        one: "{names} hat nichts gemacht und ist raus.",
+        many: "{names} haben nichts gemacht und sind raus.",
+      },
+      (say) => (names: string, n: number) =>
+        (n === 1 ? say.one : say.many)({ names })
+    ),
+    tooFew: "Zu wenige spielen noch mit – die Runde ist beendet.",
+    chance: "vom Omen",
     draw: "Zeichne",
     pen: "Stift",
     eraser: "Radierer",
@@ -131,6 +149,8 @@ const en: Shape<typeof de> = {
       "Then all the words lie open, mixed with just as many that nobody drew.",
       "In turn, everyone strikes a word that isn't in the game. Strike one that was drawn, and it's a mistake for all of you.",
     ],
+    clockHint:
+      "You have three minutes to draw. Whoever does nothing at all in a round is out – but can come back with the code. Need a break? There's one after every round, the host has the button.",
     rounds: "Rounds",
     fewer: "One round less",
     more: "One round more",
@@ -149,6 +169,18 @@ const en: Shape<typeof de> = {
     seconds: { one: "1 second", many: "{n} seconds" },
     stop: "Hold on, not yet",
     round: "Round {n} of {all}",
+    pause: "Break",
+    pauseAfter: "Break after this round",
+    pauseNot: "No break after all",
+    pauseSoon: "Then there's a break.",
+    paused: "Break!",
+    resume: "Carry on",
+    asleep: {
+      one: "{names} did nothing and is out.",
+      many: "{names} did nothing and are out.",
+    },
+    tooFew: "Too few are still playing – the round is over.",
+    chance: "by the omen",
     draw: "Draw",
     pen: "Pen",
     eraser: "Eraser",

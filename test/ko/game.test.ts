@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { KoAction, KoView } from "@/features/ko/protocol";
 import { createKo } from "@/features/ko/server/game";
 import type { Member } from "@/features/rooms/protocol";
-import type { Game } from "@/features/rooms/server/game";
+import type { Game, Table } from "@/features/rooms/server/game";
 import type { Word } from "@/features/words/word";
 
 const WORDS: Word[] = [
@@ -30,15 +30,28 @@ const table = (...names: string[]) => {
     locale: "de",
     online: true,
   }));
-  const act = async (me: string, action: KoAction) => {
-    await game.act(state, action as never, {
-      me,
-      host: me === names[0],
-      members,
-    });
+  /** Goes for good – as the room does it. */
+  const leave = async (id: string) => {
+    members.splice(
+      members.findIndex((m) => m.id === id),
+      1
+    );
+    await game.left?.(state, id, { members, dismiss: () => undefined });
   };
-  const see = (me: string) => game.view(state, me, { members }) as KoView;
-  const ring = async () => game.ring?.(state, { members });
+  /** A move, and then whoever it sent out. */
+  const step = async (run: (table: Table) => unknown) => {
+    const out: string[] = [];
+    await run({ members: [...members], dismiss: (id) => out.push(id) });
+    for (const id of out) await leave(id);
+  };
+  const act = (me: string, action: KoAction) =>
+    step((now) =>
+      game.act(state, action as never, { ...now, me, host: me === names[0] })
+    );
+  const see = (me: string) =>
+    game.view(state, me, { members, dismiss: () => undefined }) as KoView;
+  /** The time is up. */
+  const ring = () => step((now) => game.ring?.(state, now));
   return {
     members,
     ring,
@@ -53,13 +66,7 @@ const table = (...names: string[]) => {
       await ring();
     },
     see,
-    leave: (id: string) => {
-      members.splice(
-        members.findIndex((m) => m.id === id),
-        1
-      );
-      game.left?.(state, id, { members });
-    },
+    leave,
   };
 };
 
@@ -115,11 +122,11 @@ describe("Kritzel-Omen", () => {
     const t = table("a", "b");
     await t.act("a", { type: "start" });
     expect(t.see("b").phase).toBe("ready");
-    expect(t.see("b").startsIn).toBeGreaterThan(9000);
+    expect(t.see("b").timeLeft).toBeGreaterThan(9000);
     expect(t.alarm()).toBeGreaterThan(Date.now() + 9000);
     await expect(t.act("b", { type: "stop" })).rejects.toThrow("host");
     await t.act("a", { type: "stop" });
-    expect(t.see("b")).toMatchObject({ phase: "lobby", startsIn: null });
+    expect(t.see("b")).toMatchObject({ phase: "lobby", timeLeft: null });
     expect(t.alarm()).toBeNull();
 
     await t.round();
@@ -127,7 +134,145 @@ describe("Kritzel-Omen", () => {
     await strikeAll(t, ["a", "b"], true);
     await t.act("a", { type: "next" });
     await t.act("a", { type: "stop" });
-    expect(t.see("b")).toMatchObject({ phase: "reveal", round: 1 });
+    // Called off between rounds: a break, until the host goes on.
+    expect(t.see("b")).toMatchObject({
+      phase: "reveal",
+      round: 1,
+      paused: true,
+      timeLeft: null,
+    });
+  });
+
+  it("goes on by itself when the time is up, from round to round", async () => {
+    const t = table("a", "b");
+    await t.act("a", { type: "rounds", rounds: 3 });
+    await t.act("a", { type: "start" });
+    for (let round = 1; round <= 3; round++) {
+      if (round > 1) await t.ring();
+      expect(t.see("a").phase).toBe("ready");
+      await t.ring();
+      expect(t.see("a")).toMatchObject({ phase: "draw", round });
+      for (const me of ["a", "b"]) {
+        await t.act(me, { type: "ink", ink: [0, 5] });
+      }
+      await t.ring();
+      // Nobody strikes: chance does – never the word of whose turn it is.
+      expect(t.see("a").phase).toBe("guess");
+      const first = t.see("a").turn?.id as string;
+      await t.ring();
+      const chosen = t.see(first).table.find((w) => w.struck);
+      expect(chosen).toMatchObject({ struck: "chance", mine: false });
+      await t.ring();
+      expect(t.see("a").phase).toBe("reveal");
+      expect(t.see("a").mistakes).toHaveLength(round);
+    }
+    await t.ring();
+    expect(t.see("a").phase).toBe("suggest");
+    await t.act("a", { type: "suggest", word: "Kaulquappe" });
+    await t.ring();
+    expect(t.see("a").phase).toBe("vote");
+    await t.ring();
+    expect(t.see("a")).toMatchObject({ phase: "end", timeLeft: null });
+  });
+
+  it("pauses for the host – in a round only at its end", async () => {
+    const t = table("a", "b");
+    await expect(t.act("a", { type: "pause", on: true })).rejects.toThrow(
+      "late"
+    );
+    await t.round();
+    await expect(t.act("b", { type: "pause", on: true })).rejects.toThrow(
+      "host"
+    );
+    await t.act("a", { type: "pause", on: true });
+    expect(t.see("b").paused).toBe(true);
+    expect(t.see("b").timeLeft).toBeGreaterThan(0);
+    await drawAll(t, ["a", "b"]);
+    expect(t.see("b").timeLeft).toBeGreaterThan(0);
+    await strikeAll(t, ["a", "b"], true);
+    expect(t.see("b")).toMatchObject({ phase: "reveal", timeLeft: null });
+    expect(t.alarm()).toBeNull();
+    await t.act("a", { type: "pause", on: false });
+    expect(t.alarm()).toBeGreaterThan(Date.now());
+    await t.act("a", { type: "pause", on: true });
+    await t.act("a", { type: "next" });
+    expect(t.see("b")).toMatchObject({ phase: "ready", paused: false });
+  });
+
+  it("sends out who did nothing until the time was up", async () => {
+    const t = table("a", "b", "c");
+    await t.round();
+    await t.act("a", { type: "done", ink: [0, 5] });
+    await t.act("b", { type: "ink", ink: [0, 5] });
+    // An empty drawing is nothing.
+    await t.act("c", { type: "ink", ink: [] });
+    await t.ring();
+    expect(t.members.map((m) => m.id)).toEqual(["a", "b"]);
+    expect(t.see("a")).toMatchObject({ phase: "guess", asleep: ["c"] });
+    expect(t.see("a").table).toHaveLength(4);
+  });
+
+  it("sends nobody out when the host doesn't wait for them", async () => {
+    const t = table("a", "b", "c");
+    await t.round();
+    for (const me of ["a", "b"]) {
+      await t.act(me, { type: "done", ink: [0, 5] });
+    }
+    await t.act("a", { type: "go" });
+    await strikeAll(t, ["a", "b"], true);
+    expect(t.members).toHaveLength(3);
+  });
+
+  it("sends out who was away for a whole round, not who came late", async () => {
+    const t = table("a", "b", "c", "d");
+    t.members[2].online = false;
+    t.members[3].online = false;
+    await t.round();
+    t.members[3].online = true;
+    await drawAll(t, ["a", "b"]);
+    await strikeAll(t, ["a", "b"], true);
+    expect(t.members.map((m) => m.id)).toEqual(["a", "b", "d"]);
+    expect(t.see("a").asleep).toEqual(["c"]);
+  });
+
+  it("is over when too few are left", async () => {
+    const t = table("a", "b");
+    await t.round();
+    await t.act("a", { type: "done", ink: [0, 5] });
+    await t.ring();
+    expect(t.members).toHaveLength(1);
+    expect(t.see("a")).toMatchObject({
+      phase: "lobby",
+      round: 0,
+      note: "fewPlayers",
+      asleep: ["b"],
+    });
+
+    const left = table("a", "b");
+    await left.round();
+    await drawAll(left, ["a", "b"]);
+    await left.leave("b");
+    expect(left.see("a")).toMatchObject({ phase: "lobby", note: "fewPlayers" });
+  });
+
+  it("goes on when the last one everybody waited for leaves", async () => {
+    const t = table("a", "b", "c");
+    await t.round();
+    for (const me of ["a", "b"]) {
+      await t.act(me, { type: "done", ink: [0, 5] });
+    }
+    await t.leave("c");
+    expect(t.see("a").phase).toBe("guess");
+  });
+
+  it("waits between rounds while too few are there", async () => {
+    const t = table("a", "b");
+    await t.round();
+    await drawAll(t, ["a", "b"]);
+    await strikeAll(t, ["a", "b"], true);
+    t.members[1].online = false;
+    await t.ring();
+    expect(t.see("a")).toMatchObject({ phase: "reveal", paused: true });
   });
 
   it("stays where it was when too few are left as the countdown ends", async () => {
@@ -135,7 +280,11 @@ describe("Kritzel-Omen", () => {
     await t.act("a", { type: "start" });
     t.members[1].online = false;
     await t.ring();
-    expect(t.see("a")).toMatchObject({ phase: "lobby", round: 0 });
+    expect(t.see("a")).toMatchObject({
+      phase: "lobby",
+      round: 0,
+      note: "fewPlayers",
+    });
   });
 
   it("keeps the card between rounds; it only changes while none is on", async () => {

@@ -4,6 +4,7 @@ import { Button, ROUND_BUTTON } from "@/components/ui";
 import { trackEvent } from "@/features/analytics/client";
 import { dictionaryOf } from "@/i18n/dictionaries";
 import { PLAYERS, ROUNDS } from "../protocol";
+import { News } from "./pace";
 import { hostName, type ScreenProps, useMoves } from "./screen";
 import { Setup } from "./setup";
 
@@ -19,6 +20,7 @@ export const Lobby = (props: ScreenProps) => {
 
   return (
     <div className="flex flex-col gap-12">
+      <News locale={locale} state={state} />
       <section className="flex flex-wrap items-center gap-x-10 gap-y-5">
         <div className="flex items-center gap-3">
           <h2 className="mr-1 text-2xl">{t.rounds}</h2>
@@ -82,6 +84,7 @@ export const Lobby = (props: ScreenProps) => {
             </li>
           ))}
         </ol>
+        <p className="mt-6 max-w-2xl text-pretty text-muted">{t.clockHint}</p>
       </section>
     </div>
   );

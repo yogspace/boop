@@ -46,9 +46,12 @@ const de = {
       (say) => (name: string) => say({ name })
     ),
     startOver: "Neu anfangen",
+    comeBack: "Wieder mitspielen",
     errors: {
       gone: "Dieses Team gibt es nicht (mehr).",
       out: "Du bist nicht mehr in diesem Team.",
+      asleep:
+        "Du hast eine Runde lang nichts gemacht, deshalb bist du raus. Komm gern wieder dazu!",
       full: "Das Team ist leider schon voll.",
       name: "Wie heißt du denn?",
       code: "Ein Code hat fünf Buchstaben.",
@@ -101,9 +104,11 @@ const en: Shape<typeof de> = {
     remove: "Remove {name}",
     removeSure: "Take {name} out of the team?",
     startOver: "Start over",
+    comeBack: "Join again",
     errors: {
       gone: "This team doesn't exist (any more).",
       out: "You're no longer in this team.",
+      asleep: "You did nothing for a whole round, so you're out. Do come back!",
       full: "Sorry, the team is full.",
       name: "And your name is?",
       code: "A code has five letters.",

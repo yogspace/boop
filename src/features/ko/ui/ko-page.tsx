@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useRef } from "react";
+import { trackEvent } from "@/features/analytics/client";
 import { RoomPage } from "@/features/rooms/ui/room-page";
 import type { Locale } from "@/i18n/config";
 import { dictionaryOf } from "@/i18n/dictionaries";
@@ -8,10 +10,11 @@ import { DrawScreen } from "./draw-screen";
 import { EndScreen } from "./end-screen";
 import { GuessScreen } from "./guess-screen";
 import { Lobby } from "./lobby";
+import { Pace } from "./pace";
 import { ReadyScreen } from "./ready-screen";
 import type { ScreenProps } from "./screen";
 
-const Screen = (props: ScreenProps) => {
+const Phase = (props: ScreenProps) => {
   const { state } = props.view;
   switch (state.phase) {
     case "lobby":
@@ -26,6 +29,26 @@ const Screen = (props: ScreenProps) => {
     default:
       return <EndScreen {...props} />;
   }
+};
+
+const Screen = (props: ScreenProps) => {
+  const { host, you, state } = props.view;
+  const { phase } = state;
+  // Whoever moves on, or nobody: the clock does, too. Counted once – by the
+  // host's browser.
+  const before = useRef(phase);
+  useEffect(() => {
+    if (before.current === "reveal" && phase === "suggest" && host === you) {
+      trackEvent("game-finished");
+    }
+    before.current = phase;
+  }, [phase, host, you]);
+  return (
+    <>
+      {!["lobby", "ready", "end"].includes(phase) && <Pace {...props} />}
+      <Phase {...props} />
+    </>
+  );
 };
 
 /** Kritzel-Omen, from getting a team together to the last word. */
