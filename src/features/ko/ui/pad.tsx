@@ -337,7 +337,7 @@ export const Pad = ({
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="@container flex flex-col gap-4">
       <Paper>
         <svg
           aria-label={t.padLabel}
@@ -416,7 +416,7 @@ export const Pad = ({
             type="button"
           >
             <Undo className={ICON} />
-            <span className="max-sm:sr-only">{t.undo}</span>
+            <span className="@max-2xl:sr-only">{t.undo}</span>
           </button>
           <button
             className={cn(PILL, OFF)}
@@ -425,7 +425,7 @@ export const Pad = ({
             type="button"
           >
             <Trash className={ICON} />
-            <span className="max-sm:sr-only">{t.clear}</span>
+            <span className="@max-2xl:sr-only">{t.clear}</span>
           </button>
         </div>
         <div className="flex items-center gap-2">

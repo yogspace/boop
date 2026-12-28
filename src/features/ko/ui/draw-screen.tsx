@@ -65,8 +65,10 @@ const Drawing = ({ locale, view, room }: ScreenProps) => {
   }, [up, ink, done, play]);
 
   return (
-    <div className="grid items-start gap-x-8 gap-y-5 lg:grid-cols-[1.9fr_1fr] lg:grid-rows-[auto_1fr] lg:gap-y-7">
-      <p className="lg:col-start-2">
+    // Beside the word the card is as big as lets it, its tools and the bar
+    // below (Docked) be seen at once.
+    <div className="grid items-start gap-x-8 gap-y-5 lg:grid-cols-[minmax(0,max(28rem,(100dvh-24.5rem)*4/3))_minmax(17rem,1fr)] lg:grid-rows-[auto_1fr] lg:gap-y-7">
+      <p className="max-lg:flex max-lg:flex-wrap max-lg:items-baseline max-lg:gap-x-2.5 lg:col-start-2">
         <span className="block font-bold text-muted">{t.draw}</span>
         <span className="scribble-underline inline-block text-balance font-black text-4xl tracking-tight">
           {state.word}

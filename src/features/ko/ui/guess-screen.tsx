@@ -38,7 +38,7 @@ const fitted = (count: number) => {
   const columns = count <= 4 ? 2 : count <= 6 ? 3 : 4;
   const rows = Math.ceil(count / columns);
   // What is above and below them; a caption with the gaps around it.
-  const height = `(100dvh - 25rem) / ${rows} - 3.75rem`;
+  const height = `(100dvh - 23.25rem) / ${rows} - 3.75rem`;
   return {
     "--columns": columns,
     "--fit": `clamp(22rem, (${height}) * ${((columns * 4) / 3).toFixed(3)} + ${columns - 1}rem, 58%)`,
@@ -70,6 +70,7 @@ const Shown = ({
     >
       <LiveField at={field} style={pointedStyle(who)}>
         <Sheet
+          className={cn(open && "rounded-[18px]")}
           color={markerOf(color)}
           draws={450 + at * 250}
           ink={ink}

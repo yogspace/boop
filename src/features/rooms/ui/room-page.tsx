@@ -188,7 +188,7 @@ const TeamBar = <State,>({
   return (
     <section
       aria-label={t.doorTitle(view.code)}
-      className="mb-8 flex flex-wrap items-center gap-x-5 gap-y-4"
+      className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-3 sm:mb-8 sm:gap-y-4"
     >
       <span className="flex items-center gap-2.5 sm:gap-3">
         <button

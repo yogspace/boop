@@ -45,10 +45,12 @@ export const DealtCard = ({
   seed,
   level,
   label,
+  className,
 }: {
   seed: number;
   level: Level;
   label: string;
+  className?: string;
 }) => {
   const card = useCard(seed);
   return (
@@ -62,7 +64,7 @@ export const DealtCard = ({
           key={seed}
           transition={SPRING.soft}
         >
-          <Paper>
+          <Paper className={className}>
             <svg
               aria-label={label}
               className="h-full w-full"

@@ -16,13 +16,20 @@ const toneOf = ({ view }: ScreenProps) => {
 };
 
 /** One's card and what can be done with it: fewer lines, another one. */
-const useCardMoves = ({ locale, view, room }: ScreenProps) => {
+const useCardMoves = ({ locale, view, room }: ScreenProps, paper?: string) => {
   const t = dictionaryOf(locale).ko;
   const { move, busy, notice } = useMoves(room, locale);
   const { level, seed } = view.state.card;
   return {
     notice,
-    card: <DealtCard label={t.yourCard} level={level} seed={seed} />,
+    card: (
+      <DealtCard
+        className={paper}
+        label={t.yourCard}
+        level={level}
+        seed={seed}
+      />
+    ),
     slider: (
       <LevelSlider
         level={level}
@@ -75,18 +82,21 @@ export const Setup = (props: ScreenProps) => {
 /** Between two rounds only the card, small: the last round is what one looks at. */
 export const NextCard = (props: ScreenProps) => {
   const t = dictionaryOf(props.locale).ko;
-  const { card, slider, swap, notice } = useCardMoves(props);
+  const { card, slider, swap, notice } = useCardMoves(props, "rounded-2xl");
   return (
     <section
       className="scribble scribble-tone flex flex-col gap-3 rounded-3xl p-4"
       style={toneOf(props)}
     >
       <div className="flex items-center gap-5">
-        <div className="w-32 shrink-0 sm:w-40">{card}</div>
-        <div className="flex min-w-0 flex-1 flex-col items-start gap-2.5">
-          <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="flex w-32 shrink-0 flex-col items-center gap-2 sm:w-40">
+          {card}
+          <div className="sm:hidden">{swap}</div>
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+          <div className="flex items-center justify-between gap-4">
             <h3 className="text-base tracking-normal">{t.nextCard}</h3>
-            {swap}
+            <div className="max-sm:hidden">{swap}</div>
           </div>
           {slider}
         </div>

@@ -34,6 +34,7 @@ export const LocaleSwitch = ({ locale }: { locale: Locale }) => {
             "relative font-black uppercase transition-colors hover:text-ink",
             other === picked && "text-ink"
           )}
+          draggable={false}
           href={`/${other}${rest}${tail}`}
           hrefLang={other}
           key={other}

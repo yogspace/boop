@@ -62,7 +62,7 @@ export const Pace = ({ locale, view }: ScreenProps) => {
       className={cn(
         "flex flex-col gap-4",
         // Between two rounds everything is to fit in the window.
-        phase === "reveal" || phase === "ready" ? "mb-2" : "mb-6"
+        phase === "reveal" || phase === "ready" ? "mb-2" : "mb-2 sm:mb-6"
       )}
     >
       <p aria-live="polite" className="font-bold text-muted text-sm">
