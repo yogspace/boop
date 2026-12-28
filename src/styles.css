@@ -289,7 +289,8 @@
     --scribble-now: var(--scribble-stroke, inset(50%));
     --scribble-now-2: var(--scribble-stroke-2, var(--scribble-now));
     --scribble-now-3: var(--scribble-stroke-3, var(--scribble-now));
-    background: var(--color-ink);
+    /* `--scribble-paint`: several colors at once, as a gradient. */
+    background: var(--scribble-paint, var(--color-ink));
     clip-path: var(--scribble-now);
   }
 
@@ -328,6 +329,7 @@
 
 @utility scribble-danger {
   --scribble-fill: var(--color-danger);
+  --color-ink: var(--color-danger);
   color: var(--color-card);
 
   &::before {
@@ -337,6 +339,7 @@
 
 @utility scribble-go {
   --scribble-fill: var(--color-go);
+  --color-ink: var(--color-go);
   color: var(--color-card);
 
   &::before {

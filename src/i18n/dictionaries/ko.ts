@@ -13,7 +13,6 @@ const de = {
     ],
     clockHint:
       "Wer eine ganze Runde nichts macht, fliegt raus und kann mit dem Code wieder beitreten. Nach jeder Runde kann der Host eine Pause machen.",
-    settings: "Das Spiel",
     playground: "Zum Aufwärmen. Hier seht ihr euch gegenseitig live.",
     rounds: "Runden",
     drawTime: "Zeit zum Zeichnen",
@@ -185,7 +184,6 @@ const en: Shape<typeof de> = {
     ],
     clockHint:
       "Anyone who does nothing for a whole round is out and can join again with the code. The host can take a break after every round.",
-    settings: "The game",
     playground: "Warm up here. You can see each other live.",
     rounds: "Rounds",
     drawTime: "Time to draw",

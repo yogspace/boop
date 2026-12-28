@@ -59,11 +59,14 @@ const Shown = ({ drawing, at }: { drawing: Drawing; at: number }) => {
 const Tile = ({
   id,
   picked,
+  fill,
   className,
   children,
 }: {
   id: number;
   picked?: boolean;
+  /** Highlighted in the colors of who is at it, not only framed. */
+  fill?: boolean;
   className?: string;
   children: ReactNode;
 }) => {
@@ -76,7 +79,7 @@ const Tile = ({
       style={{
         animationDelay: `${id * 45}ms`,
         // One's own pick stays black.
-        ...(!picked && pointedStyle(who)),
+        ...(!picked && pointedStyle(who, fill)),
       }}
     >
       {children}
@@ -173,6 +176,7 @@ export const GuessScreen = (props: ScreenProps) => {
           return (
             <Tile
               className="animate-pop-in"
+              fill
               id={id}
               key={`${id}-${entry.word}`}
               picked={picked === id}

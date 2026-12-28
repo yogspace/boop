@@ -72,7 +72,7 @@ const Screen = (props: ScreenProps) => {
             // Everyone for themselves: a pointer would give the word away.
             <Phase {...props} />
           ) : (
-            <Pointers room={props.room} view={props.view}>
+            <Pointers lead={state.turn?.id} room={props.room} view={props.view}>
               <Phase {...props} />
             </Pointers>
           )}

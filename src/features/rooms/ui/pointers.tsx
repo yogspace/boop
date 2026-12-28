@@ -63,16 +63,21 @@ const Team = createContext<{
   store: ReturnType<typeof createStore>;
   members: Member[];
   you: string;
+  /** Who everybody should watch: whose turn it is. */
+  lead?: string;
 }>({ store: createStore(), members: [], you: "" });
 
 /** Around a page whose things can be pointed at. */
 export const Pointers = <State,>({
   room,
   view,
+  lead,
   children,
 }: {
   room: Room<State>;
   view: RoomView<State>;
+  /** Whose pointer is a good deal bigger than the others'. */
+  lead?: string;
   children: ReactNode;
 }) => {
   const frame = useRef<HTMLDivElement>(null);
@@ -144,7 +149,7 @@ export const Pointers = <State,>({
   };
 
   return (
-    <Team value={{ store, members: view.members, you: view.you }}>
+    <Team value={{ store, members: view.members, you: view.you, lead }}>
       <div
         onPointerDown={moved}
         onPointerLeave={gone}
@@ -157,55 +162,89 @@ export const Pointers = <State,>({
   );
 };
 
-/** The others who are at a thing right now. */
+/** The others who are at a thing right now, the lead first. */
 export const usePointed = (at: string): Member[] => {
-  const { store, members, you } = useContext(Team);
+  const { store, members, you, lead } = useContext(Team);
   const ids = useSyncExternalStore(
     store.hear,
     () => store.at(at),
     () => ""
   ).split(",");
-  return members.filter(
-    ({ id, online }) => online && id !== you && ids.includes(id)
-  );
+  return members
+    .filter(({ id, online }) => online && id !== you && ids.includes(id))
+    .sort((a, b) => Number(b.id === lead) - Number(a.id === lead));
 };
 
-/** Colors a thing's frame by who is at it. */
-export const pointedStyle = (who: Member[]) =>
-  who.length
-    ? ({ "--color-ink": markerOf(who[0].color) } as CSSProperties)
-    : undefined;
+/** Equal parts of a circle or a line, one per color, with hard edges. */
+const parts = (colors: string[]) =>
+  colors
+    .map((color, i) => {
+      const [from, to] = [i, i + 1].map((n) =>
+        ((n * 100) / colors.length).toFixed(1)
+      );
+      return `${color} ${from}% ${to}%`;
+    })
+    .join(", ");
 
-/** The faces of who is at a thing, on its corner. */
-export const Lookers = ({ who }: { who: Member[] }) => (
-  <span
-    aria-hidden="true"
-    className="-top-3 -right-2 pointer-events-none absolute z-10 flex"
-  >
-    <AnimatePresence>
-      {who.map((member) => (
-        <m.span
-          animate={{ opacity: 1, scale: 1 }}
-          className="-ml-2 rounded-full p-0.5"
-          exit={{ opacity: 0, scale: 0.3 }}
-          initial={{ opacity: 0, scale: 0.3 }}
-          key={member.id}
-          style={{ background: markerOf(member.color) }}
-          title={member.name}
-          transition={SPRING.bouncy}
-        >
-          <span className="block rounded-full bg-card p-0.5">
-            <Avatar
-              avatar={member.avatar}
-              className="h-5 w-5"
-              color={member.color}
-            />
-          </span>
-        </m.span>
-      ))}
-    </AnimatePresence>
-  </span>
-);
+/**
+ * Colors a thing by who is at it: its frame has a piece in everybody's color,
+ * with `fill` it is highlighted in them, too.
+ */
+export const pointedStyle = (who: Member[], fill = false) => {
+  if (!who.length) return undefined;
+  const colors = who.map(({ color }) => markerOf(color));
+  const washes = colors.map(
+    (color) => `color-mix(in srgb, ${color} 20%, white)`
+  );
+  return {
+    "--color-ink": colors[0],
+    "--scribble-paint": `conic-gradient(from 315deg, ${parts(colors)})`,
+    ...(fill && {
+      "--scribble-fill": `linear-gradient(100deg, ${parts(washes)})`,
+    }),
+  } as CSSProperties;
+};
+
+/** The faces of who is at a thing, on its corner – the lead's stands out. */
+export const Lookers = ({ who }: { who: Member[] }) => {
+  const { lead } = useContext(Team);
+  return (
+    <span
+      aria-hidden="true"
+      className="-right-2 pointer-events-none absolute top-1 z-10 flex -translate-y-1/2 flex-row-reverse items-center"
+    >
+      <AnimatePresence>
+        {who.map((member) => {
+          const leads = member.id === lead;
+          return (
+            <m.span
+              animate={{ opacity: 1, scale: 1 }}
+              className={cn(
+                "-mr-2 rounded-full first:mr-0",
+                leads ? "z-10 p-1" : "p-0.5"
+              )}
+              exit={{ opacity: 0, scale: 0.3 }}
+              initial={{ opacity: 0, scale: 0.3 }}
+              key={member.id}
+              layout
+              style={{ background: markerOf(member.color) }}
+              title={member.name}
+              transition={SPRING.bouncy}
+            >
+              <span className="block rounded-full bg-card p-0.5">
+                <Avatar
+                  avatar={member.avatar}
+                  className={leads ? "h-9 w-9" : "h-5 w-5"}
+                  color={member.color}
+                />
+              </span>
+            </m.span>
+          );
+        })}
+      </AnimatePresence>
+    </span>
+  );
+};
 
 type Spot = { x: number; y: number; time: number; start: boolean };
 
@@ -227,7 +266,7 @@ export const LiveField = ({
   style?: CSSProperties;
   trails?: boolean;
 }) => {
-  const { store, members, you } = useContext(Team);
+  const { store, members, you, lead } = useContext(Team);
   const who = usePointed(at);
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -301,8 +340,16 @@ export const LiveField = ({
         mark.style.transform = `translate3d(${(now.x * width).toFixed(1)}px, ${(now.y * height).toFixed(1)}px, 0)`;
         mark.style.opacity = "1";
         // Near an edge its name goes to the other side.
-        mark.toggleAttribute("data-left", now.x * width > width - 140);
-        mark.toggleAttribute("data-up", now.y * height > height - 50);
+        const { offsetWidth, offsetHeight } =
+          mark.lastElementChild as HTMLElement;
+        mark.toggleAttribute(
+          "data-left",
+          now.x * width + offsetWidth + 32 > width
+        );
+        mark.toggleAttribute(
+          "data-up",
+          now.y * height + offsetHeight + 32 > height
+        );
       }
       if (trails && drawLines(width, height)) moving = true;
       if (moving) running = requestAnimationFrame(draw);
@@ -364,6 +411,7 @@ export const LiveField = ({
         )}
         {who.map((member) => {
           const color = markerOf(member.color);
+          const leads = member.id === lead;
           return (
             <div
               className="group absolute top-0 left-0 opacity-0 will-change-transform"
@@ -378,7 +426,10 @@ export const LiveField = ({
             >
               <svg
                 aria-hidden="true"
-                className="-top-1 -left-1 absolute h-7 w-7"
+                className={cn(
+                  "absolute",
+                  leads ? "-top-2 -left-2 h-14 w-14" : "-top-1 -left-1 h-7 w-7"
+                )}
                 viewBox="0 0 24 24"
               >
                 <path
@@ -390,13 +441,18 @@ export const LiveField = ({
                 />
               </svg>
               <span
-                className="absolute top-4 left-4 flex items-center gap-1.5 whitespace-nowrap rounded-[20px_18px_21px_17px] py-1 pr-3 pl-1 font-bold text-card text-xs group-data-[left]:right-1 group-data-[up]:top-auto group-data-[up]:bottom-1 group-data-[left]:left-auto"
+                className={cn(
+                  "absolute flex items-center whitespace-nowrap font-bold text-card group-data-[left]:right-1 group-data-[up]:top-auto group-data-[up]:bottom-1 group-data-[left]:left-auto",
+                  leads
+                    ? "top-8 left-8 gap-2 rounded-[30px_27px_31px_26px] py-1.5 pr-4 pl-1.5 text-lg"
+                    : "top-4 left-4 gap-1.5 rounded-[20px_18px_21px_17px] py-1 pr-3 pl-1 text-xs"
+                )}
                 style={{ background: color }}
               >
                 <span className="rounded-full bg-card p-0.5">
                   <Avatar
                     avatar={member.avatar}
-                    className="h-6 w-6"
+                    className={leads ? "h-10 w-10" : "h-6 w-6"}
                     color={member.color}
                   />
                 </span>
