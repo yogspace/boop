@@ -48,12 +48,31 @@
 
   --font-sans: "Satoshi", ui-rounded, system-ui, sans-serif;
 
+  --animate-appear: appear 320ms ease-out backwards;
+  --animate-strike: strike 380ms cubic-bezier(0.3, 0.9, 0.4, 1) both;
   --animate-draw: draw 1.6s 250ms ease-in-out both;
   --animate-rain: rain 3s cubic-bezier(0.3, 0.1, 0.7, 1) both;
   --animate-boop: boop 460ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
   --animate-pop-in: pop-in 480ms cubic-bezier(0.25, 0.8, 0.35, 1) both;
   --animate-wiggle: wiggle 500ms ease-in-out;
   --animate-fade: fade 240ms ease-out both;
+
+  /* To however visible it is by itself. */
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* A word crossed out in one go. */
+  @keyframes strike {
+    from {
+      transform: scaleX(0) rotate(-4deg);
+    }
+    to {
+      transform: scaleX(1) rotate(-1deg);
+    }
+  }
 
   /* A line being drawn (with pathLength 1 and a dash as long). */
   @keyframes draw {

@@ -49,7 +49,12 @@ const Clock = ({ view }: { view: RoomView<KoView> }) => {
       )}
       role="timer"
     >
-      {clock(seconds)}
+      <span
+        className={cn("inline-block", seconds <= SOON && "animate-boop")}
+        key={seconds <= SOON ? seconds : "calm"}
+      >
+        {clock(seconds)}
+      </span>
     </span>
   );
 };

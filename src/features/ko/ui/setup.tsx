@@ -5,9 +5,9 @@ import { Button } from "@/components/ui";
 import { markerOf } from "@/features/rooms/colors";
 import { LooksPicker } from "@/features/rooms/ui/looks";
 import { dictionaryOf } from "@/i18n/dictionaries";
+import { DealtCard } from "./dealt-card";
 import { LevelSlider } from "./level-slider";
 import { type ScreenProps, useMoves } from "./screen";
-import { Sheet } from "./sheet";
 
 /**
  * What one picks for oneself, all in one's own color: name, face and color
@@ -60,7 +60,7 @@ export const Setup = ({ locale, view, room }: ScreenProps) => {
         )}
         <div className="flex flex-col gap-4">
           {view.loose && heading}
-          <Sheet label={t.yourCard} level={card.level} seed={card.seed} />
+          <DealtCard label={t.yourCard} level={card.level} seed={card.seed} />
           {view.loose && controls}
           {view.loose && notice}
         </div>

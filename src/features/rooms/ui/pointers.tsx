@@ -205,13 +205,16 @@ export const pointedStyle = (who: Member[], fill = false) => {
   } as CSSProperties;
 };
 
-/** The faces of who is at a thing, on its corner – the lead's stands out. */
+/**
+ * The faces of who is at a thing, the lead's bigger. They stand on its upper
+ * edge and reach 34px above it: that much room keeps other words readable.
+ */
 export const Lookers = ({ who }: { who: Member[] }) => {
   const { lead } = useContext(Team);
   return (
     <span
       aria-hidden="true"
-      className="-right-2 pointer-events-none absolute top-1 z-10 flex -translate-y-1/2 flex-row-reverse items-center"
+      className="-translate-x-1/2 -mb-1.5 pointer-events-none absolute bottom-full left-1/2 z-10 flex flex-row-reverse items-end"
     >
       <AnimatePresence>
         {who.map((member) => {
@@ -220,8 +223,8 @@ export const Lookers = ({ who }: { who: Member[] }) => {
             <m.span
               animate={{ opacity: 1, scale: 1 }}
               className={cn(
-                "-mr-2 rounded-full first:mr-0",
-                leads ? "z-10 p-1" : "p-0.5"
+                "-mr-1.5 rounded-full first:mr-0",
+                leads ? "z-10 p-[3px]" : "p-0.5"
               )}
               exit={{ opacity: 0, scale: 0.3 }}
               initial={{ opacity: 0, scale: 0.3 }}
@@ -234,7 +237,7 @@ export const Lookers = ({ who }: { who: Member[] }) => {
               <span className="block rounded-full bg-card p-0.5">
                 <Avatar
                   avatar={member.avatar}
-                  className={leads ? "h-9 w-9" : "h-5 w-5"}
+                  className={leads ? "h-7.5 w-7.5" : "h-4 w-4"}
                   color={member.color}
                 />
               </span>

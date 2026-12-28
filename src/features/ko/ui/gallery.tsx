@@ -10,7 +10,7 @@ import type { Locale } from "@/i18n/config";
 import { dictionaryOf } from "@/i18n/dictionaries";
 import { inkBox, inkPath, unpackInk } from "../ink";
 import type { KoView } from "../protocol";
-import { useCard } from "./sheet";
+import { drawing, useCard } from "./sheet";
 
 type Piece = KoView["gallery"][number];
 
@@ -41,6 +41,7 @@ const Drawn = ({ piece, at }: { piece: Piece; at: number }) => {
             strokeLinecap="round"
             strokeLinejoin="round"
             strokeWidth={11}
+            {...drawing(400 + Math.min(at, 20) * 140)}
           />
         )}
       </svg>

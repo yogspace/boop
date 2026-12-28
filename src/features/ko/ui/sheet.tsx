@@ -46,17 +46,28 @@ export const useCard = (seed: number): Card | null => {
 
 const NO_INK: Ink = new Set();
 
+/** What makes a path draw itself. */
+export const drawing = (delay: number) => ({
+  className: "animate-draw",
+  pathLength: 1,
+  strokeDasharray: "1 1",
+  style: { animationDelay: `${delay}ms` },
+});
+
 /** The dotted lines and what is drawn on them, for inside an <svg>. */
 export const CardArt = ({
   card,
   level,
   ink = NO_INK,
   color,
+  draws,
 }: {
   card: Card;
   level: Level;
   ink?: Ink;
   color?: string;
+  /** The ink is drawn before one's eyes, this long (ms) after. */
+  draws?: number;
 }) => {
   const dots = useMemo(() => dotsPath(card, level), [card, level]);
   // Not memoized: while drawing, the ink is the same set, changed.
@@ -65,7 +76,12 @@ export const CardArt = ({
     <g fill="none" strokeLinecap="round" strokeLinejoin="round">
       <path className="stroke-[#a3a39e]" d={dots} strokeWidth={5.5} />
       {drawn && (
-        <path d={drawn} stroke={color ?? "currentColor"} strokeWidth={11} />
+        <path
+          d={drawn}
+          stroke={color ?? "currentColor"}
+          strokeWidth={11}
+          {...(draws !== undefined && drawing(draws))}
+        />
       )}
     </g>
   );
@@ -93,6 +109,7 @@ export const Sheet = ({
   level,
   ink,
   color,
+  draws,
   label,
   className,
 }: {
@@ -100,6 +117,7 @@ export const Sheet = ({
   level: Level;
   ink?: Ink;
   color?: string;
+  draws?: number;
   label: string;
   className?: string;
 }) => {
@@ -112,7 +130,15 @@ export const Sheet = ({
         role="img"
         viewBox={`0 0 ${CARD.width} ${CARD.height}`}
       >
-        {card && <CardArt card={card} color={color} ink={ink} level={level} />}
+        {card && (
+          <CardArt
+            card={card}
+            color={color}
+            draws={draws}
+            ink={ink}
+            level={level}
+          />
+        )}
       </svg>
     </Paper>
   );

@@ -38,6 +38,7 @@ const Shown = ({ drawing, at }: { drawing: Drawing; at: number }) => {
       <LiveField at={field} style={pointedStyle(who)}>
         <Sheet
           color={markerOf(color)}
+          draws={450 + at * 250}
           ink={ink}
           label={word ? `${name}: ${word}` : name}
           level={level}
@@ -122,16 +123,26 @@ export const GuessScreen = (props: ScreenProps) => {
       </header>
       <TurnBanner {...props} />
 
-      <ul className="flex flex-wrap gap-3">
+      <ul
+        className={cn(
+          "flex flex-wrap gap-x-3",
+          // Room for the faces of who is looking (Lookers).
+          open ? "gap-y-5" : "gap-y-9 pt-3"
+        )}
+      >
         {state.table.map((entry, id) => {
           const struck = entry.struck !== null;
           const by = state.players.find(({ id: who }) => who === entry.struck);
           const word = (
-            <span
-              className={cn(struck && "line-through decoration-[3px]")}
-              style={{ textDecorationColor: by && markerOf(by.color) }}
-            >
+            <span className="relative">
               {entry.word}
+              {struck && (
+                <span
+                  aria-hidden="true"
+                  className="-inset-x-1 absolute top-[48%] h-1 origin-left animate-strike rounded-full bg-muted"
+                  style={{ background: by && markerOf(by.color) }}
+                />
+              )}
             </span>
           );
           /** Who threw it out. */

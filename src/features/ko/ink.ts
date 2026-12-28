@@ -56,13 +56,17 @@ export const readInk = (value: unknown): number[] | null => {
 
 const at = (line: number[], i: number) => `${line[i * 2]} ${line[i * 2 + 1]}`;
 
+/** Each line's dots as a path of points (round line ends). */
+export const lineDots = (card: Card): string[] =>
+  card.lines.map((line) => {
+    let d = "";
+    for (let i = 0; i < line.length / 2; i += 2) d += `M${at(line, i)}h.01`;
+    return d;
+  });
+
 /** The card's dots at a level, as one path of points (round line ends). */
 export const dotsPath = (card: Card, level: Level): string => {
-  let d = "";
-  for (const line of card.lines.slice(0, card.shown[level])) {
-    for (let i = 0; i < line.length / 2; i += 2) d += `M${at(line, i)}h.01`;
-  }
-  return d;
+  return lineDots(card).slice(0, card.shown[level]).join("");
 };
 
 /** The inked pieces the level shows, as one path. */
