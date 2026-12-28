@@ -2,13 +2,6 @@
 
 Stand: 28.12.2026
 
-## Dringend
-
-- **Admin auf boop.mxwr.de anlegen.** Es gibt dort noch keinen, und wer
-  `/admin` zuerst öffnet, kann sich selbst zum Admin machen. Entweder gleich
-  anlegen oder `PAYLOAD_ADMIN_EMAIL` und `PAYLOAD_ADMIN_PASSWORD` als
-  Secrets setzen und neu deployen.
-
 ## Offen
 
 - Branch `stamps` liegt nur lokal: `git push origin stamps`.
