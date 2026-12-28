@@ -10,6 +10,7 @@ import { DEFAULT_LOCALE, LOCALES, type Locale } from "@/i18n/config";
 import { isLevel, type Level } from "../card";
 import { offsets, packInk, readInk, unpackInk } from "../ink";
 import {
+  CHANCE,
   type KoView,
   type Outcome,
   type Phase,
@@ -24,6 +25,10 @@ import { cardOf, SEEDS } from "./cards";
  * words lie open, mixed with as many that nobody drew; in turn, everyone
  * strikes one they think is not in the game. A drawn word struck is a
  * mistake.
+ *
+ * Every phase has its time, so nobody waits for someone who fell asleep:
+ * whoever does nothing until the time to draw is up is out. The host can
+ * pause between rounds – then no clock runs.
  */
 
 type Hand = {
@@ -40,8 +45,12 @@ type Hand = {
 
 type State = {
   phase: Phase;
-  /** The countdown to a round: when it ends, and what it goes back to. */
-  soon: { at: number; from: "lobby" | "reveal" } | null;
+  /** When the time for this phase – or turn – is up. Null: no clock runs. */
+  until: number | null;
+  /** The host wants a break: from the end of this round on, no clock runs. */
+  paused: boolean;
+  /** What a countdown goes back to when it is called off. */
+  from: "lobby" | "reveal";
   round: number;
   rounds: number;
   mistakes: number[];
@@ -51,6 +60,13 @@ type State = {
   cards: Map<string, { seed: number; level: Level }>;
   hands: Hand[];
   table: { word: Word; by: string | null; struck: string | null }[];
+  /** Who was in the team as the round began, and who did something in it. */
+  there: string[];
+  active: Set<string>;
+  /** Who fell asleep in this round – by name, they are gone. */
+  asleep: string[];
+  /** Why the game is back in the lobby. */
+  note: KoView["note"];
   /** The words had, so none comes twice. */
   used: Set<Word>;
   /** In the language they were typed in. */
@@ -59,8 +75,20 @@ type State = {
   winner: KoView["winner"];
 };
 
-/** Time to get ready for a round. */
-const READY_MS = 10_000;
+/** The time each phase has; in “guess”, each turn. The others have no end. */
+export const TIMES: Partial<Record<Phase, number>> = {
+  ready: 10_000,
+  draw: 180_000,
+  guess: 90_000,
+  reveal: 60_000,
+  suggest: 90_000,
+  vote: 60_000,
+};
+/** On top for drawing: the last strokes are still on their way. */
+const LATE_MS = 1500;
+
+/** Where a pause holds the clock – never in the middle of a round. */
+const PAUSES: Phase[] = ["reveal", "suggest", "vote"];
 
 /** Between rounds: when one's looks and card can be changed. */
 const LOOSE: Phase[] = ["lobby", "ready", "reveal"];
@@ -131,17 +159,53 @@ export const createKo = ({
     return drawn;
   };
 
-  /** Counts down to the next round, for everyone to get ready. */
-  const countDown = (state: State, table: Table, from: "lobby" | "reveal") => {
-    if (online(table).length < PLAYERS.min) throw new RoomError("fewPlayers");
-    state.phase = "ready";
-    state.soon = { at: Date.now() + READY_MS, from };
+  /** Winds up the clock of the phase – or leaves it, in a pause. */
+  const wind = (state: State) => {
+    const { phase, paused } = state;
+    const time = TIMES[phase];
+    const held = paused && PAUSES.includes(phase);
+    state.until =
+      time && !held
+        ? Date.now() + time + (phase === "draw" ? LATE_MS : 0)
+        : null;
+  };
+  const enter = (state: State, phase: Phase) => {
+    state.phase = phase;
+    wind(state);
   };
 
-  /** Back to before the countdown – everybody stays. */
+  /** Counts down to the next round, for everyone to get ready. */
+  const countDown = (state: State, table: Table, from: State["from"]) => {
+    if (online(table).length < PLAYERS.min) throw new RoomError("fewPlayers");
+    state.from = from;
+    state.paused = false;
+    state.note = null;
+    enter(state, "ready");
+  };
+
+  /**
+   * Back to before the countdown – everybody stays. Between rounds that is a
+   * pause: it takes the host to go on.
+   */
   const stop = (state: State) => {
-    state.phase = state.soon?.from ?? "lobby";
-    state.soon = null;
+    state.paused = state.from === "reveal";
+    enter(state, state.from);
+  };
+
+  /** Back to the lobby, for a new game. */
+  const reset = (state: State, note: State["note"] = null) => {
+    Object.assign(state, {
+      paused: false,
+      note,
+      round: 0,
+      mistakes: [],
+      hands: [],
+      table: [],
+      suggestions: [],
+      votes: new Map(),
+      winner: null,
+    } satisfies Partial<State>);
+    enter(state, "lobby");
   };
 
   const deal = async (state: State, table: Table) => {
@@ -150,9 +214,10 @@ export const createKo = ({
     const dealt = await drawWords(state, table, players.length);
     if (!state.round) state.size = players.length;
     state.round++;
-    state.phase = "draw";
-    state.soon = null;
     state.table = [];
+    state.there = table.members.map((m) => m.id);
+    state.active = new Set();
+    state.asleep = [];
     state.hands = players.map((member: Member, i) => ({
       id: member.id,
       name: member.name,
@@ -163,6 +228,7 @@ export const createKo = ({
       ink: [],
       done: false,
     }));
+    enter(state, "draw");
   };
 
   /** Only pieces the card shows at this level – the rest was never seen. */
@@ -186,7 +252,31 @@ export const createKo = ({
       ...state.hands.map(({ word, id }) => ({ word, by: id, struck: null })),
       ...others.map((word) => ({ word, by: null, struck: null })),
     ]);
-    state.phase = "guess";
+    enter(state, "guess");
+  };
+
+  const sendOut = (state: State, { members, dismiss }: Table, ids: string[]) => {
+    for (const { id, name } of members) {
+      if (!ids.includes(id)) continue;
+      state.asleep.push(name);
+      dismiss(id);
+    }
+  };
+
+  /** The time to draw is up: on with what there is, without the sleepers. */
+  const timeUp = async (state: State, table: Table) => {
+    const idle = state.hands.filter(({ id }) => !state.active.has(id));
+    sendOut(
+      state,
+      table,
+      idle.map(({ id }) => id)
+    );
+    try {
+      await toGuess(state, table);
+    } catch (error) {
+      if (!(error instanceof RoomError)) throw error;
+      reset(state, "fewPlayers");
+    }
   };
 
   const everyoneDone = (state: State, table: Table) => {
@@ -208,6 +298,36 @@ export const createKo = ({
     };
   };
 
+  /** On to the next turn – or, after the last one, to who drew what. */
+  const struck = (state: State, table: Table) => {
+    if (turnOf(state, table)) {
+      wind(state);
+      return;
+    }
+    state.mistakes.push(state.table.filter((w) => w.struck && w.by).length);
+    // Away from beginning to end: they missed a whole round.
+    sendOut(
+      state,
+      table,
+      table.members
+        .filter(
+          ({ id, online }) =>
+            !online && state.there.includes(id) && !state.active.has(id)
+        )
+        .map(({ id }) => id)
+    );
+    enter(state, "reveal");
+  };
+
+  const onward = (state: State, table: Table) => {
+    if (state.round < state.rounds) countDown(state, table, "reveal");
+    else {
+      state.hands = [];
+      state.table = [];
+      enter(state, "suggest");
+    }
+  };
+
   const offered = (state: State) =>
     state.suggestions.flatMap(({ by, locale, word }, id) =>
       word ? [{ id, by, locale, word }] : []
@@ -216,7 +336,7 @@ export const createKo = ({
   const settle = async (state: State) => {
     const all = offered(state);
     if (state.phase === "suggest" && all.length) {
-      state.phase = "vote";
+      enter(state, "vote");
       return;
     }
     const counted = all.map((entry) => ({
@@ -236,7 +356,8 @@ export const createKo = ({
         }),
       };
     }
-    state.phase = "end";
+    state.paused = false;
+    enter(state, "end");
   };
 
   const needHost = (turn: Turn) => {
@@ -264,7 +385,9 @@ export const createKo = ({
     maxMembers: PLAYERS.max,
     create: () => ({
       phase: "lobby",
-      soon: null,
+      until: null,
+      paused: false,
+      from: "lobby",
       round: 0,
       rounds: ROUNDS.usual,
       mistakes: [],
@@ -272,6 +395,10 @@ export const createKo = ({
       cards: new Map(),
       hands: [],
       table: [],
+      there: [],
+      active: new Set(),
+      asleep: [],
+      note: null,
       used: new Set(),
       suggestions: [],
       votes: new Map(),
@@ -305,6 +432,13 @@ export const createKo = ({
           needPhase(state, "ready");
           stop(state);
           return;
+        case "pause":
+          needHost(turn);
+          needPhase(state, "draw", "guess", ...PAUSES);
+          state.paused = action.on === true;
+          // In the middle of a round it only takes note.
+          if (PAUSES.includes(state.phase)) wind(state);
+          return;
 
         case "level":
         case "swap": {
@@ -322,7 +456,9 @@ export const createKo = ({
           // Late ones – sent just before “done” – are no trouble.
           const hand = state.hands.find(({ id }) => id === me);
           if (state.phase === "draw" && hand && !hand.done) {
+            const had = hand.ink.length;
             takeInk(hand, action);
+            if (had || hand.ink.length) state.active.add(me);
           }
           return "quiet";
         }
@@ -331,6 +467,7 @@ export const createKo = ({
           const hand = handOf(state, me);
           takeInk(hand, action);
           if (!visible(hand).length) throw new RoomError("empty");
+          state.active.add(me);
           hand.done = true;
           if (everyoneDone(state, turn)) await toGuess(state, turn);
           return;
@@ -351,31 +488,25 @@ export const createKo = ({
           if (!word || word.struck) throw new RoomError("late", 409);
           if (word.by === me) throw new RoomError("ownWord");
           word.struck = me;
-          if (!turnOf(state, turn)) {
-            state.mistakes.push(
-              state.table.filter((w) => w.struck && w.by).length
-            );
-            state.phase = "reveal";
-          }
+          struck(state, turn);
           return;
         }
 
         case "next":
           needHost(turn);
           needPhase(state, "reveal");
-          if (state.round < state.rounds) countDown(state, turn, "reveal");
-          else {
-            state.phase = "suggest";
-            state.hands = [];
-            state.table = [];
-          }
+          state.paused = false;
+          onward(state, turn);
           return;
 
         case "go":
           needHost(turn);
           needPhase(state, "draw", "suggest", "vote");
           if (state.phase === "draw") await toGuess(state, turn);
-          else await settle(state);
+          else {
+            state.paused = false;
+            await settle(state);
+          }
           return;
 
         case "suggest": {
@@ -419,16 +550,7 @@ export const createKo = ({
         case "again":
           needHost(turn);
           needPhase(state, "end");
-          Object.assign(state, {
-            phase: "lobby",
-            round: 0,
-            mistakes: [],
-            hands: [],
-            table: [],
-            suggestions: [],
-            votes: new Map(),
-            winner: null,
-          } satisfies Partial<State>);
+          reset(state);
           return;
 
         default:
@@ -437,23 +559,68 @@ export const createKo = ({
     },
 
     loose: (state) => LOOSE.includes(state.phase),
-    alarm: (state) => state.soon?.at ?? null,
+    alarm: (state) => state.until,
     ring: async (state, table) => {
-      try {
-        await deal(state, table);
-      } catch (error) {
-        // Too few left by now, or no words: as before the countdown.
-        stop(state);
-        if (!(error instanceof RoomError)) throw error;
+      switch (state.phase) {
+        case "ready":
+          try {
+            await deal(state, table);
+          } catch (error) {
+            // Too few there by now, or no words: as before the countdown.
+            stop(state);
+            if (!(error instanceof RoomError)) throw error;
+            if (error.reason === "fewPlayers") state.note = "fewPlayers";
+          }
+          return;
+        case "draw":
+          await timeUp(state, table);
+          return;
+        case "guess": {
+          // Missed one's turn: chance strikes.
+          const hand = state.hands.find(
+            ({ id }) => id === turnOf(state, table)?.id
+          );
+          const [word] = shuffled(
+            state.table.filter((w) => !w.struck && w.by !== hand?.id)
+          );
+          if (word) word.struck = CHANCE;
+          struck(state, table);
+          return;
+        }
+        case "reveal":
+          try {
+            onward(state, table);
+          } catch (error) {
+            // Too few there just now: wait for them.
+            if (!(error instanceof RoomError)) throw error;
+            state.paused = true;
+            wind(state);
+          }
+          return;
+        case "suggest":
+        case "vote":
+          await settle(state);
+          return;
+        default:
+          state.until = null;
       }
     },
 
-    left: (state, id, table) => {
+    left: async (state, id, table) => {
       state.cards.delete(id);
+      const { phase } = state;
       // Their drawing leaves with them only while nobody has seen it.
-      if (state.phase === "draw") {
+      if (phase === "draw") {
         state.hands = state.hands.filter((hand) => hand.id !== id);
-        if (!table.members.length) state.phase = "lobby";
+      }
+      const playing = ["ready", "draw", "guess", "reveal"].includes(phase);
+      const alone =
+        table.members.length < PLAYERS.min ||
+        (phase === "draw" && state.hands.length < PLAYERS.min);
+      if (playing && alone) reset(state, "fewPlayers");
+      // They were the last one everybody waited for.
+      else if (phase === "draw" && everyoneDone(state, table)) {
+        await toGuess(state, table);
       }
     },
 
@@ -466,7 +633,15 @@ export const createKo = ({
       const shown = phase === "guess" || open;
       return {
         phase,
-        startsIn: state.soon && Math.max(0, state.soon.at - Date.now()),
+        timeLeft:
+          state.until &&
+          Math.max(
+            0,
+            state.until - Date.now() - (phase === "draw" ? LATE_MS : 0)
+          ),
+        paused: state.paused,
+        asleep: state.asleep,
+        note: state.note,
         round: state.round,
         rounds: state.rounds,
         mistakes: state.mistakes,

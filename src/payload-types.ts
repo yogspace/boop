@@ -630,6 +630,26 @@ export interface Translation {
      */
     you?: string | null;
     /**
+     * DE: Das bist du  ·  EN: This is you
+     */
+    looksTitle?: string | null;
+    /**
+     * DE: Dein Avatar  ·  EN: Your avatar
+     */
+    avatar?: string | null;
+    /**
+     * DE: Deine Farbe – in der zeichnest du auch  ·  EN: Your color – you'll draw in it, too
+     */
+    color?: string | null;
+    /**
+     * DE: Farbe {n}  ·  EN: Color {n}  ·  Keeps {n}
+     */
+    colorOf?: string | null;
+    /**
+     * DE: schon vergeben  ·  EN: taken
+     */
+    colorTaken?: string | null;
+    /**
      * DE: gerade weg  ·  EN: away
      */
     away?: string | null;
@@ -679,7 +699,11 @@ export interface Translation {
        */
       host?: string | null;
       /**
-       * DE: Da war schon jemand schneller.  ·  EN: Somebody was faster.
+       * DE: Die Farbe hat schon jemand.  ·  EN: Somebody has that color already.
+       */
+      color?: string | null;
+      /**
+       * DE: Dafür ist es gerade zu spät.  ·  EN: It's too late for that right now.
        */
       late?: string | null;
       /**
@@ -768,7 +792,7 @@ export interface Translation {
      */
     yourCard?: string | null;
     /**
-     * DE: Sie bleibt das ganze Spiel über deine – außer du tauschst sie.  ·  EN: It stays yours for the whole game – unless you swap it.
+     * DE: Sie bleibt von Runde zu Runde deine. Tauschen kannst du sie nur, solange keine Runde läuft.  ·  EN: It stays yours from round to round. You can only swap it while no round is on.
      */
     cardHint?: string | null;
     /**
@@ -808,9 +832,27 @@ export interface Translation {
      */
     swap?: string | null;
     /**
-     * DE: Neue Karte? Deine Zeichnung ist dann weg.  ·  EN: A new card? Your drawing will be gone.
+     * DE: Für die nächste Runde  ·  EN: For the next round
      */
-    swapSure?: string | null;
+    nextCard?: string | null;
+    /**
+     * DE: Gleich geht's los!  ·  EN: Here we go!
+     */
+    readyTitle?: string | null;
+    seconds?: {
+      /**
+       * DE: 1 Sekunde  ·  EN: 1 second
+       */
+      one?: string | null;
+      /**
+       * DE: {n} Sekunden  ·  EN: {n} seconds  ·  Keeps {n}
+       */
+      many?: string | null;
+    };
+    /**
+     * DE: Moment, noch nicht  ·  EN: Hold on, not yet
+     */
+    stop?: string | null;
     /**
      * DE: Runde {n} von {all}  ·  EN: Round {n} of {all}  ·  Keeps {n}, {all}
      */
@@ -1207,6 +1249,11 @@ export interface TranslationsSelect<T extends boolean = true> {
         leaveSure?: T;
         host?: T;
         you?: T;
+        looksTitle?: T;
+        avatar?: T;
+        color?: T;
+        colorOf?: T;
+        colorTaken?: T;
         away?: T;
         remove_?: T;
         removeSure?: T;
@@ -1222,6 +1269,7 @@ export interface TranslationsSelect<T extends boolean = true> {
               busy?: T;
               tooMany?: T;
               host?: T;
+              color?: T;
               late?: T;
               failed?: T;
               unknown?: T;
@@ -1269,7 +1317,15 @@ export interface TranslationsSelect<T extends boolean = true> {
               _2?: T;
             };
         swap?: T;
-        swapSure?: T;
+        nextCard?: T;
+        readyTitle?: T;
+        seconds?:
+          | T
+          | {
+              one?: T;
+              many?: T;
+            };
+        stop?: T;
         round?: T;
         draw?: T;
         pen?: T;

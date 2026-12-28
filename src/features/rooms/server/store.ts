@@ -97,8 +97,9 @@ const membersOf = (room: Room): Member[] =>
     })
   );
 
-const tableOf = (room: Room): Table => ({
+const tableOf = (room: Room, asleep?: Set<string>): Table => ({
   members: membersOf(room),
+  dismiss: (id) => asleep?.add(id),
 });
 
 export const viewOf = (room: Room, me: string): RoomView => {
@@ -142,7 +143,9 @@ const windUp = (room: Room) => {
         if (rooms.get(room.code) !== room || now === null || now > Date.now()) {
           return;
         }
-        await room.rules.ring?.(room.state, tableOf(room));
+        const asleep = new Set<string>();
+        await room.rules.ring?.(room.state, tableOf(room, asleep));
+        await dismiss(room, asleep);
         windUp(room);
         broadcast(room);
       }).catch((error) => console.error("[rooms] countdown:", error));
@@ -325,16 +328,36 @@ export const listen = (room: Room, seat: Seat, locale: Locale, send: Send) => {
   };
 };
 
-const drop = (room: Room, seat: Seat) => {
+/** Takes someone's seat away. Why, their browser hears (`rooms.errors`). */
+const unseat = async (room: Room, seat: Seat, reason: "out" | "asleep") => {
   clearTimeout(seat.timer);
   room.seats.delete(seat.id);
-  for (const send of seat.sends) send("gone", {});
+  for (const send of seat.sends) send("gone", { reason });
+  if (room.host === seat.id) passHost(room);
+  if ([...room.seats.values()].every((other) => !other.online)) {
+    room.emptySince ??= Date.now();
+  }
+  await room.rules.left?.(room.state, seat.id, tableOf(room));
+};
+
+/**
+ * Sends out who did nothing. Even if that is everyone, the room stays for a
+ * while: they may come back with the code.
+ */
+const dismiss = async (room: Room, asleep: Set<string>) => {
+  for (const id of asleep) {
+    const seat = room.seats.get(id);
+    if (seat) await unseat(room, seat, "asleep");
+  }
+  if (!room.seats.size) room.host = "";
+};
+
+const drop = async (room: Room, seat: Seat) => {
+  await unseat(room, seat, "out");
   if (!room.seats.size) {
     close(room);
     return;
   }
-  if (room.host === seat.id) passHost(room);
-  room.rules.left?.(room.state, seat.id, tableOf(room));
   windUp(room);
   broadcast(room);
 };
@@ -344,22 +367,24 @@ export const leave = (room: Room, seat: Seat) =>
 
 /** The host sends someone out. */
 export const remove = (room: Room, seat: Seat, id: unknown) =>
-  inTurn(room, () => {
+  inTurn(room, async () => {
     if (room.host !== seat.id) throw new RoomError("host", 403);
     const other = room.seats.get(String(id));
-    if (other && other !== seat) drop(room, other);
+    if (other && other !== seat) await drop(room, other);
   });
 
 /** Someone acts in the game. */
 export const play = (room: Room, seat: Seat, action: unknown) =>
   inTurn(room, async () => {
     if (!action || typeof action !== "object") throw new RoomError("unknown");
+    const asleep = new Set<string>();
     const result = await room.rules.act(
       room.state,
       action as Record<string, unknown>,
-      { ...tableOf(room), me: seat.id, host: room.host === seat.id }
+      { ...tableOf(room, asleep), me: seat.id, host: room.host === seat.id }
     );
     if (result === "quiet") return;
+    await dismiss(room, asleep);
     windUp(room);
     broadcast(room);
   });

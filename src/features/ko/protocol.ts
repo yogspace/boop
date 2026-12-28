@@ -5,6 +5,9 @@ import type { Level } from "./card";
 export const ROUNDS = { min: 3, max: 10, usual: 4 } as const;
 export const PLAYERS = { min: 2, max: 8 } as const;
 
+/** “Who” struck a word when a turn ran out of time. */
+export const CHANCE = "chance";
+
 export type Phase =
   | "lobby"
   /** Counting down to a round – the last chance to change one's card. */
@@ -39,7 +42,7 @@ export type Drawing = Player & {
 export type TableWord = {
   word: string;
   mine: boolean;
-  /** Who struck it. */
+  /** Who struck it – or `CHANCE`. */
   struck: string | null;
   /** Who drew it, or null for nobody – only once it is revealed. */
   by?: string | null;
@@ -50,8 +53,14 @@ export type Outcome = "sent" | "known" | "failed";
 
 export type KoView = {
   phase: Phase;
-  /** Counting down: so many milliseconds to go, as this was sent. */
-  startsIn: number | null;
+  /** So many milliseconds until it goes on by itself, as this was sent. */
+  timeLeft: number | null;
+  /** No clock runs – or none will, once this round is over. */
+  paused: boolean;
+  /** Who did nothing in this round and is out, by name. */
+  asleep: string[];
+  /** Why the game is back here. */
+  note: "fewPlayers" | null;
   round: number;
   rounds: number;
   /** Mistakes per round played. */
@@ -84,6 +93,8 @@ export type KoAction =
   | { type: "start" }
   /** … and calls it off. */
   | { type: "stop" }
+  /** No clock from the end of this round on – and on with it. */
+  | { type: "pause"; on: boolean }
   | { type: "level"; level: Level }
   | { type: "swap" }
   | { type: "ink"; ink: number[] }

@@ -8,6 +8,11 @@ import type { Member } from "../protocol";
  */
 export type Table = {
   members: readonly Member[];
+  /**
+   * Sends someone out who has been asleep – once the move is through, and
+   * `left` is called as if they had gone themselves. They may come back.
+   */
+  dismiss: (id: string) => void;
 };
 
 export type Turn = Table & {
@@ -45,7 +50,7 @@ export type Game<State = unknown> = {
   alarm?: (state: State) => number | null;
   ring?: (state: State, table: Table) => Promise<void> | void;
   /** Someone left for good (`members` without them). */
-  left?: (state: State, id: string, table: Table) => void;
+  left?: (state: State, id: string, table: Table) => Promise<void> | void;
 };
 
 /** Refused – `reason` is a key of `rooms.errors` in the dictionary. */

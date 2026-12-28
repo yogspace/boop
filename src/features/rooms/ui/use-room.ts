@@ -157,9 +157,9 @@ export const useRoom = <State>(game: GameSlug, locale: Locale): Room<State> => {
       setView(JSON.parse(event.data));
       setLive(true);
     });
-    source.addEventListener("gone", () => {
+    source.addEventListener("gone", (event) => {
       source.close();
-      if (!leaving.current) lose("out");
+      if (!leaving.current) lose(JSON.parse(event.data).reason ?? "out");
     });
     source.onerror = () => {
       setLive(false);
