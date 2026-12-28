@@ -20,7 +20,7 @@ export const WordChoice = ({ locale, view, room }: ScreenProps) => {
           <button
             aria-pressed={difficulty === view.state.difficulty}
             className={PILL}
-            disabled={!isHost}
+            disabled={!isHost || view.state.phase !== "lobby"}
             key={difficulty}
             onClick={() => move({ type: "difficulty", difficulty })}
             type="button"

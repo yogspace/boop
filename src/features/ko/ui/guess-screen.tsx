@@ -4,10 +4,11 @@ import { m } from "motion/react";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { Bang, Check } from "@/components/doodles";
 import { SPRING } from "@/components/motion";
-import { BADGE, Button, Card, PILL } from "@/components/ui";
+import { BADGE, Button, PILL } from "@/components/ui";
 import { markerOf } from "@/features/rooms/colors";
 import { Avatar } from "@/features/rooms/ui/avatar";
 import {
+  Hopping,
   LiveField,
   Lookers,
   pointedStyle,
@@ -17,11 +18,11 @@ import { dictionaryOf } from "@/i18n/dictionaries";
 import { cn } from "@/lib/cn";
 import { unpackInk } from "../ink";
 import type { Drawing } from "../protocol";
+import { DockAction } from "./dock";
 import { type ScreenProps, useMoves } from "./screen";
 import { Setup } from "./setup";
 import { Sheet } from "./sheet";
 import { TurnBanner } from "./turn";
-import { WordChoice } from "./word-choice";
 
 const Shown = ({ drawing, at }: { drawing: Drawing; at: number }) => {
   const { name, word, color, avatar, seed, level } = drawing;
@@ -46,7 +47,9 @@ const Shown = ({ drawing, at }: { drawing: Drawing; at: number }) => {
         />
       </LiveField>
       <figcaption className="flex items-center gap-2 px-1">
-        <Avatar avatar={avatar} color={color} />
+        <Hopping by={field}>
+          <Avatar avatar={avatar} color={color} />
+        </Hopping>
         <span className="font-bold" style={{ color: markerOf(color) }}>
           {name}
         </span>
@@ -96,7 +99,8 @@ export const GuessScreen = (props: ScreenProps) => {
   const { state } = view;
   const { move, busy, notice } = useMoves(room, locale);
   const [picked, setPicked] = useState<number | null>(null);
-  const open = state.phase === "reveal";
+  // Counting down to the next round, what this one was stays in view.
+  const open = state.phase !== "guess";
   const nameOf = (id: string) =>
     [...state.players, ...view.members].find((who) => who.id === id)?.name ??
     "";
@@ -214,31 +218,26 @@ export const GuessScreen = (props: ScreenProps) => {
         })}
       </ul>
 
-      {(picked !== null || open || notice) && (
-        <div className="flex flex-col items-start gap-3">
-          {picked !== null && state.table[picked] && (
-            <Button
-              disabled={busy}
-              onClick={() => move({ type: "strike", id: picked })}
-              size="lg"
-              variant="danger"
-            >
-              {t.strike(state.table[picked].word)}
-            </Button>
-          )}
-          {open && view.host === view.you && (
-            <Button
-              disabled={busy}
-              onClick={() => move({ type: "next" })}
-              size="lg"
-              variant="go"
-            >
-              {state.round < state.rounds ? t.next : t.finish}
-            </Button>
-          )}
-          {notice}
-        </div>
-      )}
+      <DockAction notice={notice}>
+        {picked !== null && state.table[picked] && (
+          <Button
+            disabled={busy}
+            onClick={() => move({ type: "strike", id: picked })}
+            variant="danger"
+          >
+            {t.strike(state.table[picked].word)}
+          </Button>
+        )}
+        {state.phase === "reveal" && view.host === view.you && (
+          <Button
+            disabled={busy}
+            onClick={() => move({ type: "next" })}
+            variant="go"
+          >
+            {state.round < state.rounds ? t.next : t.finish}
+          </Button>
+        )}
+      </DockAction>
 
       <div className="grid gap-x-6 gap-y-8 md:grid-cols-2">
         {state.drawings.map((drawing, at) => (
@@ -249,9 +248,6 @@ export const GuessScreen = (props: ScreenProps) => {
         <section className="flex flex-col gap-8">
           <span aria-hidden="true" className="scribble-rule" />
           <p className="font-bold text-muted text-sm">{t.nextCard}</p>
-          <Card className="scribble-sun max-w-md p-5">
-            <WordChoice {...props} />
-          </Card>
           <Setup {...props} />
         </section>
       )}

@@ -110,7 +110,7 @@ export const Words: CollectionConfig = {
       admin: {
         isClearable: false,
         description:
-          "The host picks for each round which words are drawn: normal ones or hard ones.",
+          "The host picks for each game which words are drawn: normal ones or hard ones.",
       },
     },
     // All languages in one – to list, sort and search by.

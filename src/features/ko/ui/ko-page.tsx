@@ -9,16 +9,17 @@ import { RoomPage } from "@/features/rooms/ui/room-page";
 import type { Locale } from "@/i18n/config";
 import { dictionaryOf } from "@/i18n/dictionaries";
 import type { KoView } from "../protocol";
+import { Docked } from "./dock";
 import { DrawScreen } from "./draw-screen";
 import { EndScreen } from "./end-screen";
 import { GuessScreen } from "./guess-screen";
 import { Lobby } from "./lobby";
 import { Pace } from "./pace";
-import { ReadyScreen } from "./ready-screen";
 import type { ScreenProps } from "./screen";
 
 /** Phases on one page: they pass into each other without a change of scene. */
 const SCENE: Partial<Record<KoView["phase"], string>> = {
+  ready: "table",
   guess: "table",
   reveal: "table",
   suggest: "end",
@@ -34,7 +35,12 @@ const Phase = (props: ScreenProps) => {
     case "lobby":
       return <Lobby {...props} />;
     case "ready":
-      return <ReadyScreen {...props} />;
+      // Before the game or between two rounds: all stays where it is.
+      return props.view.loose ? (
+        <Lobby {...props} />
+      ) : (
+        <GuessScreen {...props} />
+      );
     case "draw":
       return <DrawScreen {...props} />;
     case "guess":
@@ -46,7 +52,7 @@ const Phase = (props: ScreenProps) => {
 };
 
 const Screen = (props: ScreenProps) => {
-  const { host, you, state } = props.view;
+  const { host, you, loose, state } = props.view;
   const { phase } = state;
   // Whoever moves on, or nobody: the clock does, too. Counted once – by the
   // host's browser.
@@ -57,15 +63,22 @@ const Screen = (props: ScreenProps) => {
     }
     before.current = phase;
   }, [phase, host, you]);
+  const beforeGame = phase === "lobby" || (phase === "ready" && loose);
+  const scene = beforeGame ? "lobby" : (SCENE[phase] ?? phase);
   return (
-    <>
-      {!["lobby", "ready", "end"].includes(phase) && <Pace {...props} />}
-      <AnimatePresence initial={false} mode="wait">
+    <Docked {...props}>
+      {!beforeGame && phase !== "end" && <Pace {...props} />}
+      <AnimatePresence
+        initial={false}
+        mode="wait"
+        // Wherever one had scrolled to: the next page begins at its top.
+        onExitComplete={() => window.scrollTo({ top: 0, behavior: "instant" })}
+      >
         <m.div
           animate={{ opacity: 1, y: 0, rotate: 0 }}
           exit={{ opacity: 0, y: -24, rotate: -1, transition: LIFT }}
           initial={{ opacity: 0, y: 44, rotate: 1.2 }}
-          key={SCENE[phase] ?? phase}
+          key={scene}
           transition={SPRING.soft}
         >
           {phase === "draw" ? (
@@ -78,7 +91,7 @@ const Screen = (props: ScreenProps) => {
           )}
         </m.div>
       </AnimatePresence>
-    </>
+    </Docked>
   );
 };
 

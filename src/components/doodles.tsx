@@ -298,6 +298,17 @@ export const ZoomOut = (props: Props) => (
   </svg>
 );
 
+/** Two bars: a break. */
+export const Pause = (props: Props) => (
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    {...base({ strokeWidth: 3, ...props })}
+  >
+    <path d="M8.4 4.8C8.1 9.6 8.5 14.5 8.2 19.3M15.8 4.7C15.5 9.5 15.9 14.4 15.6 19.4" />
+  </svg>
+);
+
 /** Arrows all ways – move around. */
 export const Move = (props: Props) => (
   <svg

@@ -8,6 +8,7 @@ import { Avatar } from "@/features/rooms/ui/avatar";
 import { dictionaryOf } from "@/i18n/dictionaries";
 import { cn } from "@/lib/cn";
 import { type Ink, packInk, unpackInk } from "../ink";
+import { DockAction } from "./dock";
 import { useSeconds } from "./pace";
 import { Pad } from "./pad";
 import { type ScreenProps, useMoves } from "./screen";
@@ -93,30 +94,30 @@ const Drawing = ({ locale, view, room }: ScreenProps) => {
           )
         )}
       </div>
-      <div className="flex flex-col items-start gap-5 lg:col-start-2">
+      {done && (
+        <div className="lg:col-start-2">
+          <Notice tone="success">{t.waiting}</Notice>
+        </div>
+      )}
+      <DockAction notice={notice}>
         {done ? (
-          <>
-            <Notice tone="success">{t.waiting}</Notice>
-            <Button
-              disabled={busy}
-              onClick={() => move({ type: "undone" })}
-              variant="plain"
-            >
-              {t.undone}
-            </Button>
-          </>
+          <Button
+            disabled={busy}
+            onClick={() => move({ type: "undone" })}
+            variant="plain"
+          >
+            {t.undone}
+          </Button>
         ) : (
           <Button
             disabled={busy || !ink.size}
             onClick={() => move({ type: "done", ink: packInk(ink) })}
-            size="lg"
             variant="go"
           >
             {t.done}
           </Button>
         )}
-        {notice}
-      </div>
+      </DockAction>
     </div>
   );
 };

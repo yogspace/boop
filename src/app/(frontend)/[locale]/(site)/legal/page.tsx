@@ -54,7 +54,7 @@ const LegalPage = async ({ params }: Props) => {
   const [legal, site] = await Promise.all([getLegal(), getSite()]);
 
   return (
-    <article className="mx-auto w-full max-w-2xl px-4 py-12 sm:px-6 sm:py-16">
+    <article className="mx-auto w-full select-text max-w-2xl px-4 py-12 sm:px-6 sm:py-16">
       <div className="mb-10 w-fit">
         <h1 className="text-balance text-3xl leading-tight sm:text-4xl">
           {LEGAL_TITLE[locale]}

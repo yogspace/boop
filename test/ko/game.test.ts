@@ -235,27 +235,37 @@ describe("Kritzel-Omen", () => {
     expect(t.see("b").timeLeft).toBeLessThanOrEqual(20_000);
   });
 
-  it("deals normal or hard words, as the host sets it for each round", async () => {
+  it("deals normal or hard words, as the host sets it before the game", async () => {
     const t = table("a", "b");
     const hard = { type: "difficulty", difficulty: "hard" } as const;
     await expect(t.act("b", hard)).rejects.toThrow("host");
     await expect(
       t.act("a", { type: "difficulty", difficulty: "no" } as never)
     ).rejects.toThrow("unknown");
-    await t.round();
-    expect(t.see("a").word).not.toMatch(/^Schwer/);
-    await expect(t.act("a", hard)).rejects.toThrow("late");
-    await drawAll(t, ["a", "b"]);
-    await strikeAll(t, ["a", "b"], true);
     await t.act("a", hard);
     // The others see it at once.
     expect(t.see("b").difficulty).toBe("hard");
-    await t.round();
+    await t.act("a", { type: "start" });
+    const normal = { type: "difficulty", difficulty: "normal" } as const;
+    await expect(t.act("a", normal)).rejects.toThrow("late");
+    await t.ring();
     await drawAll(t, ["a", "b"]);
-    expect(t.see("b").table).toHaveLength(4);
     expect(t.see("b").table.every((w) => w.word.startsWith("Schwer"))).toBe(
       true
     );
+    await strikeAll(t, ["a", "b"], true);
+    await expect(t.act("a", normal)).rejects.toThrow("late");
+    // Who drew what stays in view while the next round counts down.
+    await t.act("a", { type: "next" });
+    expect(t.see("b")).toMatchObject({ phase: "ready", difficulty: "hard" });
+    expect(t.see("b").table).toHaveLength(4);
+    expect(t.see("b").drawings[0].word).toBeTruthy();
+    await t.ring();
+    expect(t.see("b")).toMatchObject({
+      phase: "draw",
+      table: [],
+      drawings: [],
+    });
   });
 
   it("repeats a round with too few drawings while enough are there", async () => {

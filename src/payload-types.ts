@@ -124,7 +124,7 @@ export interface Word {
   de?: string | null;
   en?: string | null;
   /**
-   * The host picks for each round which words are drawn: normal ones or hard ones.
+   * The host picks for each game which words are drawn: normal ones or hard ones.
    */
   difficulty?: ('normal' | 'hard') | null;
   title?: string | null;
@@ -777,7 +777,7 @@ export interface Translation {
      */
     clockHint?: string | null;
     /**
-     * DE: Zum Aufwärmen. Hier seht ihr euch gegenseitig live.  ·  EN: Warm up here. You can see each other live.
+     * DE: Zum Aufwärmen. Zeichnet etwas, die Linien verschwinden wieder.  ·  EN: Warm up here. Draw something, the lines disappear again.
      */
     playground?: string | null;
     /**
@@ -1091,7 +1091,7 @@ export interface Translation {
      */
     nextIn?: string | null;
     /**
-     * DE: Nächste Runde starten  ·  EN: Start next round
+     * DE: Nächste Runde  ·  EN: Start next round
      */
     next?: string | null;
     /**

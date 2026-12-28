@@ -38,7 +38,7 @@ export const DrawTime = ({ locale, view, room }: ScreenProps) => {
         <input
           aria-valuetext={t.seconds(now)}
           className="marker-range relative w-full disabled:pointer-events-none"
-          disabled={view.host !== view.you}
+          disabled={view.host !== view.you || view.state.phase !== "lobby"}
           id={id}
           max={DRAW_TIME.max}
           min={DRAW_TIME.min}

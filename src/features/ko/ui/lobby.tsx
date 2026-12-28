@@ -23,6 +23,7 @@ export const Lobby = (props: ScreenProps) => {
   const { move, busy, notice } = useMoves(room, locale);
   const { state } = view;
   const isHost = view.host === view.you;
+  const open = state.phase === "lobby";
   const enough =
     view.members.filter((member) => member.online).length >= PLAYERS.min;
 
@@ -30,7 +31,9 @@ export const Lobby = (props: ScreenProps) => {
     <button
       aria-label={by > 0 ? t.more : t.fewer}
       className={ROUND_BUTTON}
-      disabled={busy || state.rounds === (by > 0 ? ROUNDS.max : ROUNDS.min)}
+      disabled={
+        busy || !open || state.rounds === (by > 0 ? ROUNDS.max : ROUNDS.min)
+      }
       onClick={() => move({ type: "rounds", rounds: state.rounds + by })}
       type="button"
     >
@@ -63,7 +66,7 @@ export const Lobby = (props: ScreenProps) => {
           {isHost ? (
             <Button
               className="mt-1 w-full"
-              disabled={busy || !enough}
+              disabled={busy || !enough || !open}
               onClick={async () => {
                 if (!(await move({ type: "start" }))) {
                   trackEvent("game-started");

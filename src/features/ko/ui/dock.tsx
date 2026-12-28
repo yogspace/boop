@@ -1,0 +1,199 @@
+"use client";
+
+import { AnimatePresence, m } from "motion/react";
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useMemo,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
+import { Pause } from "@/components/doodles";
+import { SPRING } from "@/components/motion";
+import { Button } from "@/components/ui";
+import { Avatar } from "@/features/rooms/ui/avatar";
+import { dictionaryOf } from "@/i18n/dictionaries";
+import { cn } from "@/lib/cn";
+import { clock, useSeconds } from "./pace";
+import { hostName, type ScreenProps, useMoves } from "./screen";
+
+/** The last seconds count. */
+const SOON = 10;
+
+const Slots = createContext<{
+  action: HTMLElement | null;
+  note: HTMLElement | null;
+}>({ action: null, note: null });
+
+/** Puts what a page's main thing to do is, and what went wrong, in the dock. */
+export const DockAction = ({
+  children,
+  notice,
+}: {
+  children?: ReactNode;
+  notice?: ReactNode;
+}) => {
+  const { action, note } = useContext(Slots);
+  return (
+    <>
+      {action && createPortal(children, action)}
+      {note && notice && createPortal(notice, note)}
+    </>
+  );
+};
+
+const Clock = ({ view }: Pick<ScreenProps, "view">) => {
+  const seconds = useSeconds(view);
+  if (seconds === null) return null;
+  const ready = view.state.phase === "ready";
+  const soon = seconds <= SOON;
+  return (
+    <span
+      className={cn(
+        "scribble scribble-sm flex items-center justify-center rounded-full font-black tabular-nums",
+        ready ? "h-14 w-14 text-3xl" : "px-3.5 py-1 text-lg",
+        ready ? "scribble-sun" : soon ? "scribble-danger" : "scribble-thin"
+      )}
+      role="timer"
+    >
+      <span
+        className={cn("inline-block", soon && "animate-boop")}
+        key={soon ? seconds : "calm"}
+      >
+        {ready ? seconds : clock(seconds)}
+      </span>
+    </span>
+  );
+};
+
+/** What the clock is about, in a few words. */
+const About = ({ locale, view }: Pick<ScreenProps, "locale" | "view">) => {
+  const t = dictionaryOf(locale).ko;
+  const { phase, turn, paused, round, rounds, players } = view.state;
+  const isHost = view.host === view.you;
+  if (phase === "ready") {
+    return <p className="font-black text-lg sm:text-xl">{t.readyTitle}</p>;
+  }
+  if (phase === "guess") {
+    const now = players.find(({ id }) => id === turn?.id);
+    if (!now) return null;
+    return (
+      <p className="flex items-center gap-2 font-bold">
+        <Avatar avatar={now.avatar} color={now.color} />
+        <span className="max-sm:sr-only">
+          {now.id === view.you ? t.youAreOn : t.theirTurn(now.name)}
+        </span>
+      </p>
+    );
+  }
+  if (phase === "draw") return null;
+  if (paused) {
+    return (
+      <p>
+        <span className="font-black text-lg">{t.paused}</span>{" "}
+        {!isHost && (
+          <span className="text-muted">{t.waitNext(hostName(view))}</span>
+        )}
+      </p>
+    );
+  }
+  if (phase !== "reveal" || round >= rounds) return null;
+  return (
+    // The host's button says it, too.
+    <p className={cn("font-bold", isHost && "max-sm:sr-only")}>{t.nextIn}</p>
+  );
+};
+
+/** The host's break. In the middle of a round it starts at its end. */
+const Break = ({ locale, view, room }: ScreenProps) => {
+  const t = dictionaryOf(locale).ko;
+  const { phase, paused } = view.state;
+  const { move, busy, notice } = useMoves(room, locale);
+  const inRound = phase === "draw" || phase === "guess";
+  if (view.host !== view.you) return null;
+  if (phase === "ready") {
+    return (
+      <>
+        <Button
+          disabled={busy}
+          onClick={() => move({ type: "stop" })}
+          size="sm"
+          variant="plain"
+        >
+          {t.stop}
+        </Button>
+        <DockAction notice={notice} />
+      </>
+    );
+  }
+  // There, “next round” is what ends the break.
+  if (paused && phase === "reveal") return null;
+  const label = !paused
+    ? inRound
+      ? t.pauseAfter
+      : t.pause
+    : inRound
+      ? t.pauseNot
+      : t.resume;
+  const going = paused && !inRound;
+  return (
+    <>
+      <Button
+        aria-label={label}
+        className={cn(!going && "max-sm:px-2.5")}
+        disabled={busy}
+        onClick={() => move({ type: "pause", on: !paused })}
+        size="sm"
+        title={label}
+        variant={going ? "go" : paused ? "primary" : "plain"}
+      >
+        {!going && <Pause className="h-5 w-5" />}
+        <span className={cn(!going && "max-sm:hidden")}>{label}</span>
+      </Button>
+      <DockAction notice={notice} />
+    </>
+  );
+};
+
+/**
+ * Around a running game: a bar that stays at the bottom of the window, with
+ * the clock, the host's break and the page's main thing to do (`DockAction`).
+ */
+export const Docked = ({
+  children,
+  ...props
+}: ScreenProps & { children: ReactNode }) => {
+  const [action, setAction] = useState<HTMLElement | null>(null);
+  const [note, setNote] = useState<HTMLElement | null>(null);
+  const slots = useMemo(() => ({ action, note }), [action, note]);
+  const shown = !["lobby", "end"].includes(props.view.state.phase);
+  return (
+    <Slots value={slots}>
+      {/* Room to scroll the last things out from under the bar. */}
+      <div className={cn(shown && "pb-28")}>{children}</div>
+      <AnimatePresence>
+        {shown && (
+          <m.div
+            animate={{ y: 0, opacity: 1 }}
+            className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+            exit={{ y: 110, opacity: 0 }}
+            initial={{ y: 110, opacity: 0 }}
+            transition={SPRING.soft}
+          >
+            <div className="pointer-events-auto empty:hidden" ref={setNote} />
+            <div
+              className="scribble pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-x-4 gap-y-2.5 rounded-[30px] px-4 py-3 sm:px-5"
+              data-dock=""
+            >
+              <About locale={props.locale} view={props.view} />
+              <Clock view={props.view} />
+              <Break {...props} />
+              <div className="contents" ref={setAction} />
+            </div>
+          </m.div>
+        )}
+      </AnimatePresence>
+    </Slots>
+  );
+};

@@ -193,7 +193,7 @@ const TeamBar = <State,>({
       <span className="flex items-center gap-2.5 sm:gap-3">
         <button
           aria-label={`${t.copyCode}: ${view.code}`}
-          className="scribble scribble-ink flex select-none flex-col items-center rounded-2xl px-4 py-1.5 transition-transform hover:-rotate-1 hover:scale-105 active:scale-95"
+          className="scribble scribble-ink flex flex-col items-center rounded-2xl px-4 py-1.5 transition-transform hover:-rotate-1 hover:scale-105 active:scale-95"
           onClick={copyCode}
           title={t.copyCode}
           type="button"

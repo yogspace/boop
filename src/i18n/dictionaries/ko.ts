@@ -123,7 +123,7 @@ const de = {
     right: "richtig gestrichen",
     missed: "übersehen",
     nextIn: "Nächste Runde in",
-    next: "Nächste Runde starten",
+    next: "Nächste Runde",
     finish: "Zum Ergebnis",
     waitNext: template(
       "Ihr wartet auf {name}.",
@@ -261,7 +261,7 @@ const en: Shape<typeof de> = {
     right: "correctly struck",
     missed: "missed",
     nextIn: "Next round in",
-    next: "Start next round",
+    next: "Next round",
     finish: "See the result",
     waitNext: "Waiting for {name}.",
     won: "You won!",

@@ -65,7 +65,7 @@ type State = {
   rounds: number;
   /** The time to draw, in seconds. */
   drawTime: number;
-  /** Which words the rounds from now on get. */
+  /** Which words the game has. */
   difficulty: Difficulty;
   mistakes: number[];
   /** How many started the game – what the limit goes by. */
@@ -109,7 +109,7 @@ const LATE_MS = 1500;
 /** Where a pause holds the clock – never in the middle of a round. */
 const PAUSES: Phase[] = ["reveal", "suggest", "vote"];
 
-/** Between rounds: when one's card can be changed, and how hard it gets. */
+/** Between rounds: when one's card can be changed. */
 const LOOSE: Phase[] = ["lobby", "ready", "reveal"];
 
 type Outside = {
@@ -502,7 +502,7 @@ export const createKo = ({
         }
         case "difficulty":
           needHost(turn);
-          needPhase(state, ...LOOSE);
+          needPhase(state, "lobby");
           if (!isDifficulty(action.difficulty)) throw new RoomError("unknown");
           state.difficulty = action.difficulty;
           return;
@@ -716,7 +716,9 @@ export const createKo = ({
       const own = state.hands.find(({ id }) => id === me);
       const locale =
         table.members.find((m) => m.id === me)?.locale ?? DEFAULT_LOCALE;
-      const open = phase === "reveal";
+      // Up to the next round's start: the countdown doesn't hide it.
+      const open =
+        phase === "reveal" || (phase === "ready" && state.from === "reveal");
       const shown = phase === "guess" || open;
       return {
         phase,

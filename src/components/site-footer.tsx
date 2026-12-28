@@ -34,6 +34,7 @@ export const SiteFooter = ({
       <span aria-hidden="true" className="scribble-rule w-full text-ink" />
       <a
         className="inline-flex items-center gap-1 font-bold text-ink decoration-2 underline-offset-4 hover:underline"
+        draggable={false}
         href={website}
         rel="noopener"
         target="_blank"
@@ -44,6 +45,7 @@ export const SiteFooter = ({
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <Link
           className="decoration-2 underline-offset-4 hover:text-ink hover:underline"
+          draggable={false}
           href={legalPath(locale)}
         >
           {t.nav.legal}

@@ -68,7 +68,7 @@ export type KoView = {
   rounds: number;
   /** The time to draw, in seconds. */
   drawTime: number;
-  /** Which words are drawn, in this round or – between two – the next. */
+  /** Which words the game has. */
   difficulty: Difficulty;
   /** Mistakes per round played. */
   mistakes: number[];
@@ -99,7 +99,6 @@ export type KoView = {
 export type KoAction =
   | { type: "rounds"; rounds: number }
   | { type: "time"; seconds: number }
-  /** Before any round, not only the first. */
   | { type: "difficulty"; difficulty: Difficulty }
   /** Starts the countdown to the first round … */
   | { type: "start" }

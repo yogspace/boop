@@ -70,7 +70,11 @@ export const LinkButton = ({
   className,
   ...props
 }: ComponentProps<typeof Link> & Look) => (
-  <Link className={cn(buttonClass({ variant, size }), className)} {...props} />
+  <Link
+    className={cn(buttonClass({ variant, size }), className)}
+    draggable={false}
+    {...props}
+  />
 );
 
 /**

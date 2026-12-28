@@ -41,9 +41,22 @@ const TRAIL_MS = 1400;
 const createStore = () => {
   const points = new Map<string, Point>();
   const listeners = new Set<(id: string, point: Point | null) => void>();
+  /** How often a thing was pressed, or someone pressed one (`by-…`). */
+  const presses = new Map<string, number>();
+  const count = (key: string) => presses.set(key, (presses.get(key) ?? 0) + 1);
   return {
     points,
+    presses,
+    press: (id: string, at: string) => {
+      count(at);
+      for (const listener of listeners) listener(id, null);
+    },
     set: (id: string, point: Point | null) => {
+      const before = points.get(id);
+      if (point?.down && !(before?.down && before.at === point.at)) {
+        count(point.at);
+        count(`by-${id}`);
+      }
       if (point) points.set(id, point);
       else points.delete(id);
       for (const listener of listeners) listener(id, point);
@@ -158,7 +171,13 @@ export const Pointers = <State,>({
   return (
     <Team value={{ store, members: view.members, you: view.you, lead }}>
       <div
-        onPointerDown={moved}
+        onPointerDown={(event) => {
+          moved(event);
+          const thing = thingAt(event.clientX, event.clientY);
+          if (thing && "live" in thing.dataset) {
+            store.press(view.you, thing.dataset.point as string);
+          }
+        }}
         onPointerLeave={gone}
         onPointerMove={moved}
         onPointerUp={moved}
@@ -181,6 +200,27 @@ export const usePointed = (at: string): Member[] => {
   return members
     .filter(({ id, online }) => online && id !== you && ids.includes(id))
     .sort((a, b) => Number(b.id === lead) - Number(a.id === lead));
+};
+
+/** Hops whenever a thing is pressed, by anyone – or by someone (`by-…`). */
+export const Hopping = ({
+  by,
+  children,
+}: {
+  by: string;
+  children: ReactNode;
+}) => {
+  const { store } = useContext(Team);
+  const times = useSyncExternalStore(
+    store.hear,
+    () => store.presses.get(by) ?? 0,
+    () => 0
+  );
+  return (
+    <span className={cn("block", times > 0 && "animate-hop")} key={times}>
+      {children}
+    </span>
+  );
 };
 
 /** Equal parts of a circle or a line, one per color, with hard edges. */
@@ -362,17 +402,6 @@ export const LiveField = ({
         }
         mark.style.transform = `translate3d(${(now.x * width).toFixed(1)}px, ${(now.y * height).toFixed(1)}px, 0)`;
         mark.style.opacity = "1";
-        // Near an edge its name goes to the other side.
-        const { offsetWidth, offsetHeight } =
-          mark.lastElementChild as HTMLElement;
-        mark.toggleAttribute(
-          "data-left",
-          now.x * width + offsetWidth + 32 > width
-        );
-        mark.toggleAttribute(
-          "data-up",
-          now.y * height + offsetHeight + 32 > height
-        );
       }
       if (trails && drawLines(width, height)) moving = true;
       if (moving) running = requestAnimationFrame(draw);
@@ -421,7 +450,7 @@ export const LiveField = ({
 
   return (
     <div
-      className={cn("relative", trails && "select-none", className)}
+      className={cn("relative", className)}
       data-live=""
       data-point={at}
       onPointerDown={trails ? own(true) : undefined}
@@ -448,7 +477,7 @@ export const LiveField = ({
           const leads = member.id === lead;
           return (
             <div
-              className="group absolute top-0 left-0 opacity-0 will-change-transform"
+              className="absolute top-0 left-0 opacity-0 will-change-transform"
               key={member.id}
               ref={(mark) => {
                 if (mark) marks.current.set(member.id, mark);
@@ -474,21 +503,24 @@ export const LiveField = ({
                   strokeWidth={1.8}
                 />
               </svg>
+              {/* Always on this side of the arrow, also past the field's edge. */}
               <span
                 className={cn(
-                  "absolute flex items-center whitespace-nowrap font-bold text-card group-data-[left]:right-1 group-data-[up]:top-auto group-data-[up]:bottom-1 group-data-[left]:left-auto",
+                  "absolute flex w-max items-center whitespace-nowrap font-bold text-card",
                   leads
-                    ? "top-5 left-5 gap-2 rounded-[10px_27px_31px_26px] py-1.5 pr-4 pl-1.5 text-lg group-data-[left]:rounded-[30px_10px_31px_26px]"
-                    : "top-2.5 left-2.5 gap-1.5 rounded-[6px_18px_21px_17px] py-1 pr-3 pl-1 text-xs group-data-[left]:rounded-[20px_6px_21px_17px]"
+                    ? "top-5 left-5 gap-2 rounded-[10px_27px_31px_26px] py-1.5 pr-4 pl-1.5 text-lg"
+                    : "top-2.5 left-2.5 gap-1.5 rounded-[6px_18px_21px_17px] py-1 pr-3 pl-1 text-xs"
                 )}
                 style={{ background: color }}
               >
                 <span className="rounded-full bg-card p-0.5">
-                  <Avatar
-                    avatar={member.avatar}
-                    className={leads ? "h-10 w-10" : "h-6 w-6"}
-                    color={member.color}
-                  />
+                  <Hopping by={`by-${member.id}`}>
+                    <Avatar
+                      avatar={member.avatar}
+                      className={leads ? "h-10 w-10" : "h-6 w-6"}
+                      color={member.color}
+                    />
+                  </Hopping>
                 </span>
                 {member.name}
                 {/* Theirs is the pen right now. */}
