@@ -182,7 +182,10 @@ export const Avatar = ({
 }) => (
   <svg
     aria-hidden="true"
-    className={cn("h-8 w-8 shrink-0", className)}
+    className={cn(
+      "h-8 w-8 shrink-0 transition-[stroke] duration-300",
+      className
+    )}
     fill="none"
     stroke={color === undefined ? "currentColor" : markerOf(color)}
     strokeLinecap="round"

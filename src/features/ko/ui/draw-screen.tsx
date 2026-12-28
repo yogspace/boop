@@ -97,7 +97,7 @@ const Drawing = ({ locale, view, room }: ScreenProps) => {
         )}
       </div>
       {done && (
-        <div className="lg:col-start-2">
+        <div className="animate-pop-in lg:col-start-2">
           <Notice tone="success">{t.waiting}</Notice>
         </div>
       )}
@@ -105,6 +105,7 @@ const Drawing = ({ locale, view, room }: ScreenProps) => {
         {done ? (
           <Button
             disabled={busy}
+            key="undone"
             onClick={() => move({ type: "undone" })}
             variant="plain"
           >
@@ -113,6 +114,7 @@ const Drawing = ({ locale, view, room }: ScreenProps) => {
         ) : (
           <Button
             disabled={busy || !ink.size}
+            key="done"
             onClick={() => move({ type: "done", ink: packInk(ink) })}
             variant="go"
           >

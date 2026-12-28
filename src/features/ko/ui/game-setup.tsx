@@ -6,7 +6,7 @@ import { dictionaryOf } from "@/i18n/dictionaries";
 import { PLAYERS, ROUNDS } from "../protocol";
 import { DrawTime } from "./draw-time";
 import { clock } from "./pace";
-import { hostName, type ScreenProps, useMoves } from "./screen";
+import { hostName, type ScreenProps, useMoves, useOwn } from "./screen";
 import { WordChoice } from "./word-choice";
 
 const enough = ({ view }: ScreenProps) =>
@@ -17,14 +17,17 @@ const Settings = (props: ScreenProps) => {
   const { locale, view, room } = props;
   const t = dictionaryOf(locale).ko;
   const { move, busy, notice } = useMoves(room, locale);
-  const { rounds } = view.state;
+  const [rounds, setRounds] = useOwn(view.state.rounds);
 
   const step = (by: 1 | -1) => (
     <button
       aria-label={by > 0 ? t.more : t.fewer}
       className={ROUND_BUTTON}
-      disabled={busy || rounds === (by > 0 ? ROUNDS.max : ROUNDS.min)}
-      onClick={() => move({ type: "rounds", rounds: rounds + by })}
+      disabled={rounds === (by > 0 ? ROUNDS.max : ROUNDS.min)}
+      onClick={() => {
+        setRounds(rounds + by);
+        move({ type: "rounds", rounds: rounds + by });
+      }}
       type="button"
     >
       {by > 0 ? "+" : "–"}

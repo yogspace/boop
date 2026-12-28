@@ -177,6 +177,7 @@
   /* A highlighted box colors itself, not the boxes in it. */
   :where(.scribble-sun, .scribble-tone, .scribble-right, .scribble-wrong) > * {
     --scribble-fill: initial;
+    --scribble-wash: initial;
   }
 
   html {
@@ -323,6 +324,8 @@
  * cheap.
  */
 @utility scribble {
+  --scribble-fade: background-color 260ms ease, border-color 260ms ease;
+
   position: relative;
   isolation: isolate;
 
@@ -339,8 +342,10 @@
   &::before {
     border: var(--scribble-width, 3px) var(--scribble-style, solid)
       var(--color-ink);
-    background: var(--scribble-fill, var(--color-card));
+    background: var(--scribble-wash, none)
+      var(--scribble-fill, var(--color-card));
     clip-path: var(--scribble-shape, none);
+    transition: var(--scribble-fade);
   }
 
   /* Ink wherever the line's path is – none at all before it is drawn. */
@@ -348,9 +353,14 @@
     --scribble-now: var(--scribble-stroke, inset(50%));
     --scribble-now-2: var(--scribble-stroke-2, var(--scribble-now));
     --scribble-now-3: var(--scribble-stroke-3, var(--scribble-now));
-    /* `--scribble-paint`: several colors at once, as a gradient. */
-    background: var(--scribble-paint, var(--color-ink));
+    /*
+     * `--scribble-paint`: several colors at once, as a gradient – the ink's
+     * lies under it, so there is a line while one goes over into the other.
+     * `--scribble-wash` is the same for the fill.
+     */
+    background: var(--scribble-paint, none) var(--color-ink);
     clip-path: var(--scribble-now);
+    transition: var(--scribble-fade);
   }
 
   /* Before it is drawn, focus is the plain outline (base layer). */
@@ -695,6 +705,7 @@
     border-radius: 46% 54% 52% 48%;
     appearance: none;
     background: var(--color-ink);
+    transition: background-color 260ms ease;
   }
 
   &::-moz-range-thumb {
@@ -703,6 +714,7 @@
     border: 0;
     border-radius: 46% 54% 52% 48%;
     background: var(--color-ink);
+    transition: background-color 260ms ease;
   }
 
   &:disabled {

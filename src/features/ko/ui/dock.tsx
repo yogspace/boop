@@ -2,8 +2,10 @@
 
 import { AnimatePresence, m } from "motion/react";
 import {
+  Children,
   type CSSProperties,
   createContext,
+  type ReactElement,
   type ReactNode,
   useContext,
   useMemo,
@@ -11,7 +13,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { Pause } from "@/components/doodles";
-import { SPRING } from "@/components/motion";
+import { SPRING, SWELL } from "@/components/motion";
 import { Button } from "@/components/ui";
 import { markerOf } from "@/features/rooms/colors";
 import { Avatar } from "@/features/rooms/ui/avatar";
@@ -40,7 +42,21 @@ export const DockAction = ({
   const { action, note } = useContext(Slots);
   return (
     <>
-      {action && createPortal(children, action)}
+      {action &&
+        createPortal(
+          <AnimatePresence initial={false}>
+            {Children.toArray(children).map((child) => (
+              <m.div
+                {...SWELL}
+                className="flex justify-center whitespace-nowrap [&>*]:shrink-0"
+                key={(child as ReactElement).key}
+              >
+                {child}
+              </m.div>
+            ))}
+          </AnimatePresence>,
+          action
+        )}
       {note && notice && createPortal(notice, note)}
     </>
   );
@@ -55,7 +71,7 @@ export const Clock = ({ view }: Pick<ScreenProps, "view">) => {
   return (
     <span
       className={cn(
-        "scribble scribble-sm flex items-center justify-center rounded-full font-black tabular-nums",
+        "scribble scribble-sm flex animate-pop-in items-center justify-center rounded-full font-black tabular-nums transition-colors duration-300",
         ready ? "h-14 w-14 text-3xl" : "px-3.5 py-1 text-lg",
         ready ? "scribble-sun" : soon ? "scribble-danger" : "scribble-thin"
       )}
@@ -72,7 +88,7 @@ export const Clock = ({ view }: Pick<ScreenProps, "view">) => {
 };
 
 /** What the clock is about, in a few words. */
-const About = ({ locale, view }: Pick<ScreenProps, "locale" | "view">) => {
+const aboutOf = ({ locale, view }: Pick<ScreenProps, "locale" | "view">) => {
   const t = dictionaryOf(locale).ko;
   const { phase, turn, paused, round, rounds, players } = view.state;
   const isHost = view.host === view.you;
@@ -83,15 +99,7 @@ const About = ({ locale, view }: Pick<ScreenProps, "locale" | "view">) => {
     const now = players.find(({ id }) => id === turn?.id);
     if (!now) return null;
     return (
-      <m.p
-        animate={{ opacity: 1, x: 0 }}
-        aria-live="polite"
-        // On a phone there is only room for either this or the button.
-        className="flex items-center gap-2 font-black max-sm:group-has-[[data-action]:not(:empty)]:sr-only sm:text-lg"
-        initial={{ opacity: 0, x: 40 }}
-        key={now.id}
-        transition={SPRING.bouncy}
-      >
+      <p className="flex items-center gap-2 font-black sm:text-lg">
         <Avatar
           avatar={now.avatar}
           className="boil h-9 w-9"
@@ -100,7 +108,7 @@ const About = ({ locale, view }: Pick<ScreenProps, "locale" | "view">) => {
         <span className="truncate max-sm:max-w-36">
           {now.id === view.you ? t.youAreOn : t.theirTurn(now.name)}
         </span>
-      </m.p>
+      </p>
     );
   }
   if (phase === "draw") return null;
@@ -118,9 +126,35 @@ const About = ({ locale, view }: Pick<ScreenProps, "locale" | "view">) => {
     );
   }
   if (phase !== "reveal" || round >= rounds) return null;
+  return <p className="font-bold">{t.nextIn}</p>;
+};
+
+/** One goes out to the left as the next comes in from the right. */
+const About = (props: Pick<ScreenProps, "locale" | "view">) => {
+  const { host, you, state } = props.view;
+  const { phase, turn, paused } = state;
+  const about = aboutOf(props);
   return (
-    // The host's button says it, too.
-    <p className={cn("font-bold", isHost && "max-sm:sr-only")}>{t.nextIn}</p>
+    <AnimatePresence initial={false} mode="popLayout">
+      {about && (
+        <m.div
+          animate={{ opacity: 1, x: 0 }}
+          aria-live="polite"
+          className={cn(
+            // On a phone there is only room for either this or the button.
+            phase === "guess" &&
+              "max-sm:group-has-[[data-action]:not(:empty)]:sr-only",
+            phase === "reveal" && !paused && host === you && "max-sm:sr-only"
+          )}
+          exit={{ opacity: 0, x: -40, transition: { duration: 0.14 } }}
+          initial={{ opacity: 0, x: 40 }}
+          key={`${phase}-${turn?.id}-${paused}`}
+          transition={SPRING.bouncy}
+        >
+          {about}
+        </m.div>
+      )}
+    </AnimatePresence>
   );
 };
 

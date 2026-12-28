@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useId } from "react";
 import type { Locale } from "@/i18n/config";
 import { dictionaryOf } from "@/i18n/dictionaries";
 import { cn } from "@/lib/cn";
 import { LEVELS, type Level } from "../card";
+import { useOwn } from "./screen";
 
 /** How many lines the card shows: easy (many) to hard (few). */
 export const LevelSlider = ({
@@ -20,9 +21,7 @@ export const LevelSlider = ({
 }) => {
   const t = dictionaryOf(locale).ko;
   const id = useId();
-  // At once under the finger – the server's answer comes after.
-  const [now, setNow] = useState(level);
-  useEffect(() => setNow(level), [level]);
+  const [now, setNow] = useOwn(level);
   const hint = t.levelHints[now - 1];
   return (
     <div className="flex w-full max-w-72 flex-col gap-1">
@@ -55,7 +54,10 @@ export const LevelSlider = ({
       <span aria-hidden="true" className="flex justify-between text-sm">
         {t.levels.map((name, i) => (
           <span
-            className={cn(i + 1 === now ? "font-black" : "text-muted")}
+            className={cn(
+              "transition-colors duration-200",
+              i + 1 === now ? "font-black" : "text-muted"
+            )}
             key={name}
           >
             {name}

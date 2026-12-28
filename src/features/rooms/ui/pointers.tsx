@@ -246,9 +246,12 @@ export const pointedStyle = (who: Member[], fill = false) => {
   );
   return {
     "--color-ink": colors[0],
-    "--scribble-paint": `conic-gradient(from 315deg, ${parts(colors)})`,
-    ...(fill && {
-      "--scribble-fill": `linear-gradient(100deg, ${parts(washes)})`,
+    ...(fill && { "--scribble-fill": washes[0] }),
+    ...(who.length > 1 && {
+      "--scribble-paint": `conic-gradient(from 315deg, ${parts(colors)})`,
+      ...(fill && {
+        "--scribble-wash": `linear-gradient(100deg, ${parts(washes)})`,
+      }),
     }),
   } as CSSProperties;
 };

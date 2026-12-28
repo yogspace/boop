@@ -29,3 +29,19 @@ export const SPRING = {
   soft: { type: "spring", stiffness: 420, damping: 36, mass: 0.9 },
   bouncy: { type: "spring", stiffness: 520, damping: 24 },
 } as const;
+
+/** Pops up, and shrinks away again – inside an `AnimatePresence`. */
+export const POP = {
+  animate: { opacity: 1, scale: 1 },
+  exit: { opacity: 0, scale: 0.7, transition: { duration: 0.14 } },
+  initial: { opacity: 0, scale: 0.7 },
+  transition: SPRING.bouncy,
+} as const;
+
+/** The same in a row whose other things make room, and close it again. */
+export const SWELL = {
+  animate: { opacity: 1, scale: 1, width: "auto" },
+  exit: { opacity: 0, scale: 0.5, width: 0 },
+  initial: { opacity: 0, scale: 0.5, width: 0 },
+  transition: SPRING.soft,
+} as const;

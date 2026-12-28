@@ -18,7 +18,7 @@ import { Bang, Check, Dot } from "./doodles";
 
 /** How a frame answers the pointer: it lifts and tilts a touch, boils, squashes when pressed. */
 const LIVELY =
-  "transition-transform duration-150 ease-out hover:-translate-y-0.5 hover:-rotate-1 hover:scribble-boil active:translate-y-px active:rotate-0 active:scale-x-[1.02] active:scale-y-[0.94]";
+  "transition duration-150 ease-out hover:-translate-y-0.5 hover:-rotate-1 hover:scribble-boil active:translate-y-px active:rotate-0 active:scale-x-[1.02] active:scale-y-[0.94]";
 
 const BUTTON = cn(
   "scribble inline-flex select-none items-center justify-center gap-2 rounded-full font-bold disabled:pointer-events-none disabled:opacity-40",

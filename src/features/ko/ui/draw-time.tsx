@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef } from "react";
 import { dictionaryOf } from "@/i18n/dictionaries";
 import { DRAW_TIME } from "../protocol";
 import { clock } from "./pace";
-import type { ScreenProps } from "./screen";
+import { type ScreenProps, useOwn } from "./screen";
 
 /** The others watch the slider move: soon, but not for every step. */
 const SEND_MS = 100;
@@ -14,8 +14,7 @@ export const DrawTime = ({ locale, view, room }: ScreenProps) => {
   const t = dictionaryOf(locale).ko;
   const id = useId();
   const { drawTime } = view.state;
-  const [now, setNow] = useState<number>(drawTime);
-  useEffect(() => setNow(drawTime), [drawTime]);
+  const [now, setNow] = useOwn(drawTime);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -45,9 +44,10 @@ export const DrawTime = ({ locale, view, room }: ScreenProps) => {
             const seconds = Number(event.target.value);
             setNow(seconds);
             clearTimeout(timer.current);
-            timer.current = setTimeout(async () => {
-              if (await room.play({ type: "time", seconds })) setNow(drawTime);
-            }, SEND_MS);
+            timer.current = setTimeout(
+              () => room.play({ type: "time", seconds }),
+              SEND_MS
+            );
           }}
           step={DRAW_TIME.step}
           type="range"
