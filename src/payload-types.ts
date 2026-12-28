@@ -1091,7 +1091,7 @@ export interface Translation {
      */
     nextIn?: string | null;
     /**
-     * DE: Nächste Runde  ·  EN: Start next round
+     * DE: Nächste Runde  ·  EN: Next round
      */
     next?: string | null;
     /**
