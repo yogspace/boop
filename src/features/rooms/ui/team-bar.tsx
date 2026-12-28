@@ -1,7 +1,14 @@
 "use client";
 
 import { AnimatePresence, m } from "motion/react";
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { Cross, Gear, Star } from "@/components/doodles";
 import { SPRING } from "@/components/motion";
 import { Button } from "@/components/ui";
@@ -10,7 +17,7 @@ import { dictionaryOf } from "@/i18n/dictionaries";
 import { cn } from "@/lib/cn";
 import { CODE_PARAM } from "../code";
 import { markerOf } from "../colors";
-import type { RoomView } from "../protocol";
+import { isIn, type RoomView } from "../protocol";
 import { Avatar } from "./avatar";
 import { LeaveButton } from "./leave";
 import type { Room } from "./use-room";
@@ -97,22 +104,38 @@ const Members = <State,>({
         {view.members.map((member) => (
           <m.li
             animate={{ opacity: member.online ? 1 : 0.45, scale: 1 }}
-            className="flex items-center gap-1.5 rounded-full py-1 pr-3 pl-1.5 font-bold text-sm transition-[background-color] duration-300"
+            className={cn(
+              "flex items-center gap-1.5 rounded-full py-1 pr-3 pl-1.5 font-bold text-sm transition-[background-color] duration-300",
+              !isIn(member) &&
+                "scribble scribble-sm scribble-thin scribble-dashed scribble-clear"
+            )}
             exit={{ opacity: 0, scale: 0.4 }}
             initial={{ opacity: 0, scale: 0.4 }}
             key={member.id}
             layout
-            style={{
-              background: `color-mix(in srgb, ${markerOf(member.color)} 13%, white)`,
-            }}
+            style={
+              isIn(member)
+                ? {
+                    background: `color-mix(in srgb, ${markerOf(member.color)} 13%, white)`,
+                  }
+                : ({ "--color-ink": markerOf(member.color) } as CSSProperties)
+            }
             title={member.online ? undefined : t.away}
             transition={SPRING.bouncy}
           >
             {/* Another face pops in. */}
             <span className="animate-boop" key={member.avatar}>
-              <Avatar avatar={member.avatar} color={member.color} />
+              <Avatar
+                avatar={member.avatar}
+                className={cn(!isIn(member) && "boil")}
+                color={member.color}
+              />
             </span>
-            {member.name}
+            {isIn(member) ? (
+              <span className="animate-boop">{member.name}</span>
+            ) : (
+              <span className="font-medium text-muted">{t.notReady}</span>
+            )}
             {member.id === view.you && (
               <span className="font-medium text-muted">({t.you})</span>
             )}
@@ -125,10 +148,10 @@ const Members = <State,>({
             )}
             {isHost && member.id !== view.you && (
               <button
-                aria-label={t.remove(member.name)}
+                aria-label={t.remove(member.name || t.guest)}
                 className="-my-1 -mr-2 flex h-8 w-8 items-center justify-center rounded-full text-danger transition-transform hover:scale-125 active:scale-90"
                 onClick={() => {
-                  if (window.confirm(t.removeSure(member.name))) {
+                  if (window.confirm(t.removeSure(member.name || t.guest))) {
                     room.remove(member.id);
                   }
                 }}

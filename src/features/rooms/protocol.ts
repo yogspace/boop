@@ -5,6 +5,7 @@ import type { Locale } from "@/i18n/config";
 
 export type Member = {
   id: string;
+  /** Empty for someone who came with a link and hasn't said it yet (isIn). */
   name: string;
   /** Which marker is theirs (colors.ts) – no two in a team have the same. */
   color: number;
@@ -14,6 +15,12 @@ export type Member = {
   locale: Locale;
   online: boolean;
 };
+
+/**
+ * With a name one is in. Without, one only has a seat and sees the room: the
+ * others know someone is coming, the game doesn't count them.
+ */
+export const isIn = ({ name }: Pick<Member, "name">) => name !== "";
 
 /** A room as one of its members sees it; `state` is the game's view. */
 export type RoomView<State = unknown> = {
@@ -40,6 +47,9 @@ export type RoomInfo = {
 
 /** POST /next/rooms/:code. */
 export type RoomRequest =
+  /** Came with a link: a seat, for now without a name … */
+  | ({ do: "knock"; locale: Locale } & Partial<Looks>)
+  /** … and the name for it – or both at once, with a code typed in. */
   | ({ do: "join"; locale: Locale } & Partial<Looks>)
   /** Changes one's own name, face or color. */
   | ({ do: "look" } & Partial<Looks>)

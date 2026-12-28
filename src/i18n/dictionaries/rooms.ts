@@ -36,6 +36,8 @@ const de = {
     colorOf: template("Farbe {n}", (say) => (n: number) => say({ n })),
     colorTaken: "schon vergeben",
     away: "gerade weg",
+    notReady: "noch nicht bereit",
+    guest: "Gast",
     remove: template(
       "{name} entfernen",
       (say) => (name: string) => say({ name })
@@ -99,6 +101,8 @@ const en: Shape<typeof de> = {
     colorOf: "Color {n}",
     colorTaken: "taken",
     away: "away",
+    notReady: "not ready yet",
+    guest: "Guest",
     remove: "Remove {name}",
     removeSure: "Remove {name} from the team?",
     startOver: "Back to the start",

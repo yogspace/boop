@@ -6,6 +6,7 @@ import { makeCode } from "../code";
 import { isColor, MARKERS } from "../colors";
 import {
   cleanName,
+  isIn,
   type Looks,
   type Member,
   type RoomView,
@@ -103,13 +104,15 @@ const membersOf = (room: Room): Member[] =>
     })
   );
 
+/** What the game knows of the room – only who is in. */
 const tableOf = (room: Room, asleep?: Set<string>): Table => ({
-  members: membersOf(room),
+  members: membersOf(room).filter(isIn),
   dismiss: (id) => asleep?.add(id),
 });
 
 export const viewOf = (room: Room, me: string): RoomView => {
-  const table = tableOf(room);
+  // Whoever is still at the door sees it, too.
+  const table = { ...tableOf(room), members: membersOf(room) };
   return {
     code: room.code,
     game: room.game,
@@ -162,13 +165,27 @@ const windUp = (room: Room) => {
   );
 };
 
-/** Hands the room to someone who is there. */
+/** Hands the room to someone who is in and there. */
 const passHost = (room: Room) => {
-  const next =
-    [...room.seats.values()].find(
-      (seat) => seat.online && seat.id !== room.host
-    ) ?? (room.seats.has(room.host) ? null : [...room.seats.values()][0]);
+  const stays = room.seats.has(room.host);
+  const others = [...room.seats.values()].filter(
+    (seat) => isIn(seat) && seat.id !== room.host
+  );
+  const next = others.find((seat) => seat.online) ?? (stays ? null : others[0]);
   if (next) room.host = next.id;
+  // Nobody is in: whoever is next gets it.
+  else if (!stays) room.host = "";
+};
+
+/** Without its host for a while, the room gets another. */
+const mindHost = (room: Room) => {
+  if (room.seats.get(room.host)?.online) return;
+  clearTimeout(room.hostTimer);
+  room.hostTimer = later(() => {
+    if (room.seats.get(room.host)?.online) return;
+    passHost(room);
+    broadcast(room);
+  }, HOST_MS);
 };
 
 export const findRoom = (code: string) => {
@@ -223,12 +240,10 @@ const hasColor = (room: Room, color: number, self?: Seat) =>
 type Asked = Partial<Record<keyof Looks, unknown>>;
 
 /**
- * Sits someone down; the first is the host. With the face and color they had
- * last, if the color is still free.
+ * A seat, without a name yet. With the face and color they had last, if the
+ * color is still free.
  */
-export const join = (room: Room, asked: Asked, locale: Locale): Seat => {
-  const name = cleanName(asked.name);
-  if (!name) throw new RoomError("name");
+const sit = (room: Room, asked: Asked, locale: Locale): Seat => {
   if (isFull(room)) throw new RoomError("full", 409);
   const color =
     isColor(asked.color) && !hasColor(room, asked.color)
@@ -237,7 +252,7 @@ export const join = (room: Room, asked: Asked, locale: Locale): Seat => {
   const seat: Seat = {
     id: randomBytes(6).toString("hex"),
     secret: randomBytes(24).toString("base64url"),
-    name: freeName(room, name),
+    name: "",
     color,
     avatar: isAvatar(asked.avatar) ? asked.avatar : randomInt(AVATARS),
     locale,
@@ -245,10 +260,34 @@ export const join = (room: Room, asked: Asked, locale: Locale): Seat => {
     sends: new Set(),
   };
   room.seats.set(seat.id, seat);
-  if (!room.host) room.host = seat.id;
   room.emptySince = null;
+  return seat;
+};
+
+/** Someone came with a link; their name is still missing. */
+export const knock = (room: Room, asked: Asked, locale: Locale): Seat => {
+  const seat = sit(room, asked, locale);
   // Never opened its connection: not there after all.
   settle(room, seat);
+  broadcast(room);
+  return seat;
+};
+
+/** Someone is in, by their name; the first is the host. */
+export const join = (
+  room: Room,
+  asked: Asked,
+  locale: Locale,
+  /** The seat they have already. */
+  own?: Seat | null
+): Seat => {
+  const name = cleanName(asked.name);
+  if (!name) throw new RoomError("name");
+  const seat = own ?? sit(room, asked, locale);
+  seat.name = freeName(room, name, seat);
+  if (!room.host) room.host = seat.id;
+  settle(room, seat);
+  mindHost(room);
   broadcast(room);
   return seat;
 };
@@ -287,23 +326,30 @@ export const seatOf = (room: Room, cookie: string | undefined) => {
     : null;
 };
 
-/** Without a connection for a moment: offline, and maybe no longer host. */
+/**
+ * Without a connection for a moment: offline, and maybe no longer host. Who
+ * never said their name is gone altogether.
+ */
 const settle = (room: Room, seat: Seat) => {
   clearTimeout(seat.timer);
   seat.timer = later(() => {
-    if (seat.sends.size || !room.seats.has(seat.id)) return;
+    const away = () => !seat.sends.size && room.seats.has(seat.id);
+    if (!away()) return;
+    if (!isIn(seat)) {
+      inTurn(room, async () => {
+        // Back, or in after all, while this waited in line.
+        if (!away() || isIn(seat)) return;
+        await unseat(room, seat, "out");
+        windUp(room);
+        broadcast(room);
+      }).catch((error) => console.error("[rooms] guest:", error));
+      return;
+    }
     seat.online = false;
     if ([...room.seats.values()].every((other) => !other.online)) {
       room.emptySince = Date.now();
     }
-    if (room.host === seat.id) {
-      clearTimeout(room.hostTimer);
-      room.hostTimer = later(() => {
-        if (room.seats.get(room.host)?.online) return;
-        passHost(room);
-        broadcast(room);
-      }, HOST_MS);
-    }
+    if (room.host === seat.id) mindHost(room);
     broadcast(room);
   }, GRACE_MS);
 };
@@ -320,14 +366,7 @@ export const listen = (room: Room, seat: Seat, locale: Locale, send: Send) => {
   const back = !seat.online;
   seat.online = true;
   // Everyone was gone and the host still is: whoever came back takes over.
-  if (!room.seats.get(room.host)?.online) {
-    clearTimeout(room.hostTimer);
-    room.hostTimer = later(() => {
-      if (room.seats.get(room.host)?.online) return;
-      passHost(room);
-      broadcast(room);
-    }, HOST_MS);
-  }
+  mindHost(room);
   if (back) broadcast(room);
   else send("room", viewOf(room, seat.id));
   return () => {
@@ -357,7 +396,6 @@ const dismiss = async (room: Room, asleep: Set<string>) => {
     const seat = room.seats.get(id);
     if (seat) await unseat(room, seat, "asleep");
   }
-  if (!room.seats.size) room.host = "";
 };
 
 const drop = async (room: Room, seat: Seat) => {

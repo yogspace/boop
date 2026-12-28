@@ -655,6 +655,14 @@ export interface Translation {
      */
     away?: string | null;
     /**
+     * DE: noch nicht bereit  ·  EN: not ready yet
+     */
+    notReady?: string | null;
+    /**
+     * DE: Gast  ·  EN: Guest
+     */
+    guest?: string | null;
+    /**
      * DE: {name} entfernen  ·  EN: Remove {name}  ·  Keeps {name}
      */
     remove_?: string | null;
@@ -1375,6 +1383,8 @@ export interface TranslationsSelect<T extends boolean = true> {
         colorOf?: T;
         colorTaken?: T;
         away?: T;
+        notReady?: T;
+        guest?: T;
         remove_?: T;
         removeSure?: T;
         startOver?: T;

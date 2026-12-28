@@ -16,7 +16,7 @@ import { Pencil } from "@/components/doodles";
 import { SPRING } from "@/components/motion";
 import { cn } from "@/lib/cn";
 import { markerOf } from "../colors";
-import type { Member, Point, RoomView } from "../protocol";
+import { isIn, type Member, type Point, type RoomView } from "../protocol";
 import { Avatar } from "./avatar";
 import type { Room } from "./use-room";
 
@@ -130,7 +130,10 @@ export const Pointers = <State,>({
     sending.current = false;
   };
 
-  const alone = view.members.filter((member) => member.online).length < 2;
+  const { members, you } = view;
+  const alone =
+    members.filter((member) => member.online).length < 2 ||
+    !members.some((member) => member.id === you && isIn(member));
 
   const thingAt = (x: number, y: number) => {
     const thing = document

@@ -1,6 +1,15 @@
 "use client";
 
-import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { AnimatePresence, m } from "motion/react";
+import {
+  type FormEvent,
+  type ReactNode,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
+import { POP } from "@/components/motion";
 import { Button, Card, Field, Notice } from "@/components/ui";
 import { trackEvent } from "@/features/analytics/client";
 import type { GameSlug } from "@/features/games/list";
@@ -97,7 +106,10 @@ const Choose = <State,>({
   );
 };
 
-/** Came with a link: only the name is missing. */
+/**
+ * Came with a link: the team is there to see already, only the name is
+ * missing. Lies over the page, which can't be touched until then.
+ */
 const Door = <State,>({
   locale,
   room,
@@ -109,6 +121,9 @@ const Door = <State,>({
   const { name, setName } = useName();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const title = useId();
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => box.current?.querySelector("input")?.focus(), []);
 
   const join = async (event: FormEvent) => {
     event.preventDefault();
@@ -120,23 +135,43 @@ const Door = <State,>({
   };
 
   return (
-    <Card className="scribble-sun mx-auto max-w-md">
-      <h2 className="mb-5 text-2xl">{t.doorTitle(room.code)}</h2>
-      <form className="flex flex-col gap-4" onSubmit={join}>
-        <NameField locale={locale} name={name} onName={setName} />
-        <Button disabled={busy} type="submit">
-          {t.join}
-        </Button>
-        {error && <Notice tone="error">{errorText(locale, error)}</Notice>}
-      </form>
-    </Card>
+    // What is below stays to see and to scroll.
+    <m.div
+      animate={{ opacity: 1 }}
+      className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-card/60 p-4"
+      exit={{ opacity: 0 }}
+      initial={{ opacity: 0 }}
+    >
+      <m.div
+        {...POP}
+        aria-labelledby={title}
+        aria-modal="true"
+        className="pointer-events-auto w-full max-w-md"
+        ref={box}
+        role="dialog"
+      >
+        <Card className="scribble-sun">
+          <h2 className="mb-5 text-2xl" id={title}>
+            {t.doorTitle(room.code)}
+          </h2>
+          <form className="flex flex-col gap-4" onSubmit={join}>
+            <NameField locale={locale} name={name} onName={setName} />
+            <Button disabled={busy} type="submit">
+              {t.join}
+            </Button>
+            {error && <Notice tone="error">{errorText(locale, error)}</Notice>}
+          </form>
+        </Card>
+      </m.div>
+    </m.div>
   );
 };
 
 /**
  * The frame of every game's page: getting into a team, and then the team on
- * top – in the game only a line – and the game below. The game only draws `children` from the room's
- * view and sends its moves with `play`.
+ * top – in the game only a line – and the game below. The game only draws
+ * `children` from the room's view and sends its moves with `play`. Who came with a link sees all of it
+ * behind the question for their name.
  */
 export const RoomPage = <State,>({
   game,
@@ -159,21 +194,29 @@ export const RoomPage = <State,>({
   if (room.status === "in" && room.view) {
     const bar = { locale, room, title: t.games[game].name };
     return (
-      <div className="mx-auto w-full max-w-6xl px-4 py-4 sm:px-6">
-        {room.view.loose ? (
-          <TeamBar {...bar} view={room.view} />
-        ) : (
-          <GameBar {...bar} view={room.view}>
-            {status?.(room.view)}
-          </GameBar>
-        )}
-        {!room.live && (
-          <div className="mb-6">
-            <Notice>{t.rooms.reconnecting}</Notice>
-          </div>
-        )}
-        {children(room.view, room)}
-      </div>
+      <>
+        <div
+          className="mx-auto w-full max-w-6xl px-4 py-4 sm:px-6"
+          inert={!room.named}
+        >
+          {room.view.loose ? (
+            <TeamBar {...bar} view={room.view} />
+          ) : (
+            <GameBar {...bar} view={room.view}>
+              {status?.(room.view)}
+            </GameBar>
+          )}
+          {!room.live && (
+            <div className="mb-6">
+              <Notice>{t.rooms.reconnecting}</Notice>
+            </div>
+          )}
+          {children(room.view, room)}
+        </div>
+        <AnimatePresence>
+          {!room.named && <Door locale={locale} room={room} />}
+        </AnimatePresence>
+      </>
     );
   }
 
@@ -181,7 +224,6 @@ export const RoomPage = <State,>({
     <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6">
       {intro}
       {room.status === "none" && <Choose locale={locale} room={room} />}
-      {room.status === "door" && <Door locale={locale} room={room} />}
       {(room.status === "loading" || room.status === "in") && (
         <p className="py-12 text-center text-muted" role="status">
           {t.rooms.loading}

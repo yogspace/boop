@@ -6,13 +6,14 @@ import type { GameSlug } from "@/features/games/list";
 import type { Locale } from "@/i18n/config";
 import { CODE_PARAM, cleanCode, isCode } from "../code";
 import { keepLooks, myLooks } from "../me";
-import type {
-  Looks,
-  Point,
-  RoomInfo,
-  RoomRequest,
-  RoomView,
-  Trouble,
+import {
+  isIn,
+  type Looks,
+  type Point,
+  type RoomInfo,
+  type RoomRequest,
+  type RoomView,
+  type Trouble,
 } from "../protocol";
 
 /** Asks the server; what it refuses comes back as `error`. */
@@ -50,8 +51,10 @@ const setAddress = (code: string | null) => {
 type PointListener = (id: string, point: Point | null) => void;
 
 export type Room<State> = {
-  /** Before a code: choose. `door`: a room, but not in it yet. */
-  status: "none" | "loading" | "door" | "in" | "lost";
+  /** `none`: no code yet. `in`: with a seat – with a name, too, if `named`. */
+  status: "none" | "loading" | "in" | "lost";
+  /** False for who came with a link, until they said who they are. */
+  named: boolean;
   code: string;
   view: RoomView<State> | null;
   /** Of a lost room: why (`rooms.errors`). */
@@ -87,6 +90,9 @@ export const useRoom = <State>(game: GameSlug, locale: Locale): Room<State> => {
   /** Counted up to look again – the connection was refused. */
   const [attempt, setAttempt] = useState(0);
   const inside = view?.code === code && status === "in";
+  const named = Boolean(
+    view?.members.some((member) => member.id === view.you && isIn(member))
+  );
   const leaving = useRef(false);
   const pointers = useRef(new Set<PointListener>());
 
@@ -105,12 +111,13 @@ export const useRoom = <State>(game: GameSlug, locale: Locale): Room<State> => {
     setAddress(entered.code);
     // As they are now – a color someone else had is another one.
     const me = entered.members.find((member) => member.id === entered.you);
-    if (me) {
+    if (me && isIn(me)) {
       keepLooks({ name: me.name, avatar: me.avatar, color: me.color });
     }
   }, []);
 
-  // A code in the address: is there such a room, and am I in it?
+  // A code in the address: is there such a room, and am I in it? If not, I
+  // get a seat and see it, and am asked for my name (Door in room-page.tsx).
   // biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` asks again
   useEffect(() => {
     if (!code) {
@@ -126,30 +133,35 @@ export const useRoom = <State>(game: GameSlug, locale: Locale): Room<State> => {
     let current = true;
     let timer: ReturnType<typeof setTimeout>;
     if (!inside) setStatus("loading");
-    lookUp(code).then((answer) => {
-      if (!current) return;
-      if ("error" in answer) {
-        // No connection, or too many at once: keep trying.
-        if (answer.error === "failed" || answer.error === "tooMany") {
-          setLive(false);
-          timer = setTimeout(() => setAttempt((n) => n + 1), 4000);
-        } else lose(answer.error);
-        return;
-      }
-      setAttempt(0);
-      const { data } = answer;
-      if (data.game !== game) {
+    const arrive = async () => {
+      const answer = await lookUp(code);
+      if ("error" in answer) return answer;
+      const { game: played, full, view: own } = answer.data;
+      if (played !== game) {
         // The same team code, another game's page.
-        window.location.replace(
-          `/${locale}/${data.game}?${CODE_PARAM}=${code}`
-        );
-      } else if (data.view) enter(data.view);
-      else if (inside) lose("out");
-      else if (data.full) lose("full");
-      else {
-        setLive(true);
-        setStatus("door");
+        window.location.replace(`/${locale}/${played}?${CODE_PARAM}=${code}`);
+        return null;
       }
+      if (own) return { data: own };
+      if (inside && named) return { error: "out" };
+      if (full) return { error: "full" };
+      if (!current) return null;
+      return ask<RoomView>(`/${code}`, {
+        ...myLooks(),
+        do: "knock",
+        locale,
+      } satisfies RoomRequest);
+    };
+    arrive().then((answer) => {
+      if (!current || !answer) return;
+      if ("data" in answer) {
+        setAttempt(0);
+        enter(answer.data);
+      } else if (answer.error === "failed" || answer.error === "tooMany") {
+        // No connection, or too many at once: keep trying.
+        setLive(false);
+        timer = setTimeout(() => setAttempt((n) => n + 1), 4000);
+      } else lose(answer.error);
     });
     return () => {
       current = false;
@@ -190,6 +202,7 @@ export const useRoom = <State>(game: GameSlug, locale: Locale): Room<State> => {
 
   return {
     status,
+    named,
     code,
     view: view?.code === code ? view : null,
     error,

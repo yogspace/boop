@@ -2,6 +2,7 @@
 
 import { Button, ROUND_BUTTON } from "@/components/ui";
 import { trackEvent } from "@/features/analytics/client";
+import { isIn } from "@/features/rooms/protocol";
 import { dictionaryOf } from "@/i18n/dictionaries";
 import { PLAYERS, ROUNDS } from "../protocol";
 import { DrawTime } from "./draw-time";
@@ -10,7 +11,8 @@ import { hostName, type ScreenProps, useMoves, useOwn } from "./screen";
 import { WordChoice } from "./word-choice";
 
 const enough = ({ view }: ScreenProps) =>
-  view.members.filter((member) => member.online).length >= PLAYERS.min;
+  view.members.filter((member) => member.online && isIn(member)).length >=
+  PLAYERS.min;
 
 /** What the host sets before the game, and the start of it. */
 const Settings = (props: ScreenProps) => {

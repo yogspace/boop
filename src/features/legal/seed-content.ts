@@ -128,7 +128,7 @@ const german = () =>
 
     h3("Cookies und Speicher auf deinem Gerät"),
     p(
-      "Wenn du einem Team beitrittst, setzt Boop zwei Cookies. Das eine enthält eine zufällige Kennung, an der der Server erkennt, welcher Platz im Team deiner ist, auch nach einem Neuladen der Seite. Es wird nur an die Adressen dieses Teams geschickt, gilt höchstens 24 Stunden und wird gelöscht, wenn du das Team verlässt. Das andere merkt sich den Namen, den Avatar und die Farbe, die du zuletzt gewählt hast, damit du sie beim nächsten Team oder in einem anderen Spiel nicht neu eingeben musst. Es gilt ein Jahr und enthält keine Kennung. Löschen kannst du beide jederzeit in den Einstellungen deines Browsers. Beide sind für die Funktion, die du nutzt, unbedingt erforderlich und brauchen keine Einwilligung (§ 25 Abs. 2 Nr. 2 TDDDG)."
+      "Wenn du den Link eines Teams öffnest oder einem Team beitrittst, setzt Boop ein Cookie mit einer zufälligen Kennung, an der der Server erkennt, welcher Platz im Team deiner ist, auch nach einem Neuladen der Seite. Es wird nur an die Adressen dieses Teams geschickt, gilt höchstens 24 Stunden und wird gelöscht, wenn du das Team verlässt. Beim Beitreten kommt ein zweites dazu. Es merkt sich den Namen, den Avatar und die Farbe, die du zuletzt gewählt hast, damit du sie beim nächsten Team oder in einem anderen Spiel nicht neu eingeben musst. Es gilt ein Jahr und enthält keine Kennung. Löschen kannst du beide jederzeit in den Einstellungen deines Browsers. Beide sind für die Funktion, die du nutzt, unbedingt erforderlich und brauchen keine Einwilligung (§ 25 Abs. 2 Nr. 2 TDDDG)."
     ),
     p(
       "Weitere Cookies gibt es nicht. Boop nutzt keine Tracking- oder Werbe-Cookies und keine Analyse- oder Tracking-Dienste Dritter."
@@ -227,7 +227,7 @@ const english = () =>
 
     h3("Cookies and storage on your device"),
     p(
-      "When you join a team, Boop sets two cookies. One holds a random identifier that tells the server which seat in the team is yours, also after reloading the page. It is only sent to this team's addresses, is valid for 24 hours at most and is deleted when you leave the team. The other remembers the name, avatar and color you picked last, so you don't have to enter them again for the next team or in another game. It is valid for a year and holds no identifier. You can delete both in your browser's settings at any time. Both are strictly necessary for the feature you use and need no consent (§ 25 (2) no. 2 TDDDG)."
+      "When you open a team's link or join a team, Boop sets a cookie with a random identifier that tells the server which seat in the team is yours, also after reloading the page. It is only sent to this team's addresses, is valid for 24 hours at most and is deleted when you leave the team. Joining adds a second one. It remembers the name, avatar and color you picked last, so you don't have to enter them again for the next team or in another game. It is valid for a year and holds no identifier. You can delete both in your browser's settings at any time. Both are strictly necessary for the feature you use and need no consent (§ 25 (2) no. 2 TDDDG)."
     ),
     p(
       "There are no other cookies. Boop uses no tracking or advertising cookies and no third-party analytics or tracking services."

@@ -1,4 +1,4 @@
-import type { RoomInfo } from "@/features/rooms/protocol";
+import { isIn, type RoomInfo } from "@/features/rooms/protocol";
 import { RoomError } from "@/features/rooms/server/game";
 import {
   answer,
@@ -10,6 +10,7 @@ import {
 import {
   isFull,
   join,
+  knock,
   leave,
   look,
   play,
@@ -26,7 +27,7 @@ type Props = { params: Promise<{ code: string }> };
 
 // Asking for codes, so nobody can try them all – per address. Playing – per
 // member, generous: a drawing is sent along as it grows.
-const tooManyLooks = rateLimit({ limit: 40, windowMs: 60 * 1000 });
+const tooManyLooks = rateLimit({ limit: 60, windowMs: 60 * 1000 });
 const tooManyMoves = rateLimit({ limit: 240, windowMs: 60 * 1000 });
 // Pointers come all the time, about 14 a second.
 const tooManyPoints = rateLimit({ limit: 1000, windowMs: 60 * 1000 });
@@ -47,16 +48,21 @@ export const GET = (request: Request, { params }: Props) =>
 export const POST = (request: Request, { params }: Props) =>
   guarded(async () => {
     const body = await readJson(request);
-    if (body.do === "join" && tooManyLooks(clientIp(request))) {
+    const comes = body.do === "knock" || body.do === "join";
+    if (comes && tooManyLooks(clientIp(request))) {
       throw new RoomError("tooMany", 429);
     }
     const { room, seat } = roomFor(request, (await params).code);
-    if (body.do === "join") {
+    if (comes) {
       const locale = isLocale(body.locale) ? body.locale : DEFAULT_LOCALE;
-      const own = seat ?? join(room, body, locale);
+      let own = seat ?? null;
+      if (body.do === "knock") own ??= knock(room, body, locale);
+      else if (!own || !isIn(own)) own = join(room, body, locale, own);
       return answer(viewOf(room, own.id), cookieFor(room.code, own));
     }
     if (!seat) throw new RoomError("out", 401);
+    // Without a name one may only look on – or go.
+    if (!isIn(seat) && body.do !== "leave") throw new RoomError("name", 403);
     if (body.do === "point") {
       if (tooManyPoints(seat.id)) throw new RoomError("tooMany", 429);
       point(room, seat, body.point);
