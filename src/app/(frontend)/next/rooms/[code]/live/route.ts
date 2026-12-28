@@ -10,7 +10,8 @@ const PING_MS = 25_000;
 
 /**
  * GET /next/rooms/:code/live?locale=de – the room as this member sees it, at once and
- * after every change (Server-Sent Events: `room`, or `gone`). The open
+ * after every change (Server-Sent Events: `room`, or `gone`; and `point`, where the others
+ * point). The open
  * connection is also what makes a member “online”.
  */
 export const GET = (

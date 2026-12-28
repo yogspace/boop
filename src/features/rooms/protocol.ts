@@ -45,7 +45,26 @@ export type RoomRequest =
   | ({ do: "look" } & Partial<Looks>)
   | { do: "leave" }
   | { do: "remove"; id: string }
+  /** Where one points, for the others to see. */
+  | { do: "point"; point: Point | null }
   | { do: "play"; action: unknown };
+
+/**
+ * Where someone points: on which thing of the page, and where on it (0 to 1).
+ * Shown to the others at once and kept nowhere.
+ */
+export type Point = { at: string; x: number; y: number };
+
+/** A point as a browser sent it. Null for none, or for anything else. */
+export const readPoint = (value: unknown): Point | null => {
+  if (!value || typeof value !== "object") return null;
+  const { at, x, y } = value as Record<string, unknown>;
+  if (typeof at !== "string" || !/^[\w-]{1,40}$/.test(at)) return null;
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+  const part = (n: unknown) =>
+    Math.round(Math.max(0, Math.min(1, n as number)) * 1000) / 1000;
+  return { at, x: part(x), y: part(y) };
+};
 
 /** What went wrong – the words for it: `rooms.errors` in the dictionary. */
 export type Trouble = { error: string };

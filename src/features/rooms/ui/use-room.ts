@@ -8,6 +8,7 @@ import { CODE_PARAM, cleanCode, isCode } from "../code";
 import { keepLooks, myLooks } from "../me";
 import type {
   Looks,
+  Point,
   RoomInfo,
   RoomRequest,
   RoomView,
@@ -46,6 +47,8 @@ const setAddress = (code: string | null) => {
   window.history.replaceState(null, "", url);
 };
 
+type PointListener = (id: string, point: Point | null) => void;
+
 export type Room<State> = {
   /** Before a code: choose. `door`: a room, but not in it yet. */
   status: "none" | "loading" | "door" | "in" | "lost";
@@ -61,6 +64,10 @@ export type Room<State> = {
   look: (looks: Partial<Looks>) => Promise<string | null>;
   leave: () => Promise<void>;
   remove: (id: string) => Promise<string | null>;
+  /** Shows the others where one points, null: nowhere. */
+  point: (point: Point | null) => Promise<void>;
+  /** Hears where the others point, until what it returns is called. */
+  onPoint: (listener: PointListener) => () => void;
   /** A move in the game – resolves to what went wrong, or null. */
   play: (action: unknown) => Promise<string | null>;
 };
@@ -81,6 +88,7 @@ export const useRoom = <State>(game: GameSlug, locale: Locale): Room<State> => {
   const [attempt, setAttempt] = useState(0);
   const inside = view?.code === code && status === "in";
   const leaving = useRef(false);
+  const pointers = useRef(new Set<PointListener>());
 
   const lose = useCallback((reason: string) => {
     setView(null);
@@ -157,6 +165,10 @@ export const useRoom = <State>(game: GameSlug, locale: Locale): Room<State> => {
       setView(JSON.parse(event.data));
       setLive(true);
     });
+    source.addEventListener("point", (event) => {
+      const { id, point } = JSON.parse(event.data);
+      for (const hear of pointers.current) hear(id, point);
+    });
     source.addEventListener("gone", (event) => {
       source.close();
       if (!leaving.current) lose(JSON.parse(event.data).reason ?? "out");
@@ -230,6 +242,16 @@ export const useRoom = <State>(game: GameSlug, locale: Locale): Room<State> => {
       setAddress(null);
     }, [send]),
     remove: useCallback((id) => send({ do: "remove", id }), [send]),
+    point: useCallback(
+      async (point) => {
+        await send({ do: "point", point });
+      },
+      [send]
+    ),
+    onPoint: useCallback((listener) => {
+      pointers.current.add(listener);
+      return () => pointers.current.delete(listener);
+    }, []),
     play: useCallback((action) => send({ do: "play", action }), [send]),
   };
 };

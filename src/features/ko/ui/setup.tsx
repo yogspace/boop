@@ -8,8 +8,8 @@ import { type ScreenProps, useMoves } from "./screen";
 import { Sheet } from "./sheet";
 
 /**
- * Everything one picks for oneself – name, face, color, card and how many
- * lines it has. Only between rounds: once drawing begins, it is settled.
+ * What one picks for oneself: name, face and color before the game, the card
+ * and how many lines it has also between rounds.
  */
 export const Setup = ({ locale, view, room }: ScreenProps) => {
   const t = dictionaryOf(locale).ko;
@@ -17,7 +17,7 @@ export const Setup = ({ locale, view, room }: ScreenProps) => {
   const { card } = view.state;
   return (
     <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[1fr_1.15fr]">
-      <LooksPicker locale={locale} room={room} view={view} />
+      {view.loose && <LooksPicker locale={locale} room={room} view={view} />}
       <section>
         <h2 className="text-2xl">{t.yourCard}</h2>
         <p className="mb-4 text-pretty text-muted">{t.cardHint}</p>

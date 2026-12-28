@@ -4,7 +4,13 @@ import type { Locale } from "@/i18n/config";
 import { AVATARS, isAvatar } from "../avatars";
 import { makeCode } from "../code";
 import { isColor, MARKERS } from "../colors";
-import { cleanName, type Looks, type Member, type RoomView } from "../protocol";
+import {
+  cleanName,
+  type Looks,
+  type Member,
+  type RoomView,
+  readPoint,
+} from "../protocol";
 import { type Game, RoomError, type Table } from "./game";
 
 /**
@@ -27,7 +33,7 @@ const GRACE_MS = 4000;
 /** After this long without its host, a room gets another. */
 const HOST_MS = 30_000;
 
-type Send = (event: "room" | "gone", data: unknown) => void;
+type Send = (event: "room" | "gone" | "point", data: unknown) => void;
 
 type Seat = Omit<Member, "online"> & {
   secret: string;
@@ -374,6 +380,15 @@ export const remove = (room: Room, seat: Seat, id: unknown) =>
     const other = room.seats.get(String(id));
     if (other && other !== seat) await drop(room, other);
   });
+
+/** Someone points at something: passed on to the others, and forgotten. */
+export const point = (room: Room, seat: Seat, value: unknown) => {
+  const data = { id: seat.id, point: readPoint(value) };
+  for (const other of room.seats.values()) {
+    if (other === seat) continue;
+    for (const send of other.sends) send("point", data);
+  }
+};
 
 /** Someone acts in the game. */
 export const play = (room: Room, seat: Seat, action: unknown) =>

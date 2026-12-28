@@ -90,6 +90,9 @@ export const Pace = ({ locale, view, room }: ScreenProps) => {
         <p className="font-bold text-muted text-sm">
           {t.round(state.round, state.rounds)}
         </p>
+        {state.phase === "reveal" &&
+          state.round < state.rounds &&
+          !state.paused && <p className="font-bold text-sm">{t.nextIn}</p>}
         <Clock view={view} />
         {state.paused && (
           <p aria-live="polite" className="font-black text-lg">

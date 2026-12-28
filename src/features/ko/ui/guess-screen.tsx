@@ -5,19 +5,24 @@ import { Bang, Check } from "@/components/doodles";
 import { BADGE, Button, PILL } from "@/components/ui";
 import { markerOf } from "@/features/rooms/colors";
 import { Avatar } from "@/features/rooms/ui/avatar";
+import { Cursors } from "@/features/rooms/ui/cursors";
 import { dictionaryOf } from "@/i18n/dictionaries";
 import { cn } from "@/lib/cn";
 import { unpackInk } from "../ink";
-import { CHANCE, type Drawing } from "../protocol";
+import type { Drawing } from "../protocol";
 import { type ScreenProps, useMoves } from "./screen";
 import { Setup } from "./setup";
 import { Sheet } from "./sheet";
+import { TurnBanner } from "./turn";
 
 const Shown = ({ drawing }: { drawing: Drawing }) => {
   const { name, word, color, avatar, seed, level } = drawing;
   const ink = useMemo(() => unpackInk(drawing.ink), [drawing.ink]);
   return (
-    <figure className="flex flex-col gap-2.5">
+    <figure
+      className="flex flex-col gap-2.5"
+      data-point={`drawing-${drawing.id}`}
+    >
       <Sheet
         color={markerOf(color)}
         ink={ink}
@@ -44,9 +49,9 @@ export const GuessScreen = (props: ScreenProps) => {
   const { move, busy, notice } = useMoves(room, locale);
   const [picked, setPicked] = useState<number | null>(null);
   const open = state.phase === "reveal";
-  const nameOf = (id: string | null | undefined) =>
+  const nameOf = (id: string) =>
     [...state.players, ...view.members].find((who) => who.id === id)?.name ??
-    t.nobody;
+    "";
   const { turn } = state;
   const mayStrike =
     state.playing && turn !== null && (turn.id === view.you || turn.open);
@@ -58,7 +63,7 @@ export const GuessScreen = (props: ScreenProps) => {
   }, [gone, mayStrike]);
 
   return (
-    <div className="flex flex-col gap-8">
+    <Cursors className="flex flex-col gap-8" room={room} view={view}>
       <header>
         <h2 className="text-balance text-3xl sm:text-4xl">
           {!open
@@ -67,20 +72,30 @@ export const GuessScreen = (props: ScreenProps) => {
               ? t.revealTitle(state.mistakes.at(-1) ?? 0)
               : t.repeatTitle}
         </h2>
-        {turn && (
-          <p aria-live="polite" className="mt-2 text-lg">
-            {turn.id === view.you
-              ? t.yourTurn
-              : turn.open
-                ? t.openTurn(nameOf(turn.id))
-                : t.theirTurn(nameOf(turn.id))}
-          </p>
-        )}
       </header>
+      <TurnBanner {...props} />
 
       <ul className="flex flex-wrap gap-3">
         {state.table.map((entry, id) => {
           const struck = entry.struck !== null;
+          const by = state.players.find(({ id: who }) => who === entry.struck);
+          const word = (
+            <span
+              className={cn(struck && "line-through decoration-[3px]")}
+              style={{ textDecorationColor: by && markerOf(by.color) }}
+            >
+              {entry.word}
+            </span>
+          );
+          /** Who threw it out. */
+          const thrower = by ? (
+            <span className="flex" title={t.struckBy(by.name)}>
+              <Avatar avatar={by.avatar} className="h-7 w-7" color={by.color} />
+              <span className="sr-only">{t.struckBy(by.name)}</span>
+            </span>
+          ) : (
+            struck && <span className={BADGE}>{t.chance}</span>
+          );
           if (open) {
             const wrong = struck && entry.by;
             const missed = !struck && !entry.by;
@@ -91,44 +106,42 @@ export const GuessScreen = (props: ScreenProps) => {
                   wrong && "scribble-bold",
                   !wrong && !missed && "scribble-thin"
                 )}
+                data-point={`word-${id}`}
                 key={`${id}-${entry.word}`}
               >
-                <span className="flex items-center gap-1.5 font-black text-lg">
-                  <span className={cn(struck && "line-through decoration-2")}>
-                    {entry.word}
-                  </span>
+                <span className="flex items-center gap-2 font-black text-lg">
+                  {thrower}
+                  {word}
                   {wrong && <Bang className="h-5 w-5" />}
                   {struck && !wrong && <Check className="h-5 w-5" />}
                 </span>
                 <span className="block text-muted text-sm">
-                  {nameOf(entry.by)}
+                  {entry.by ? t.drawnBy(nameOf(entry.by)) : t.notDrawn}
                   {wrong && ` · ${t.wrong}`}
                   {struck && !wrong && ` · ${t.right}`}
                   {missed && ` · ${t.missed}`}
-                  {entry.struck === CHANCE && ` (${t.chance})`}
                 </span>
               </li>
             );
           }
           return (
-            <li key={`${id}-${entry.word}`}>
+            <li data-point={`word-${id}`} key={`${id}-${entry.word}`}>
               <button
                 aria-pressed={picked === id}
                 className={cn(
                   PILL,
                   "px-5 py-2.5 text-lg",
-                  struck && "scribble-thin line-through opacity-45",
-                  (!mayStrike || struck || entry.mine) && "pointer-events-none"
+                  (struck || !mayStrike) && "scribble-thin",
+                  struck && "text-muted",
+                  (!mayStrike || struck || entry.mine) && "cursor-default"
                 )}
                 disabled={!mayStrike || struck || entry.mine}
                 onClick={() => setPicked(picked === id ? null : id)}
                 type="button"
               >
-                {entry.word}
+                {thrower}
+                {word}
                 {entry.mine && <span className={BADGE}>{t.yours}</span>}
-                {entry.struck === CHANCE && (
-                  <span className={BADGE}>{t.chance}</span>
-                )}
               </button>
             </li>
           );
@@ -171,6 +184,6 @@ export const GuessScreen = (props: ScreenProps) => {
           <Setup {...props} />
         </section>
       )}
-    </div>
+    </Cursors>
   );
 };

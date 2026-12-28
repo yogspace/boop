@@ -13,6 +13,7 @@ import {
   leave,
   look,
   play,
+  point,
   remove,
   viewOf,
 } from "@/features/rooms/server/store";
@@ -27,6 +28,8 @@ type Props = { params: Promise<{ code: string }> };
 // member, generous: a drawing is sent along as it grows.
 const tooManyLooks = rateLimit({ limit: 40, windowMs: 60 * 1000 });
 const tooManyMoves = rateLimit({ limit: 240, windowMs: 60 * 1000 });
+// Pointers come all the time, about 14 a second.
+const tooManyPoints = rateLimit({ limit: 1000, windowMs: 60 * 1000 });
 
 /** Is there such a room, and is this browser in it? */
 export const GET = (request: Request, { params }: Props) =>
@@ -54,6 +57,11 @@ export const POST = (request: Request, { params }: Props) =>
       return answer(viewOf(room, own.id), cookieFor(room.code, own));
     }
     if (!seat) throw new RoomError("out", 401);
+    if (body.do === "point") {
+      if (tooManyPoints(seat.id)) throw new RoomError("tooMany", 429);
+      point(room, seat, body.point);
+      return answer({ ok: true });
+    }
     if (tooManyMoves(seat.id)) throw new RoomError("tooMany", 429);
     switch (body.do) {
       case "leave":

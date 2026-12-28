@@ -82,8 +82,9 @@ type State = {
  * The time each phase has; in “guess”, each turn. Drawing has what the host
  * sets, the others have no end.
  */
+const READY_MS = 10_000;
 const TIMES: Partial<Record<Phase, number>> = {
-  ready: 10_000,
+  ready: READY_MS,
   guess: 90_000,
   reveal: 60_000,
   suggest: 90_000,
@@ -95,7 +96,7 @@ const LATE_MS = 1500;
 /** Where a pause holds the clock – never in the middle of a round. */
 const PAUSES: Phase[] = ["reveal", "suggest", "vote"];
 
-/** Between rounds: when one's looks and card can be changed. */
+/** Between rounds: when one's card can be changed. */
 const LOOSE: Phase[] = ["lobby", "ready", "reveal"];
 
 type Outside = {
@@ -164,13 +165,26 @@ export const createKo = ({
     return drawn;
   };
 
+  /** A round after this one: its countdown is part of the time between. */
+  const more = (state: State) => state.round < state.rounds;
+
   /** Winds up the clock of the phase – or leaves it, in a pause. */
   const wind = (state: State) => {
     const { phase, paused } = state;
-    const time =
-      phase === "draw" ? state.drawTime * 1000 + LATE_MS : TIMES[phase];
+    let time = TIMES[phase];
+    if (phase === "draw") time = state.drawTime * 1000 + LATE_MS;
+    if (phase === "reveal" && time && more(state)) time -= READY_MS;
     const held = paused && PAUSES.includes(phase);
     state.until = time && !held ? Date.now() + time : null;
+  };
+  /** The time left as people see it: up to the next round, or to draw. */
+  const leftOf = (state: State) => {
+    const { until, phase } = state;
+    if (!until) return null;
+    let left = until - Date.now();
+    if (phase === "draw") left -= LATE_MS;
+    if (phase === "reveal" && more(state)) left += READY_MS;
+    return Math.max(0, left);
   };
   const enter = (state: State, phase: Phase) => {
     state.phase = phase;
@@ -346,7 +360,7 @@ export const createKo = ({
   };
 
   const onward = (state: State, table: Table) => {
-    if (state.round < state.rounds) countDown(state, table, "reveal");
+    if (more(state)) countDown(state, table, "reveal");
     else {
       state.hands = [];
       state.table = [];
@@ -602,7 +616,9 @@ export const createKo = ({
       }
     },
 
-    loose: (state) => LOOSE.includes(state.phase),
+    // Who one is, is settled as the game begins.
+    loose: ({ phase, from }) =>
+      phase === "lobby" || (phase === "ready" && from === "lobby"),
     alarm: (state) => state.until,
     ring: async (state, table) => {
       switch (state.phase) {
@@ -678,12 +694,7 @@ export const createKo = ({
       const shown = phase === "guess" || open;
       return {
         phase,
-        timeLeft:
-          state.until &&
-          Math.max(
-            0,
-            state.until - Date.now() - (phase === "draw" ? LATE_MS : 0)
-          ),
+        timeLeft: leftOf(state),
         paused: state.paused,
         asleep: state.asleep,
         note: state.note,

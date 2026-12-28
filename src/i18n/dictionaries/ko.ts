@@ -79,13 +79,16 @@ const de = {
     late: "Diese Runde läuft schon. Ab der nächsten spielst du mit.",
     go: "Ohne die anderen weiter",
     guessTitle: "Was hat niemand gezeichnet?",
-    yourTurn: "Du bist dran. Streich ein Wort, das niemand gezeichnet hat.",
+    youAreOn: "Du bist dran",
+    yourTurn: "Streich ein Wort, das niemand gezeichnet hat.",
+    waitTurn: "Du wartest gerade. Ihr könnt euch schon beraten.",
+    order: "Reihenfolge",
     theirTurn: template(
-      "{name} ist dran.",
+      "{name} ist dran",
       (say) => (name: string) => say({ name })
     ),
     openTurn: template(
-      "{name} ist gerade weg. Jemand anderes kann streichen.",
+      "{name} ist gerade weg. Alle anderen dürfen streichen.",
       (say) => (name: string) => say({ name })
     ),
     strike: template(
@@ -102,11 +105,20 @@ const de = {
       (say) => (n: number) =>
         n === 0 ? say.none() : n === 1 ? say.one() : say.many({ n })
     ),
-    nobody: "niemand",
-    wrong: "Falsch gestrichen",
-    right: "Richtig gestrichen",
-    missed: "Übersehen",
-    next: "Nächste Runde",
+    struckBy: template(
+      "Gestrichen von {name}",
+      (say) => (name: string) => say({ name })
+    ),
+    drawnBy: template(
+      "gezeichnet von {name}",
+      (say) => (name: string) => say({ name })
+    ),
+    notDrawn: "nicht gezeichnet",
+    wrong: "falsch gestrichen",
+    right: "richtig gestrichen",
+    missed: "übersehen",
+    nextIn: "Nächste Runde in",
+    next: "Nächste Runde starten",
     finish: "Zum Ergebnis",
     waitNext: template(
       "Ihr wartet auf {name}.",
@@ -212,9 +224,12 @@ const en: Shape<typeof de> = {
     late: "This round has already started. You'll play from the next one.",
     go: "Continue without the others",
     guessTitle: "What did nobody draw?",
-    yourTurn: "Your turn. Strike a word that nobody drew.",
-    theirTurn: "It's {name}'s turn.",
-    openTurn: "{name} is away. Someone else can strike a word.",
+    youAreOn: "It's your turn",
+    yourTurn: "Strike a word that nobody drew.",
+    waitTurn: "You're waiting. You can already talk it over.",
+    order: "Order",
+    theirTurn: "It's {name}'s turn",
+    openTurn: "{name} is away. Everyone else can strike a word.",
     strike: "Strike “{word}”",
     yours: "yours",
     revealTitle: {
@@ -222,11 +237,14 @@ const en: Shape<typeof de> = {
       one: "One mistake",
       many: "{n} mistakes",
     },
-    nobody: "nobody",
-    wrong: "Wrongly struck",
-    right: "Correctly struck",
-    missed: "Missed",
-    next: "Next round",
+    struckBy: "Struck by {name}",
+    drawnBy: "drawn by {name}",
+    notDrawn: "not drawn",
+    wrong: "wrongly struck",
+    right: "correctly struck",
+    missed: "missed",
+    nextIn: "Next round in",
+    next: "Start next round",
     finish: "See the result",
     waitNext: "Waiting for {name}.",
     won: "You won!",
