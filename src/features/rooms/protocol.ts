@@ -51,19 +51,19 @@ export type RoomRequest =
 
 /**
  * Where someone points: on which thing of the page, and where on it (0 to 1).
- * Shown to the others at once and kept nowhere.
+ * `down`: pressed, so it draws. Shown to the others at once and kept nowhere.
  */
-export type Point = { at: string; x: number; y: number };
+export type Point = { at: string; x: number; y: number; down?: true };
 
 /** A point as a browser sent it. Null for none, or for anything else. */
 export const readPoint = (value: unknown): Point | null => {
   if (!value || typeof value !== "object") return null;
-  const { at, x, y } = value as Record<string, unknown>;
+  const { at, x, y, down } = value as Record<string, unknown>;
   if (typeof at !== "string" || !/^[\w-]{1,40}$/.test(at)) return null;
   if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
   const part = (n: unknown) =>
     Math.round(Math.max(0, Math.min(1, n as number)) * 1000) / 1000;
-  return { at, x: part(x), y: part(y) };
+  return { at, x: part(x), y: part(y), ...(down === true && { down }) };
 };
 
 /** What went wrong – the words for it: `rooms.errors` in the dictionary. */

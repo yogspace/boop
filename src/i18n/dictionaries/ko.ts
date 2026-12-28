@@ -13,7 +13,8 @@ const de = {
     ],
     clockHint:
       "Wer eine ganze Runde nichts macht, fliegt raus und kann mit dem Code wieder beitreten. Nach jeder Runde kann der Host eine Pause machen.",
-    playground: "Zum Aufwärmen. Hier seht ihr euch gegenseitig live.",
+    playground:
+      "Zum Aufwärmen. Zeichnet etwas, die Linien verschwinden wieder.",
     rounds: "Runden",
     drawTime: "Zeit zum Zeichnen",
     minutes: template("{time} min", (say) => (time: string) => say({ time })),
@@ -184,7 +185,7 @@ const en: Shape<typeof de> = {
     ],
     clockHint:
       "Anyone who does nothing for a whole round is out and can join again with the code. The host can take a break after every round.",
-    playground: "Warm up here. You can see each other live.",
+    playground: "Warm up here. Draw something, the lines disappear again.",
     rounds: "Rounds",
     drawTime: "Time to draw",
     minutes: "{time} min",

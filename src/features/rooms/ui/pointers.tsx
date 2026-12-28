@@ -40,15 +40,15 @@ const TRAIL_MS = 1400;
 
 const createStore = () => {
   const points = new Map<string, Point>();
-  const listeners = new Set<() => void>();
+  const listeners = new Set<(id: string, point: Point | null) => void>();
   return {
     points,
     set: (id: string, point: Point | null) => {
       if (point) points.set(id, point);
       else points.delete(id);
-      for (const listener of listeners) listener();
+      for (const listener of listeners) listener(id, point);
     },
-    hear: (listener: () => void) => {
+    hear: (listener: (id: string, point: Point | null) => void) => {
       listeners.add(listener);
       return () => {
         listeners.delete(listener);
@@ -86,20 +86,25 @@ export const Pointers = <State,>({
   const { point, onPoint } = room;
   useEffect(() => onPoint(store.set), [onPoint, store]);
 
-  const next = useRef<(() => Point | null) | null>(null);
+  const queue = useRef<{ where: () => Point | null; keep: boolean }[]>([]);
   const sending = useRef(false);
   const sent = useRef("null");
   const lifted = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(lifted.current), []);
 
-  /** One after the other: on a slow line fewer, never a queue. */
-  const send = async (where: () => Point | null) => {
-    next.current = where;
+  /**
+   * One after the other: on a slow line fewer, the last one counts. Only one
+   * to `keep` (the pen comes down) is never left out, or a click got lost.
+   */
+  const send = async (where: () => Point | null, keep = false) => {
+    if (!queue.current.at(-1)?.keep) queue.current.pop();
+    queue.current.push({ where, keep });
     if (sending.current) return;
     sending.current = true;
-    while (next.current) {
-      const now = next.current();
-      next.current = null;
+    for (;;) {
+      const next = queue.current.shift();
+      if (!next) break;
+      const now = next.where();
       // On a thing it doesn't matter where: said once.
       const same = JSON.stringify(now);
       if (same === sent.current) continue;
@@ -121,7 +126,7 @@ export const Pointers = <State,>({
     return thing && frame.current?.contains(thing) ? thing : null;
   };
 
-  const moved = ({ clientX, clientY }: PointerEvent) => {
+  const moved = ({ clientX, clientY, buttons, type }: PointerEvent) => {
     if (alone) return;
     clearTimeout(lifted.current);
     send(() => {
@@ -134,8 +139,9 @@ export const Pointers = <State,>({
         at,
         x: (clientX - on.left) / on.width,
         y: (clientY - on.top) / on.height,
+        ...(buttons & 1 && { down: true as const }),
       };
-    });
+    }, type === "pointerdown");
   };
 
   const gone = ({ pointerType, clientX, clientY }: PointerEvent) => {
@@ -155,6 +161,7 @@ export const Pointers = <State,>({
         onPointerDown={moved}
         onPointerLeave={gone}
         onPointerMove={moved}
+        onPointerUp={moved}
         ref={frame}
       >
         {children}
@@ -255,7 +262,7 @@ type Spot = { x: number; y: number; time: number; start: boolean };
 /**
  * A box everyone has in the same proportions – whoever puts it on a page sees
  * to that. Pointers in it show live, with name and face; with `trails` they
- * leave a line behind that soon runs dry, one's own, too.
+ * draw while they are pressed, a line that soon runs dry, one's own, too.
  */
 export const LiveField = ({
   at,
@@ -278,6 +285,13 @@ export const LiveField = ({
   /** Where the cursors are shown: on their way to where they point. */
   const shown = useRef(new Map<string, { x: number; y: number }>());
   const lines = useRef(new Map<string, Spot[]>());
+  /** Who of the others is drawing. */
+  const pressed = useRef(new Set<string>());
+  const addSpot = useRef((id: string, x: number, y: number, start: boolean) => {
+    const line = lines.current.get(id) ?? [];
+    line.push({ x, y, time: performance.now(), start });
+    lines.current.set(id, line);
+  }).current;
   const colors = useRef(new Map<string, string>());
   colors.current = new Map(
     members.map(({ id, color }) => [id, markerOf(color)])
@@ -303,12 +317,19 @@ export const LiveField = ({
         while (spots.length && now - spots[0].time > TRAIL_MS) spots.shift();
         if (!spots.length) lines.current.delete(id);
         pen.strokeStyle = colors.current.get(id) ?? markerOf(0);
-        for (let i = 1; i < spots.length; i++) {
-          if (spots[i].start) continue;
+        pen.fillStyle = pen.strokeStyle;
+        for (let i = 0; i < spots.length; i++) {
           // Runs dry instead of fading: see-through pieces would show their joints.
           const left = 1 - (now - spots[i].time) / TRAIL_MS;
           pen.lineWidth = Math.max(4, width / 100) * scale * left;
           pen.beginPath();
+          if (spots[i].start) {
+            // Where the pen came down: a dot, all there is of a click.
+            const { x, y } = spots[i];
+            pen.arc(x * w, y * h, pen.lineWidth * 0.75, 0, Math.PI * 2);
+            pen.fill();
+          }
+          if (spots[i].start || !i) continue;
           pen.moveTo(spots[i - 1].x * w, spots[i - 1].y * h);
           pen.lineTo(spots[i].x * w, spots[i].y * h);
           pen.stroke();
@@ -336,10 +357,8 @@ export const LiveField = ({
         const far = Math.hypot((to.x - now.x) * width, (to.y - now.y) * height);
         if (far > 0.4) moving = true;
         shown.current.set(id, now);
-        if (trails && (far > 0.4 || !last)) {
-          const line = lines.current.get(id) ?? [];
-          line.push({ ...now, time: performance.now(), start: !last });
-          lines.current.set(id, line);
+        if (far > 0.4 && pressed.current.has(id)) {
+          addSpot(id, now.x, now.y, false);
         }
         mark.style.transform = `translate3d(${(now.x * width).toFixed(1)}px, ${(now.y * height).toFixed(1)}px, 0)`;
         mark.style.opacity = "1";
@@ -361,7 +380,18 @@ export const LiveField = ({
     wake.current = () => {
       running ||= requestAnimationFrame(draw);
     };
-    const stop = store.hear(() => wake.current());
+    const stop = store.hear((id, point) => {
+      const here = trails && point?.at === at ? point : null;
+      const was = pressed.current.has(id);
+      if (here && Boolean(here.down) !== was) {
+        // The line begins and ends where the pen did, not on the glide there.
+        addSpot(id, here.x, here.y, !was);
+        shown.current.set(id, { x: here.x, y: here.y });
+      }
+      if (here?.down) pressed.current.add(id);
+      else pressed.current.delete(id);
+      wake.current();
+    });
     const resized = new ResizeObserver(() => wake.current());
     if (box.current) resized.observe(box.current);
     return () => {
@@ -369,7 +399,7 @@ export const LiveField = ({
       resized.disconnect();
       cancelAnimationFrame(running);
     };
-  }, [at, store, trails]);
+  }, [at, store, trails, addSpot]);
 
   // A new one is drawn once its mark is there.
   const ids = who.map(({ id }) => id).join();
@@ -377,21 +407,21 @@ export const LiveField = ({
   useEffect(() => wake.current(), [ids]);
 
   const own = (start: boolean) => (event: PointerEvent<HTMLDivElement>) => {
+    // Only pressed it draws.
+    if (!(event.buttons & 1)) return;
     const on = event.currentTarget.getBoundingClientRect();
-    const line = lines.current.get(you) ?? [];
-    line.push({
-      x: (event.clientX - on.left) / on.width,
-      y: (event.clientY - on.top) / on.height,
-      time: performance.now(),
-      start,
-    });
-    lines.current.set(you, line);
+    addSpot(
+      you,
+      (event.clientX - on.left) / on.width,
+      (event.clientY - on.top) / on.height,
+      start
+    );
     wake.current();
   };
 
   return (
     <div
-      className={cn("relative", className)}
+      className={cn("relative", trails && "select-none", className)}
       data-live=""
       data-point={at}
       onPointerDown={trails ? own(true) : undefined}

@@ -188,6 +188,10 @@ describe("a room", () => {
       point: { at: "word-3", x: 0.512, y: 1 },
     });
     expect(anna).not.toHaveBeenCalled();
+    // Pressed is said along, and nothing but true counts.
+    const pen = { at: "field", x: 0.5, y: 0.5 };
+    expect(readPoint({ ...pen, down: true })).toEqual({ ...pen, down: true });
+    expect(readPoint({ ...pen, down: "yes" })).toEqual(pen);
     for (const bad of [null, "x", { at: "<b>", x: 0, y: 0 }, { at: "a" }]) {
       expect(readPoint(bad)).toBeNull();
     }
