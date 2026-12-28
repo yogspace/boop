@@ -7,6 +7,8 @@ export const PLAYERS = { min: 2, max: 8 } as const;
 
 export type Phase =
   | "lobby"
+  /** Counting down to a round – the last chance to change one's card. */
+  | "ready"
   /** Everyone draws their word. */
   | "draw"
   /** In turn, everyone strikes a word nobody drew. */
@@ -19,7 +21,12 @@ export type Phase =
   | "vote"
   | "end";
 
-export type Player = { id: string; name: string; color: number };
+export type Player = {
+  id: string;
+  name: string;
+  color: number;
+  avatar: number;
+};
 
 export type Drawing = Player & {
   seed: number;
@@ -43,13 +50,16 @@ export type Outcome = "sent" | "known" | "failed";
 
 export type KoView = {
   phase: Phase;
+  /** Counting down: so many milliseconds to go, as this was sent. */
+  startsIn: number | null;
   round: number;
   rounds: number;
   /** Mistakes per round played. */
   mistakes: number[];
   /** The team wins with fewer mistakes than this. */
   limit: number;
-  /** Your own card – it stays from round to round. */
+  /** Your own card – it stays from round to round, unless you change it
+   * between two. */
   card: { seed: number; level: Level };
   /** In this round (not: joined in the middle of it). */
   playing: boolean;
@@ -70,15 +80,19 @@ export type KoView = {
 
 export type KoAction =
   | { type: "rounds"; rounds: number }
+  /** Starts the countdown to the first round … */
   | { type: "start" }
+  /** … and calls it off. */
+  | { type: "stop" }
   | { type: "level"; level: Level }
   | { type: "swap" }
-  | { type: "ink"; seed: number; ink: number[] }
-  | { type: "done"; seed: number; ink: number[] }
+  | { type: "ink"; ink: number[] }
+  | { type: "done"; ink: number[] }
   | { type: "undone" }
   /** The host moves on without those still at it. */
   | { type: "go" }
-  | { type: "strike"; word: string }
+  /** By its place on the table. */
+  | { type: "strike"; id: number }
   | { type: "next" }
   | { type: "suggest"; word: string | null }
   | { type: "vote"; id: number }

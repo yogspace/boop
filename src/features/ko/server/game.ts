@@ -5,8 +5,8 @@ import {
   type Table,
   type Turn,
 } from "@/features/rooms/server/game";
-import { cleanWord, wordKey } from "@/features/words/word";
-import type { Locale } from "@/i18n/config";
+import { cleanWord, type Word, wordIn, wordKey } from "@/features/words/word";
+import { DEFAULT_LOCALE, LOCALES, type Locale } from "@/i18n/config";
 import { isLevel, type Level } from "../card";
 import { offsets, packInk, readInk, unpackInk } from "../ink";
 import {
@@ -30,15 +30,18 @@ type Hand = {
   id: string;
   name: string;
   color: number;
+  avatar: number;
   seed: number;
   level: Level;
-  word: string;
+  word: Word;
   ink: number[];
   done: boolean;
 };
 
 type State = {
   phase: Phase;
+  /** The countdown to a round: when it ends, and what it goes back to. */
+  soon: { at: number; from: "lobby" | "reveal" } | null;
   round: number;
   rounds: number;
   mistakes: number[];
@@ -47,17 +50,24 @@ type State = {
   /** Everyone's card, kept from round to round. */
   cards: Map<string, { seed: number; level: Level }>;
   hands: Hand[];
-  table: { word: string; by: string | null; struck: string | null }[];
+  table: { word: Word; by: string | null; struck: string | null }[];
   /** The words had, so none comes twice. */
-  used: Set<string>;
-  suggestions: { by: string; word: string | null }[];
+  used: Set<Word>;
+  /** In the language they were typed in. */
+  suggestions: { by: string; locale: Locale; word: string | null }[];
   votes: Map<string, number>;
   winner: KoView["winner"];
 };
 
+/** Time to get ready for a round. */
+const READY_MS = 10_000;
+
+/** Between rounds: when one's looks and card can be changed. */
+const LOOSE: Phase[] = ["lobby", "ready", "reveal"];
+
 type Outside = {
-  /** The words of a language. */
-  words: (locale: Locale) => Promise<string[]>;
+  /** The words to play with. */
+  words: () => Promise<Word[]>;
   /** Puts the winning word before the admin. */
   suggest: (word: {
     word: string;
@@ -66,6 +76,10 @@ type Outside = {
   }) => Promise<Outcome>;
   random?: () => number;
 };
+
+/** A word in all its languages – to tell whether two are the same. */
+const nameOf = (word: Word) =>
+  LOCALES.map((locale) => word[locale] ?? "").join("|");
 
 export const createKo = ({
   words,
@@ -92,31 +106,58 @@ export const createKo = ({
 
   const online = ({ members }: Table) => members.filter((m) => m.online);
 
-  /** So many words not had yet – all over again once they run out. */
-  const drawWords = async (state: State, locale: Locale, count: number) => {
-    const all = await words(locale);
-    let fresh = all.filter((word) => !state.used.has(word));
+  /**
+   * So many words not had yet, all in every language the team reads – and
+   * all over again once they run out.
+   */
+  const drawWords = async (state: State, table: Table, count: number) => {
+    const needed = new Set(table.members.map((m) => m.locale));
+    const all = (await words()).filter((word) =>
+      [...needed].every((locale) => word[locale])
+    );
+    // By name: the list is read anew now and then.
+    const had = (some: Iterable<Word>) => {
+      const names = new Set([...some].map(nameOf));
+      return all.filter((word) => !names.has(nameOf(word)));
+    };
+    let fresh = had(state.used);
     if (fresh.length < count) {
-      const now = new Set(state.hands.map((hand) => hand.word));
       state.used.clear();
-      fresh = all.filter((word) => !now.has(word));
+      fresh = had(state.hands.map((hand) => hand.word));
     }
     const drawn = shuffled(fresh).slice(0, count);
+    if (drawn.length < count) throw new RoomError("failed", 500);
     for (const word of drawn) state.used.add(word);
     return drawn;
   };
 
-  const deal = async (state: State, turn: Turn) => {
-    const players = online(turn);
+  /** Counts down to the next round, for everyone to get ready. */
+  const countDown = (state: State, table: Table, from: "lobby" | "reveal") => {
+    if (online(table).length < PLAYERS.min) throw new RoomError("fewPlayers");
+    state.phase = "ready";
+    state.soon = { at: Date.now() + READY_MS, from };
+  };
+
+  /** Back to before the countdown – everybody stays. */
+  const stop = (state: State) => {
+    state.phase = state.soon?.from ?? "lobby";
+    state.soon = null;
+  };
+
+  const deal = async (state: State, table: Table) => {
+    const players = online(table);
     if (players.length < PLAYERS.min) throw new RoomError("fewPlayers");
-    const dealt = await drawWords(state, turn.locale, players.length);
+    const dealt = await drawWords(state, table, players.length);
+    if (!state.round) state.size = players.length;
     state.round++;
     state.phase = "draw";
+    state.soon = null;
     state.table = [];
     state.hands = players.map((member: Member, i) => ({
       id: member.id,
       name: member.name,
       color: member.color,
+      avatar: member.avatar,
       ...cardFor(state, member.id),
       word: dealt[i],
       ink: [],
@@ -133,11 +174,11 @@ export const createKo = ({
     );
   };
 
-  const toGuess = async (state: State, locale: Locale) => {
+  const toGuess = async (state: State, table: Table) => {
     for (const hand of state.hands) hand.ink = visible(hand);
     const drawn = state.hands.filter((hand) => hand.ink.length);
     if (drawn.length < PLAYERS.min) throw new RoomError("fewDrawings");
-    const others = await drawWords(state, locale, drawn.length);
+    const others = await drawWords(state, table, drawn.length);
     // Another begins each round.
     const first = (state.round - 1) % drawn.length;
     state.hands = [...drawn.slice(first), ...drawn.slice(0, first)];
@@ -168,11 +209,11 @@ export const createKo = ({
   };
 
   const offered = (state: State) =>
-    state.suggestions.flatMap(({ by, word }, id) =>
-      word ? [{ id, by, word }] : []
+    state.suggestions.flatMap(({ by, locale, word }, id) =>
+      word ? [{ id, by, locale, word }] : []
     );
 
-  const settle = async (state: State, turn: Turn) => {
+  const settle = async (state: State) => {
     const all = offered(state);
     if (state.phase === "suggest" && all.length) {
       state.phase = "vote";
@@ -190,7 +231,7 @@ export const createKo = ({
         votes: most,
         outcome: await suggest({
           word: best.word,
-          locale: turn.locale,
+          locale: best.locale,
           votes: most,
         }),
       };
@@ -211,11 +252,11 @@ export const createKo = ({
     return hand;
   };
 
-  /** Takes over a drawing as sent – if it is one of the card in hand. */
+  /** Takes over a drawing as sent. */
   const takeInk = (hand: Hand, action: Record<string, unknown>) => {
     const ink = readInk(action.ink);
     if (!ink) throw new RoomError("unknown");
-    if (action.seed === hand.seed) hand.ink = ink;
+    hand.ink = ink;
   };
 
   return {
@@ -223,6 +264,7 @@ export const createKo = ({
     maxMembers: PLAYERS.max,
     create: () => ({
       phase: "lobby",
+      soon: null,
       round: 0,
       rounds: ROUNDS.usual,
       mistakes: [],
@@ -256,26 +298,23 @@ export const createKo = ({
         case "start":
           needHost(turn);
           needPhase(state, "lobby");
-          await deal(state, turn);
-          state.size = state.hands.length;
+          countDown(state, turn, "lobby");
+          return;
+        case "stop":
+          needHost(turn);
+          needPhase(state, "ready");
+          stop(state);
           return;
 
         case "level":
         case "swap": {
-          needPhase(state, "lobby", "draw");
+          // Between rounds only – the hands have their cards by themselves.
+          needPhase(state, ...LOOSE);
           const card = cardFor(state, me);
-          const hand = state.hands.find(
-            ({ id }) => state.phase === "draw" && id === me
-          );
-          if (hand?.done) throw new RoomError("late", 409);
           if (action.type === "level") {
             if (!isLevel(action.level)) throw new RoomError("unknown");
             card.level = action.level;
-          } else {
-            card.seed = Math.floor(random() * SEEDS);
-            if (hand) hand.ink = [];
-          }
-          if (hand) Object.assign(hand, card);
+          } else card.seed = Math.floor(random() * SEEDS);
           return;
         }
 
@@ -293,7 +332,7 @@ export const createKo = ({
           takeInk(hand, action);
           if (!visible(hand).length) throw new RoomError("empty");
           hand.done = true;
-          if (everyoneDone(state, turn)) await toGuess(state, turn.locale);
+          if (everyoneDone(state, turn)) await toGuess(state, turn);
           return;
         }
         case "undone":
@@ -308,7 +347,7 @@ export const createKo = ({
           if (!now || (now.id !== me && !now.open)) {
             throw new RoomError("notYou", 409);
           }
-          const word = state.table.find((w) => w.word === action.word);
+          const word = state.table[Number(action.id)];
           if (!word || word.struck) throw new RoomError("late", 409);
           if (word.by === me) throw new RoomError("ownWord");
           word.struck = me;
@@ -324,15 +363,19 @@ export const createKo = ({
         case "next":
           needHost(turn);
           needPhase(state, "reveal");
-          if (state.round < state.rounds) await deal(state, turn);
-          else state.phase = "suggest";
+          if (state.round < state.rounds) countDown(state, turn, "reveal");
+          else {
+            state.phase = "suggest";
+            state.hands = [];
+            state.table = [];
+          }
           return;
 
         case "go":
           needHost(turn);
           needPhase(state, "draw", "suggest", "vote");
-          if (state.phase === "draw") await toGuess(state, turn.locale);
-          else await settle(state, turn);
+          if (state.phase === "draw") await toGuess(state, turn);
+          else await settle(state);
           return;
 
         case "suggest": {
@@ -343,7 +386,7 @@ export const createKo = ({
             if (!word) throw new RoomError("badWord");
             const key = wordKey(word);
             const known = [
-              ...(await words(turn.locale)),
+              ...(await words()).flatMap((w) => Object.values(w)),
               ...state.suggestions.flatMap((s) =>
                 s.word && s.by !== me ? [s.word] : []
               ),
@@ -353,11 +396,12 @@ export const createKo = ({
             }
           }
           const own = state.suggestions.find((s) => s.by === me);
-          if (own) own.word = word;
-          else state.suggestions.push({ by: me, word });
+          const { locale } = turn.members.find((m) => m.id === me) as Member;
+          if (own) Object.assign(own, { word, locale });
+          else state.suggestions.push({ by: me, locale, word });
           const settled = new Set(state.suggestions.map((s) => s.by));
           if (online(turn).every((m) => settled.has(m.id))) {
-            await settle(state, turn);
+            await settle(state);
           }
           return;
         }
@@ -367,7 +411,7 @@ export const createKo = ({
           if (!choice) throw new RoomError("unknown");
           state.votes.set(me, choice.id);
           if (online(turn).every((m) => state.votes.has(m.id))) {
-            await settle(state, turn);
+            await settle(state);
           }
           return;
         }
@@ -392,6 +436,18 @@ export const createKo = ({
       }
     },
 
+    loose: (state) => LOOSE.includes(state.phase),
+    alarm: (state) => state.soon?.at ?? null,
+    ring: async (state, table) => {
+      try {
+        await deal(state, table);
+      } catch (error) {
+        // Too few left by now, or no words: as before the countdown.
+        stop(state);
+        if (!(error instanceof RoomError)) throw error;
+      }
+    },
+
     left: (state, id, table) => {
       state.cards.delete(id);
       // Their drawing leaves with them only while nobody has seen it.
@@ -404,10 +460,13 @@ export const createKo = ({
     view: (state, me, table): KoView => {
       const { phase } = state;
       const own = state.hands.find(({ id }) => id === me);
+      const locale =
+        table.members.find((m) => m.id === me)?.locale ?? DEFAULT_LOCALE;
       const open = phase === "reveal";
       const shown = phase === "guess" || open;
       return {
         phase,
+        startsIn: state.soon && Math.max(0, state.soon.at - Date.now()),
         round: state.round,
         rounds: state.rounds,
         mistakes: state.mistakes,
@@ -415,28 +474,30 @@ export const createKo = ({
         limit: Math.ceil((state.size * state.rounds) / 4),
         card: { ...cardFor(state, me) },
         playing: Boolean(own),
-        word: own?.word ?? null,
+        word: own ? wordIn(own.word, locale) : null,
         ink: phase === "draw" ? (own?.ink ?? []) : [],
-        players: state.hands.map(({ id, name, color, done }) => ({
+        players: state.hands.map(({ id, name, color, avatar, done }) => ({
           id,
           name,
           color,
+          avatar,
           done,
         })),
         drawings: shown
-          ? state.hands.map(({ id, name, color, seed, level, ink, word }) => ({
-              id,
-              name,
-              color,
-              seed,
-              level,
-              ink,
-              ...(open && { word }),
+          ? state.hands.map(({ word, ...hand }) => ({
+              id: hand.id,
+              name: hand.name,
+              color: hand.color,
+              avatar: hand.avatar,
+              seed: hand.seed,
+              level: hand.level,
+              ink: hand.ink,
+              ...(open && { word: wordIn(word, locale) }),
             }))
           : [],
         table: shown
           ? state.table.map(({ word, by, struck }) => ({
-              word,
+              word: wordIn(word, locale),
               mine: by === me,
               struck,
               ...(open && { by }),

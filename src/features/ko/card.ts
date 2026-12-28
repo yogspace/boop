@@ -6,8 +6,7 @@
  *
  * The three densities are one card: the lines come in order, each laid into
  * the emptiest spot, and a density shows the first so many of them. So
- * moving the slider adds or takes away lines, and what is drawn on the ones
- * that stay stays too.
+ * moving the slider adds or takes away lines of the card one knows.
  *
  * Client-safe but for `makeCard`, which only the server calls.
  */

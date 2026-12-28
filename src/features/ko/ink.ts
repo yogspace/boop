@@ -198,6 +198,13 @@ export const penFor = (card: Card, level: Level) => {
       });
       return last;
     },
+    /** A tap: the closest piece, whichever way it runs. */
+    dot: (ink: Set<number>, { x, y }: Spot, radius: number) => {
+      const [closest] = near(x, y, radius).sort(
+        (a, b) => a.distance - b.distance
+      );
+      if (closest) ink.add(closest.piece.id);
+    },
     /** The eraser: takes whatever is under it. */
     erase: (ink: Set<number>, from: Spot, to: Spot, radius: number) =>
       along(from, to, (x, y) => {

@@ -1,0 +1,151 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Check } from "@/components/doodles";
+import { Button, Notice } from "@/components/ui";
+import { markerOf } from "@/features/rooms/colors";
+import { Avatar } from "@/features/rooms/ui/avatar";
+import { dictionaryOf } from "@/i18n/dictionaries";
+import { cn } from "@/lib/cn";
+import { type Ink, packInk, unpackInk } from "../ink";
+import { Pad } from "./pad";
+import { type ScreenProps, useMoves } from "./screen";
+import { Sheet, useCard } from "./sheet";
+
+/** How long after a stroke the drawing goes to the server. */
+const SAVE_MS = 1200;
+
+/** One's own card, word and pen – anew for each round. */
+const Drawing = ({ locale, view, room }: ScreenProps) => {
+  const t = dictionaryOf(locale).ko;
+  const { state } = view;
+  const { seed, level } = state.card;
+  const { move, busy, notice } = useMoves(room, locale);
+  const card = useCard(seed);
+  const [ink, setInk] = useState<Ink>(() => unpackInk(state.ink));
+  const saved = useRef(ink);
+  const me = state.players.find((player) => player.id === view.you);
+  const color = markerOf(me?.color ?? 0);
+  const done = Boolean(me?.done);
+
+  // Kept on the server while drawing: a reload finds it, and it counts when
+  // the host goes on without waiting.
+  const { play } = room;
+  useEffect(() => {
+    if (done || saved.current === ink) return;
+    const timer = setTimeout(() => {
+      saved.current = ink;
+      play({ type: "ink", ink: packInk(ink) });
+    }, SAVE_MS);
+    return () => clearTimeout(timer);
+  }, [ink, done, play]);
+
+  return (
+    <div className="grid items-start gap-8 lg:grid-cols-[1.9fr_1fr]">
+      <div>
+        {done ? (
+          <Sheet
+            color={color}
+            ink={ink}
+            label={t.yourCard}
+            level={level}
+            seed={seed}
+          />
+        ) : (
+          card && (
+            <Pad
+              card={card}
+              color={color}
+              level={level}
+              locale={locale}
+              onInk={setInk}
+              start={ink}
+            />
+          )
+        )}
+      </div>
+      <div className="flex flex-col items-start gap-7">
+        <p className="max-lg:order-first">
+          <span className="block font-bold text-muted">{t.draw}</span>
+          <span className="scribble-underline inline-block text-balance font-black text-4xl tracking-tight">
+            {state.word}
+          </span>
+        </p>
+        {done ? (
+          <>
+            <Notice tone="success">{t.waiting}</Notice>
+            <Button
+              disabled={busy}
+              onClick={() => move({ type: "undone" })}
+              variant="plain"
+            >
+              {t.undone}
+            </Button>
+          </>
+        ) : (
+          <Button
+            disabled={busy || !ink.size}
+            onClick={() => move({ type: "done", ink: packInk(ink) })}
+            size="lg"
+          >
+            {t.done}
+          </Button>
+        )}
+        {notice}
+      </div>
+    </div>
+  );
+};
+
+/** Everyone draws. */
+export const DrawScreen = (props: ScreenProps) => {
+  const { locale, view, room } = props;
+  const t = dictionaryOf(locale).ko;
+  const { state } = view;
+  const { move, busy, notice } = useMoves(room, locale);
+  const some = useMemo(
+    () => state.players.some((player) => player.done),
+    [state.players]
+  );
+  return (
+    <div className="flex flex-col gap-8">
+      <h2 className="font-bold text-muted text-sm tracking-normal">
+        {t.round(state.round, state.rounds)}
+      </h2>
+      {state.playing ? (
+        <Drawing {...props} key={state.round} />
+      ) : (
+        <Notice>{t.late}</Notice>
+      )}
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <ul className="flex flex-wrap gap-x-5 gap-y-2">
+          {state.players.map((player) => (
+            <li
+              className="flex items-center gap-1.5 font-bold text-sm"
+              key={player.id}
+            >
+              <Avatar
+                avatar={player.avatar}
+                className={cn(!player.done && "boil")}
+                color={player.color}
+              />
+              {player.name}
+              {player.done && <Check className="h-5 w-5" />}
+            </li>
+          ))}
+        </ul>
+        {view.host === view.you && some && (
+          <Button
+            disabled={busy}
+            onClick={() => move({ type: "go" })}
+            size="sm"
+            variant="ghost"
+          >
+            {t.go}
+          </Button>
+        )}
+      </div>
+      {notice}
+    </div>
+  );
+};

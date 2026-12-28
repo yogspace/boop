@@ -1,0 +1,309 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { KoAction, KoView } from "@/features/ko/protocol";
+import { createKo } from "@/features/ko/server/game";
+import type { Member } from "@/features/rooms/protocol";
+import type { Game } from "@/features/rooms/server/game";
+import type { Word } from "@/features/words/word";
+
+const WORDS: Word[] = [
+  ...Array.from({ length: 40 }, (_, i) => {
+    const letters = String.fromCharCode(97 + (i % 26)).repeat(1 + (i % 3) + 1);
+    return { de: `De${letters}${"x".repeat(i % 7)}`, en: `En${letters}${i}` };
+  }),
+  { de: "Nurdeutsch" },
+];
+
+const suggest = vi.fn(async () => "sent" as const);
+
+/** A table of players, playing by the rules alone – no room around it. */
+const table = (...names: string[]) => {
+  const game = createKo({
+    words: async () => WORDS,
+    suggest,
+  }) as Game<unknown>;
+  const state = game.create();
+  const members: Member[] = names.map((name, color) => ({
+    id: name,
+    name,
+    color,
+    avatar: color,
+    locale: "de",
+    online: true,
+  }));
+  const act = async (me: string, action: KoAction) => {
+    await game.act(state, action as never, {
+      me,
+      host: me === names[0],
+      members,
+    });
+  };
+  const see = (me: string) => game.view(state, me, { members }) as KoView;
+  const ring = async () => game.ring?.(state, { members });
+  return {
+    members,
+    ring,
+    loose: () => game.loose(state),
+    alarm: () => game.alarm?.(state) ?? null,
+    act,
+    /** Starts a round, countdown and all. */
+    round: async () => {
+      await act(names[0], {
+        type: see(names[0]).phase === "lobby" ? "start" : "next",
+      });
+      await ring();
+    },
+    see,
+    leave: (id: string) => {
+      members.splice(
+        members.findIndex((m) => m.id === id),
+        1
+      );
+      game.left?.(state, id, { members });
+    },
+  };
+};
+
+type Players = ReturnType<typeof table>;
+
+const drawAll = async (t: Players, names: string[]) => {
+  for (const me of names) {
+    await t.act(me, { type: "done", ink: [0, 5] });
+  }
+};
+
+/** Everybody strikes, in turn – right ones or wrong ones. */
+const strikeAll = async (t: Players, names: string[], right: boolean) => {
+  const own = new Map(names.map((me) => [t.see(me).word, me]));
+  while (t.see(names[0]).phase === "guess") {
+    const { turn, table: words } = t.see(names[0]);
+    const me = turn?.id as string;
+    const id = words.findIndex(
+      ({ word, struck }) =>
+        !struck && own.has(word) !== right && own.get(word) !== me
+    );
+    await t.act(me, { type: "strike", id });
+  }
+};
+
+beforeEach(() => suggest.mockClear());
+
+describe("Kritzel-Omen", () => {
+  it("needs two, and the host to start", async () => {
+    await expect(table("a").act("a", { type: "start" })).rejects.toThrow(
+      "fewPlayers"
+    );
+    const t = table("a", "b");
+    await expect(t.act("b", { type: "start" })).rejects.toThrow("host");
+    for (const rounds of [2, 11, 3.5]) {
+      await expect(t.act("a", { type: "rounds", rounds })).rejects.toThrow();
+    }
+    await t.act("a", { type: "rounds", rounds: 3 });
+    await t.round();
+    expect(t.see("b")).toMatchObject({ phase: "draw", round: 1, rounds: 3 });
+  });
+
+  it("gives everyone a card and a word of their own, and tells no one else", async () => {
+    const t = table("a", "b", "c");
+    await t.round();
+    const views = ["a", "b", "c"].map(t.see);
+    expect(new Set(views.map((v) => v.word)).size).toBe(3);
+    expect(new Set(views.map((v) => v.card.seed)).size).toBe(3);
+    expect(JSON.stringify(views[0])).not.toContain(`"${views[1].word}"`);
+  });
+
+  it("counts down ten seconds, and back when the host calls it off", async () => {
+    const t = table("a", "b");
+    await t.act("a", { type: "start" });
+    expect(t.see("b").phase).toBe("ready");
+    expect(t.see("b").startsIn).toBeGreaterThan(9000);
+    expect(t.alarm()).toBeGreaterThan(Date.now() + 9000);
+    await expect(t.act("b", { type: "stop" })).rejects.toThrow("host");
+    await t.act("a", { type: "stop" });
+    expect(t.see("b")).toMatchObject({ phase: "lobby", startsIn: null });
+    expect(t.alarm()).toBeNull();
+
+    await t.round();
+    await drawAll(t, ["a", "b"]);
+    await strikeAll(t, ["a", "b"], true);
+    await t.act("a", { type: "next" });
+    await t.act("a", { type: "stop" });
+    expect(t.see("b")).toMatchObject({ phase: "reveal", round: 1 });
+  });
+
+  it("stays where it was when too few are left as the countdown ends", async () => {
+    const t = table("a", "b");
+    await t.act("a", { type: "start" });
+    t.members[1].online = false;
+    await t.ring();
+    expect(t.see("a")).toMatchObject({ phase: "lobby", round: 0 });
+  });
+
+  it("keeps the card between rounds; it only changes while none is on", async () => {
+    const t = table("a", "b");
+    const { seed } = t.see("a").card;
+    await t.act("b", { type: "swap" });
+    await t.act("a", { type: "start" });
+    await t.act("a", { type: "level", level: 3 });
+    await t.ring();
+    const swapped = t.see("b").card.seed;
+    expect(t.see("a").card).toEqual({ seed, level: 3 });
+    expect(t.loose()).toBe(false);
+    await expect(t.act("a", { type: "swap" })).rejects.toThrow("late");
+    await expect(t.act("a", { type: "level", level: 1 })).rejects.toThrow(
+      "late"
+    );
+    await drawAll(t, ["a", "b"]);
+    await strikeAll(t, ["a", "b"], true);
+    expect(t.loose()).toBe(true);
+    await t.act("b", { type: "swap" });
+    // What is on the table stays as it was drawn.
+    const drawn = t.see("a").drawings.find((d) => d.id === "b");
+    expect(drawn?.seed).toBe(swapped);
+    await t.act("a", { type: "next" });
+    await t.ring();
+    expect(t.see("a")).toMatchObject({ round: 2, card: { seed }, ink: [] });
+    expect(t.see("b").card.seed).not.toBe(swapped);
+  });
+
+  it("keeps a drawing while it grows, and wants one to be done", async () => {
+    const t = table("a", "b");
+    await t.round();
+    await expect(t.act("a", { type: "done", ink: [] })).rejects.toThrow(
+      "empty"
+    );
+    await t.act("a", { type: "ink", ink: [3, 4] });
+    expect(t.see("a").ink).toEqual([3, 4]);
+    expect(t.see("b").ink).toEqual([]);
+  });
+
+  it("lays out twice as many words as drawn, and doesn't say whose", async () => {
+    const t = table("a", "b", "c");
+    await t.round();
+    await drawAll(t, ["a", "b", "c"]);
+    const { phase, table: words, drawings } = t.see("a");
+    expect(phase).toBe("guess");
+    expect(words).toHaveLength(6);
+    expect(drawings).toHaveLength(3);
+    expect(words.filter((w) => w.mine)).toHaveLength(1);
+    expect(words.every((w) => !("by" in w))).toBe(true);
+    expect(drawings.every((d) => !("word" in d))).toBe(true);
+  });
+
+  it("lets everyone strike one in turn – not their own", async () => {
+    const t = table("a", "b");
+    await t.round();
+    await drawAll(t, ["a", "b"]);
+    const own = t.see("a").table.findIndex((w) => w.mine);
+    expect(t.see("a").turn).toEqual({ id: "a", open: false });
+    await expect(t.act("a", { type: "strike", id: own })).rejects.toThrow(
+      "ownWord"
+    );
+    await expect(t.act("b", { type: "strike", id: 0 })).rejects.toThrow(
+      "notYou"
+    );
+    await expect(t.act("a", { type: "strike", id: 99 })).rejects.toThrow(
+      "late"
+    );
+    await strikeAll(t, ["a", "b"], true);
+    expect(t.see("b")).toMatchObject({ phase: "reveal", mistakes: [0] });
+  });
+
+  it("counts struck words that were drawn as mistakes", async () => {
+    const t = table("a", "b");
+    await t.round();
+    await drawAll(t, ["a", "b"]);
+    await strikeAll(t, ["a", "b"], false);
+    expect(t.see("a").mistakes).toEqual([2]);
+    expect(t.see("a").drawings[0].word).toBeTruthy();
+  });
+
+  it("goes on without someone who is away", async () => {
+    const t = table("a", "b", "c");
+    await t.round();
+    t.members[2].online = false;
+    await drawAll(t, ["a", "b"]);
+    expect(t.see("a").phase).toBe("guess");
+    expect(t.see("a").table).toHaveLength(4);
+    t.members[0].online = false;
+    expect(t.see("b").turn).toEqual({ id: "a", open: true });
+    const id = t.see("b").table.findIndex((w) => !w.mine);
+    await t.act("b", { type: "strike", id });
+    expect(t.see("b").turn?.id).toBe("b");
+  });
+
+  it("speaks to everyone in their language, with words both have", async () => {
+    const t = table("a", "b");
+    t.members[1].locale = "en";
+    await t.round();
+    expect(t.see("a").word).toMatch(/^De/);
+    expect(t.see("b").word).toMatch(/^En/);
+    await drawAll(t, ["a", "b"]);
+    expect(t.see("b").table.every((w) => w.word.startsWith("En"))).toBe(true);
+    const at = t.see("b").table.findIndex((w) => w.mine);
+    expect(t.see("a").table[at].mine).toBe(false);
+  });
+
+  it("ends with suggestions, a vote and one word handed in", async () => {
+    const t = table("a", "b", "c");
+    const names = ["a", "b", "c"];
+    await t.act("a", { type: "rounds", rounds: 3 });
+    for (let round = 1; round <= 3; round++) {
+      await t.round();
+      await drawAll(t, names);
+      await strikeAll(t, names, true);
+    }
+    await t.act("a", { type: "next" });
+    expect(t.see("a").phase).toBe("suggest");
+    await expect(t.act("a", { type: "suggest", word: "1337" })).rejects.toThrow(
+      "badWord"
+    );
+    await expect(
+      t.act("a", { type: "suggest", word: "nur-deutsch" })
+    ).rejects.toThrow("knownWord");
+    t.members[0].locale = "en";
+    await t.act("a", { type: "suggest", word: " Platypus " });
+    await expect(
+      t.act("b", { type: "suggest", word: "platypus" })
+    ).rejects.toThrow("knownWord");
+    await t.act("b", { type: "suggest", word: "Kaulquappe" });
+    await t.act("c", { type: "suggest", word: null });
+    expect(t.see("c")).toMatchObject({ phase: "vote", vote: null });
+    expect(t.see("c").suggestions).toHaveLength(2);
+    await t.act("a", { type: "vote", id: 0 });
+    await t.act("b", { type: "vote", id: 1 });
+    await t.act("b", { type: "vote", id: 0 });
+    await t.act("c", { type: "vote", id: 1 });
+    expect(suggest).toHaveBeenCalledExactlyOnceWith({
+      word: "Platypus",
+      locale: "en",
+      votes: 2,
+    });
+    expect(t.see("b")).toMatchObject({
+      phase: "end",
+      winner: { word: "Platypus", votes: 2, outcome: "sent" },
+    });
+    await t.act("a", { type: "again" });
+    expect(t.see("b")).toMatchObject({ phase: "lobby", winner: null });
+  });
+
+  it("hands in nothing when nobody has an idea", async () => {
+    const t = table("a", "b");
+    await t.act("a", { type: "rounds", rounds: 3 });
+    for (let round = 1; round <= 3; round++) {
+      await t.round();
+      await drawAll(t, ["a", "b"]);
+      await strikeAll(t, ["a", "b"], true);
+    }
+    await t.act("a", { type: "next" });
+    await t.act("a", { type: "suggest", word: null });
+    await t.act("b", { type: "suggest", word: null });
+    expect(t.see("a")).toMatchObject({ phase: "end", winner: null });
+    expect(suggest).not.toHaveBeenCalled();
+  });
+
+  it("refuses what it doesn't know", async () => {
+    const t = table("a", "b");
+    await expect(t.act("a", { type: "nope" } as never)).rejects.toThrow();
+    await expect(t.act("a", {} as never)).rejects.toThrow();
+  });
+});

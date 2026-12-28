@@ -690,3 +690,36 @@
   background: transparent;
   color: inherit;
 }
+
+/* A slider (features/ko/ui/level-slider.tsx) */
+/*
+ * Only the knob: a blot of ink, on a line drawn behind it with the marker
+ * (`scribble-rule`). Both engines' knobs, each by its own name.
+ */
+.marker-range {
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+
+  &::-webkit-slider-thumb {
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 46% 54% 52% 48%;
+    appearance: none;
+    background: var(--color-ink);
+  }
+
+  &::-moz-range-thumb {
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 46% 54% 52% 48%;
+    background: var(--color-ink);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+  }
+}
