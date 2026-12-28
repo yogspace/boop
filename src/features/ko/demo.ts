@@ -140,9 +140,23 @@ const FISH: Found[] = [
   round(806, 72, 30),
 ];
 
+/** A card's lines run on beyond it: only the bits well within its edges. */
+const cut = (line: number[]): number[][] => {
+  const edge = 16;
+  const bits: number[][] = [[]];
+  for (let i = 0; i < line.length; i += 2) {
+    const [x, y] = [line[i], line[i + 1]];
+    const within =
+      x > edge && y > edge && x < CARD.width - edge && y < CARD.height - edge;
+    if (within) bits.at(-1)?.push(x, y);
+    else if (bits.at(-1)?.length) bits.push([]);
+  }
+  return bits.filter((bit) => bit.length > 2);
+};
+
 export const demo = () => {
   const { lines, shown } = makeCard(20);
-  const others = lines.slice(0, Math.round(shown[3] * 0.45));
+  const others = lines.slice(0, Math.round(shown[3] * 0.45)).flatMap(cut);
   const all = [...FISH.map(({ line }) => line), ...others];
   const card: Card = {
     lines: all,

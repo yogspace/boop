@@ -58,7 +58,7 @@ const Shown = ({
   /** Solved: smaller, with its word. */
   open: boolean;
 }) => {
-  const { name, word, color, avatar, seed, level } = drawing;
+  const { name, word, color, avatar, seed, level, angle } = drawing;
   const ink = useMemo(() => unpackInk(drawing.ink), [drawing.ink]);
   const field = `drawing-${drawing.id}`;
   const who = usePointed(field);
@@ -73,6 +73,7 @@ const Shown = ({
     >
       <LiveField at={field} style={pointedStyle(who)}>
         <Sheet
+          angle={angle}
           className={cn(open && "rounded-[18px]")}
           color={markerOf(color)}
           draws={450 + at * 250}

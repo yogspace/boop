@@ -2,7 +2,7 @@
 
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
-import { CARD, type Card, type Level } from "../card";
+import { CARD, type Card, type Level, MIDDLE } from "../card";
 import { dotsPath, type Ink, inkPath } from "../ink";
 
 /** Cards fetched on this page – each once. */
@@ -54,16 +54,25 @@ export const drawing = (delay: number) => ({
   style: { animationDelay: `${delay}ms` },
 });
 
+/** The lines run on beyond the card: cut off just inside its frame. */
+export const CUT = "[clip-path:inset(5px_round_18px)]";
+
+/** Turns what is on a card around its middle, by degrees. */
+export const turnBy = (angle: number) =>
+  `rotate(${angle} ${MIDDLE.x} ${MIDDLE.y})`;
+
 /** The dotted lines and what is drawn on them, for inside an <svg>. */
 export const CardArt = ({
   card,
   level,
+  angle = 0,
   ink = NO_INK,
   color,
   draws,
 }: {
   card: Card;
   level: Level;
+  angle?: number;
   ink?: Ink;
   color?: string;
   /** The ink is drawn before one's eyes, this long (ms) after. */
@@ -73,7 +82,12 @@ export const CardArt = ({
   // Not memoized: while drawing, the ink is the same set, changed.
   const drawn = inkPath(card, level, ink);
   return (
-    <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+    <g
+      fill="none"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      transform={turnBy(angle)}
+    >
       <path className="stroke-[#a3a39e]" d={dots} strokeWidth={5.5} />
       {drawn && (
         <path
@@ -107,6 +121,7 @@ export const Paper = ({
 export const Sheet = ({
   seed,
   level,
+  angle,
   ink,
   color,
   draws,
@@ -115,6 +130,7 @@ export const Sheet = ({
 }: {
   seed: number;
   level: Level;
+  angle?: number;
   ink?: Ink;
   color?: string;
   draws?: number;
@@ -126,12 +142,13 @@ export const Sheet = ({
     <Paper className={className}>
       <svg
         aria-label={label}
-        className="h-full w-full"
+        className={cn("h-full w-full", CUT)}
         role="img"
         viewBox={`0 0 ${CARD.width} ${CARD.height}`}
       >
         {card && (
           <CardArt
+            angle={angle}
             card={card}
             color={color}
             draws={draws}

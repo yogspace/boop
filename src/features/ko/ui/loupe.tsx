@@ -90,7 +90,10 @@ export const Loupe = ({
         ref={view}
         viewBox={`0 0 ${CARD.width} ${CARD.height}`}
       >
-        <use href={`#${source}`} />
+        {/* Within the card only: its lines run on beyond it. */}
+        <svg aria-hidden="true" height={CARD.height} width={CARD.width}>
+          <use href={`#${source}`} />
+        </svg>
       </svg>
       <svg
         aria-hidden="true"

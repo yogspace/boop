@@ -965,6 +965,18 @@ export interface Translation {
      */
     clear?: string | null;
     /**
+     * DE: Karte nach links drehen  ·  EN: Turn the card left
+     */
+    turnLeft?: string | null;
+    /**
+     * DE: Karte nach rechts drehen  ·  EN: Turn the card right
+     */
+    turnRight?: string | null;
+    /**
+     * DE: Karte gerade hinlegen  ·  EN: Put the card straight
+     */
+    upright?: string | null;
+    /**
      * DE: Näher ran  ·  EN: Zoom in
      */
     zoomIn?: string | null;
@@ -1472,6 +1484,9 @@ export interface TranslationsSelect<T extends boolean = true> {
         eraser?: T;
         undo?: T;
         clear?: T;
+        turnLeft?: T;
+        turnRight?: T;
+        upright?: T;
         zoomIn?: T;
         zoomOut?: T;
         wholeCard?: T;

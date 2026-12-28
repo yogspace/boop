@@ -36,6 +36,8 @@ export type Player = {
 export type Drawing = Player & {
   seed: number;
   level: Level;
+  /** How far the card was turned, in degrees. */
+  angle: number;
   ink: number[];
   /** Only once it is revealed. */
   word?: string;
@@ -88,7 +90,9 @@ export type KoView = {
   /** In this round (not: joined in the middle of it). */
   playing: boolean;
   word: string | null;
+  /** One's drawing, and how far one's card is turned for it. */
   ink: number[];
+  angle: number;
   /** Who is in the round, and who is done. */
   players: (Player & { done: boolean })[];
   drawings: Drawing[];
@@ -117,8 +121,9 @@ export type KoAction =
   | { type: "swap" }
   /** Still thinking, but there. */
   | { type: "here" }
-  | { type: "ink"; ink: number[] }
-  | { type: "done"; ink: number[] }
+  /** The drawing so far – and the card, which turns only while drawing. */
+  | { type: "ink"; ink: number[]; angle: number }
+  | { type: "done"; ink: number[]; angle: number }
   | { type: "undone" }
   /** The host moves on without those still at it. */
   | { type: "go" }

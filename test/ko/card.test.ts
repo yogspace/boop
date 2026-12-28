@@ -1,11 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { CARD, LEVELS, makeCard } from "@/features/ko/card";
 import {
+  angleOf,
+  CARD,
+  isAngle,
+  LEVELS,
+  makeCard,
+  TURN,
+  turned,
+} from "@/features/ko/card";
+import {
+  inkBox,
   inkPath,
   offsets,
   packInk,
   penFor,
   readInk,
+  seenInk,
   unpackInk,
 } from "@/features/ko/ink";
 
@@ -17,22 +27,48 @@ describe("a card", () => {
     expect(makeCard(7)).not.toEqual(makeCard(8));
   });
 
-  it("has more lines the easier it is, and none beyond its edge", () => {
+  it("has more lines the easier it is", () => {
     for (const seed of SEEDS) {
       const { lines, shown } = makeCard(seed);
       expect(shown[1]).toBeGreaterThan(shown[2]);
       expect(shown[2]).toBeGreaterThan(shown[3]);
       expect(shown[3]).toBeGreaterThan(3);
       expect(shown[1]).toBe(lines.length);
-      for (const line of lines) {
-        for (let i = 0; i < line.length; i += 2) {
-          expect(line[i]).toBeGreaterThan(0);
-          expect(line[i]).toBeLessThan(CARD.width);
-          expect(line[i + 1]).toBeGreaterThan(0);
-          expect(line[i + 1]).toBeLessThan(CARD.height);
+    }
+  });
+
+  it("is full of lines however it is turned, up to its corners", () => {
+    const least = { 1: 20_000, 2: 14_000, 3: 9000 };
+    for (const seed of SEEDS) {
+      const { lines, shown } = makeCard(seed);
+      for (let angle = 0; angle < 360; angle += TURN) {
+        const turn = turned(angle);
+        for (const level of LEVELS) {
+          let length = 0;
+          const corners = [0, 0, 0, 0];
+          for (const line of lines.slice(0, shown[level])) {
+            for (let i = 0; i < line.length; i += 2) {
+              const { x, y } = turn(line[i], line[i + 1]);
+              if (x < 0 || y < 0 || x > CARD.width || y > CARD.height) continue;
+              length += 8;
+              const right = x > CARD.width - 240;
+              const low = y > CARD.height - 240;
+              if ((right || x < 240) && (low || y < 240)) {
+                corners[Number(right) + 2 * Number(low)]++;
+              }
+            }
+          }
+          expect(length).toBeGreaterThan(least[level]);
+          expect(Math.min(...corners)).toBeGreaterThan(0);
         }
       }
     }
+  });
+
+  it("turns in steps, within one full turn", () => {
+    expect([0, 15, 345].every(isAngle)).toBe(true);
+    expect([-15, 7, 360, 1.5, "15", null].some(isAngle)).toBe(false);
+    expect([-15, 375, 720, 0].map(angleOf)).toEqual([345, 15, 0, 0]);
   });
 
   it("has fewer pieces than a drawing may name", () => {
@@ -112,5 +148,30 @@ describe("the pen", () => {
     expect(inkPath(cross, 1, ink).match(/M/g)).toHaveLength(2);
     expect(inkPath(cross, 3, ink).match(/M/g)).toHaveLength(1);
     expect(LEVELS).toHaveLength(3);
+  });
+
+  it("draws on the lines where they are once turned", () => {
+    // Upright, the line across runs down through the card's middle.
+    const middle = Array.from({ length: 41 }, (_, i) => [320 + i * 8, 360]);
+    const card = { lines: [middle.flat()], shown: { 1: 1, 2: 1, 3: 1 } };
+    const ink = new Set<number>();
+    const pen = penFor(card, 1, 90);
+    pen.draw(ink, { x: 320, y: 360 }, { x: 640, y: 360 }, 8, null);
+    expect(ink.size).toBe(0);
+    pen.draw(ink, { x: 480, y: 200 }, { x: 480, y: 520 }, 8, null);
+    expect(ink.size).toBe(40);
+    expect(inkBox(card, 1, 90, ink)).toBe("305 185 350 350");
+  });
+
+  it("is only seen where the card's frame is", () => {
+    // Along the card's lower edge – upright, most of it is beyond.
+    const low = Array.from({ length: 101 }, (_, i) => [80 + i * 8, 700]);
+    const card = { lines: [low.flat()], shown: { 1: 1, 2: 1, 3: 1 } };
+    const ink = new Set(Array.from({ length: 100 }, (_, i) => i));
+    expect(seenInk(card, 1, 0, ink)).toEqual(ink);
+    expect(seenInk(card, 1, 180, ink)).toEqual(ink);
+    const upright = seenInk(card, 1, 90, ink);
+    expect(upright.size).toBeGreaterThan(80);
+    expect(upright.size).toBeLessThan(100);
   });
 });

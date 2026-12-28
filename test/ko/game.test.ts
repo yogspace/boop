@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { offsets, packInk, seenInk } from "@/features/ko/ink";
 import type { KoAction, KoView } from "@/features/ko/protocol";
+import { cardOf } from "@/features/ko/server/cards";
 import { createKo } from "@/features/ko/server/game";
 import type { Member } from "@/features/rooms/protocol";
 import type { Game, Table } from "@/features/rooms/server/game";
@@ -77,9 +79,21 @@ const table = (...names: string[]) => {
 
 type Players = ReturnType<typeof table>;
 
+/** A stroke on one's card, where it can be seen. */
+const stroke = (t: Players, me: string, angle = 0) => {
+  const { seed, level } = t.see(me).card;
+  const card = cardOf(seed);
+  const all = Array.from(
+    { length: offsets(card).at(-1) as number },
+    (_, i) => i
+  );
+  const [first] = packInk(seenInk(card, level, angle, new Set(all)));
+  return { ink: [first, 5], angle };
+};
+
 const drawAll = async (t: Players, names: string[]) => {
   for (const me of names) {
-    await t.act(me, { type: "done", ink: [0, 5] });
+    await t.act(me, { type: "done", ...stroke(t, me) });
   }
 };
 
@@ -158,7 +172,7 @@ describe("Kritzel-Omen", () => {
       await t.ring();
       expect(t.see("a")).toMatchObject({ phase: "draw", round });
       for (const me of ["a", "b"]) {
-        await t.act(me, { type: "ink", ink: [0, 5] });
+        await t.act(me, { type: "ink", ...stroke(t, me) });
       }
       await t.ring();
       // Nobody strikes: chance does – never the word of whose turn it is.
@@ -266,7 +280,7 @@ describe("Kritzel-Omen", () => {
   it("repeats a round with too few drawings while enough are there", async () => {
     const t = table("a", "b");
     await t.round();
-    await t.act("a", { type: "done", ink: [0, 5] });
+    await t.act("a", { type: "done", ...stroke(t, "a") });
     // Thinking, but not asleep.
     await t.act("b", { type: "here" });
     await t.ring();
@@ -283,10 +297,10 @@ describe("Kritzel-Omen", () => {
   it("sends out who did nothing until the time was up", async () => {
     const t = table("a", "b", "c");
     await t.round();
-    await t.act("a", { type: "done", ink: [0, 5] });
-    await t.act("b", { type: "ink", ink: [0, 5] });
+    await t.act("a", { type: "done", ...stroke(t, "a") });
+    await t.act("b", { type: "ink", ...stroke(t, "b") });
     // An empty drawing is nothing.
-    await t.act("c", { type: "ink", ink: [] });
+    await t.act("c", { type: "ink", ink: [], angle: 0 });
     await t.ring();
     expect(t.members.map((m) => m.id)).toEqual(["a", "b"]);
     expect(t.see("a")).toMatchObject({ phase: "guess", asleep: ["c"] });
@@ -297,7 +311,7 @@ describe("Kritzel-Omen", () => {
     const t = table("a", "b", "c");
     await t.round();
     for (const me of ["a", "b"]) {
-      await t.act(me, { type: "done", ink: [0, 5] });
+      await t.act(me, { type: "done", ...stroke(t, me) });
     }
     await t.act("a", { type: "go" });
     await strikeAll(t, ["a", "b"], true);
@@ -319,7 +333,7 @@ describe("Kritzel-Omen", () => {
   it("is over when too few are left", async () => {
     const t = table("a", "b");
     await t.round();
-    await t.act("a", { type: "done", ink: [0, 5] });
+    await t.act("a", { type: "done", ...stroke(t, "a") });
     await t.ring();
     expect(t.members).toHaveLength(1);
     expect(t.see("a")).toMatchObject({
@@ -340,7 +354,7 @@ describe("Kritzel-Omen", () => {
     const t = table("a", "b", "c");
     await t.round();
     for (const me of ["a", "b"]) {
-      await t.act(me, { type: "done", ink: [0, 5] });
+      await t.act(me, { type: "done", ...stroke(t, me) });
     }
     await t.leave("c");
     expect(t.see("a").phase).toBe("guess");
@@ -399,12 +413,49 @@ describe("Kritzel-Omen", () => {
   it("keeps a drawing while it grows, and wants one to be done", async () => {
     const t = table("a", "b");
     await t.round();
-    await expect(t.act("a", { type: "done", ink: [] })).rejects.toThrow(
-      "empty"
-    );
-    await t.act("a", { type: "ink", ink: [3, 4] });
-    expect(t.see("a").ink).toEqual([3, 4]);
-    expect(t.see("b").ink).toEqual([]);
+    await expect(
+      t.act("a", { type: "done", ink: [], angle: 0 })
+    ).rejects.toThrow("empty");
+    await t.act("a", { type: "ink", ink: [3, 4], angle: 30 });
+    expect(t.see("a")).toMatchObject({ ink: [3, 4], angle: 30 });
+    expect(t.see("b")).toMatchObject({ ink: [], angle: 0 });
+  });
+
+  it("lets everyone turn their card, only while drawing", async () => {
+    const t = table("a", "b");
+    await t.round();
+    for (const angle of [7, 360, -15, undefined]) {
+      await expect(
+        t.act("a", { type: "ink", ink: [], angle: angle as number })
+      ).rejects.toThrow("unknown");
+    }
+    const { ink } = stroke(t, "a", 45);
+    await t.act("a", { type: "done", ink, angle: 45 });
+    await drawAll(t, ["b"]);
+    const turned = () =>
+      t.see("b").drawings.map(({ id, angle }) => [id, angle]);
+    expect(Object.fromEntries(turned())).toEqual({ a: 45, b: 0 });
+    // Too late now.
+    await t.act("a", { type: "ink", ink, angle: 90 });
+    expect(Object.fromEntries(turned())).toEqual({ a: 45, b: 0 });
+    // The next round begins with it as it was dealt.
+    await strikeAll(t, ["a", "b"], true);
+    await t.round();
+    expect(t.see("a")).toMatchObject({ phase: "draw", ink: [], angle: 0 });
+  });
+
+  it("keeps only what is in the frame as the card lies", async () => {
+    const t = table("a", "b");
+    await t.round();
+    const { seed, level } = t.see("a").card;
+    const card = cardOf(seed);
+    const every = [0, offsets(card)[card.shown[level]]];
+    await t.act("a", { type: "done", ink: every, angle: 90 });
+    await drawAll(t, ["b"]);
+    const { ink } = t.see("b").drawings.find(({ id }) => id === "a") ?? {};
+    const all = new Set(Array.from({ length: every[1] }, (_, i) => i));
+    expect(ink).toEqual(packInk(seenInk(card, level, 90, all)));
+    expect(ink).not.toEqual(every);
   });
 
   it("lays out twice as many words as drawn, and doesn't say whose", async () => {
@@ -543,7 +594,7 @@ describe("Kritzel-Omen", () => {
     await expect(t.act("c", { type: "vote", id: 0 })).rejects.toThrow("late");
     // Every drawing of the game, only now.
     expect(t.see("b").gallery).toHaveLength(9);
-    expect(t.see("b").gallery[0]).toMatchObject({ round: 1, ink: [0, 5] });
+    expect(t.see("b").gallery[0]).toMatchObject({ round: 1, angle: 0 });
     // A new game with the same people; everything can be set again.
     await t.act("a", { type: "again" });
     expect(t.members).toHaveLength(3);

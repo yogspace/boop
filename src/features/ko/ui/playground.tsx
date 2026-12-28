@@ -1,9 +1,10 @@
 "use client";
 
 import { LiveField } from "@/features/rooms/ui/pointers";
+import { cn } from "@/lib/cn";
 import { CARD } from "../card";
 import type { ScreenProps } from "./screen";
-import { CardArt, useCard } from "./sheet";
+import { CardArt, CUT, useCard } from "./sheet";
 
 /** Half as high as wide, on every screen: a strip out of a card. */
 const STRIP = {
@@ -27,7 +28,7 @@ export const Playground = ({ view }: Pick<ScreenProps, "view">) => {
     >
       <svg
         aria-hidden="true"
-        className="h-full w-full opacity-60"
+        className={cn("h-full w-full opacity-60", CUT)}
         viewBox={`0 ${STRIP.top} ${CARD.width} ${STRIP.height}`}
       >
         {card && <CardArt card={card} level={3} />}

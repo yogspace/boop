@@ -1,7 +1,9 @@
 "use client";
 
+import { useReducedMotion } from "motion/react";
 import {
   type PointerEvent,
+  type ReactNode,
   useEffect,
   useId,
   useMemo,
@@ -14,6 +16,8 @@ import {
   Move,
   Pencil,
   Trash,
+  TurnLeft,
+  TurnRight,
   Undo,
   ZoomIn,
   ZoomOut,
@@ -22,10 +26,10 @@ import { PILL, ROUND_BUTTON } from "@/components/ui";
 import type { Locale } from "@/i18n/config";
 import { dictionaryOf } from "@/i18n/dictionaries";
 import { cn } from "@/lib/cn";
-import { CARD, type Card, type Level } from "../card";
+import { angleOf, CARD, type Card, type Level, TURN, turned } from "../card";
 import { type Ink, inkPath, penFor, type Spot } from "../ink";
 import { Loupe, type LoupeHandle } from "./loupe";
-import { CardArt, Paper } from "./sheet";
+import { CardArt, CUT, Paper, turnBy } from "./sheet";
 
 type Window = { x: number; y: number; zoom: number };
 
@@ -44,7 +48,24 @@ const within = ({ x, y, zoom }: Window): Window => {
   };
 };
 
+/** The part shown goes along as the card turns under it. */
+const along = (old: Window, degrees: number): Window => {
+  if (old.zoom === 1) return old;
+  const width = CARD.width / old.zoom;
+  const height = CARD.height / old.zoom;
+  const to = turned(degrees)(old.x + width / 2, old.y + height / 2);
+  return within({ ...old, x: to.x - width / 2, y: to.y - height / 2 });
+};
+/** How quickly it turns: most of the way in twice this time (ms). */
+const TURN_MS = 70;
+
 const ICON = "h-5 w-5 shrink-0";
+/** A tool's name: beside the card there is room for it, below it isn't. */
+const NAME = "max-lg:sr-only";
+/** What one turns or zooms with: a button for less, how much, one for more. */
+const DIAL = "flex items-center gap-1 lg:justify-between";
+const AMOUNT =
+  "min-w-11 text-center font-bold text-sm tabular-nums lg:min-w-14";
 const OFF = "disabled:pointer-events-none disabled:opacity-40";
 
 /**
@@ -70,8 +91,10 @@ type Stroke = {
  * The card to draw on. The pen inks the line that runs its way, the eraser
  * takes pieces off. Closer with two fingers, the buttons or the wheel with
  * Ctrl (which is also a trackpad's pinch); then the wheel, the wheel's button
- * or the hand moves the card. Under a finger a loupe helps. `onInk` after
- * every stroke.
+ * or the hand moves the card. Two buttons turn it, with all that is drawn on
+ * it. Under a finger a loupe helps. `onInk` after every stroke.
+ *
+ * Two parts for the grid around it (draw-screen.tsx): the card and its tools.
  */
 export const Pad = ({
   locale,
@@ -80,6 +103,9 @@ export const Pad = ({
   color,
   start,
   onInk,
+  angle,
+  onAngle,
+  children,
 }: {
   locale: Locale;
   card: Card;
@@ -88,6 +114,11 @@ export const Pad = ({
   /** What is drawn already – read once. */
   start: Ink;
   onInk: (ink: Ink) => void;
+  /** Goes on beyond a full turn, so that it always turns the short way. */
+  angle: number;
+  onAngle: (angle: number) => void;
+  /** What comes below the tools. */
+  children?: ReactNode;
 }) => {
   const t = dictionaryOf(locale).ko;
   const [picked, setTool] = useState<"pen" | "eraser" | "hand">("pen");
@@ -108,7 +139,28 @@ export const Pad = ({
   const loupe = useRef<LoupeHandle>(null);
   const [touched, setTouched] = useState(false);
   const artId = useId();
-  const pen = useMemo(() => penFor(card, level), [card, level]);
+  const pen = useMemo(() => penFor(card, level, angle), [card, level, angle]);
+  /** Where the card is on its way to its angle. */
+  const [seen, setSeen] = useState(angle);
+  const at = useRef(angle);
+  const still = useReducedMotion();
+  useEffect(() => {
+    let frame = 0;
+    let before = performance.now();
+    const step = (now: number) => {
+      const rest = angle - at.current;
+      const there = still || Math.abs(rest) < 0.1;
+      const passed = Math.max(0, now - before);
+      const by = there ? rest : rest * (1 - Math.exp(-passed / TURN_MS));
+      before = now;
+      at.current = there ? angle : at.current + by;
+      setSeen(at.current);
+      setShown((old) => along(old, by));
+      if (!there) frame = requestAnimationFrame(step);
+    };
+    if (at.current !== angle) frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [angle, still]);
 
   /** Where a pointer is on the card, and how big a screen pixel is there. */
   const spotOf = (event: { clientX: number; clientY: number }) => {
@@ -336,13 +388,19 @@ export const Pad = ({
     commit(before);
   };
 
+  const turnTo = (next: number) => {
+    setAim(null);
+    onAngle(next);
+  };
+
   return (
-    <div className="@container flex flex-col gap-4">
-      <Paper>
+    <>
+      <Paper className="lg:col-start-2 lg:row-start-2">
         <svg
           aria-label={t.padLabel}
           className={cn(
-            "h-full w-full touch-none select-none rounded-[inherit] [-webkit-touch-callout:none]",
+            "h-full w-full touch-none select-none [-webkit-touch-callout:none]",
+            CUT,
             tool === "pen" && "cursor-crosshair",
             tool === "eraser" && "cursor-cell",
             tool === "hand" && "cursor-grab active:cursor-grabbing"
@@ -358,6 +416,7 @@ export const Pad = ({
         >
           <g id={artId}>
             <CardArt
+              angle={seen}
               card={card}
               color={color}
               ink={ink.current}
@@ -374,6 +433,7 @@ export const Pad = ({
               strokeLinecap="round"
               strokeLinejoin="round"
               strokeWidth={11}
+              transform={turnBy(seen)}
             />
           )}
           {aim && aim.radius > 0 && (
@@ -389,8 +449,8 @@ export const Pad = ({
         </svg>
       </Paper>
       {touched && <Loupe ref={loupe} source={artId} />}
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <div className="flex flex-wrap gap-2 sm:gap-2.5">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 lg:col-start-1 lg:row-start-2 lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-y-5">
+        <div className="flex flex-wrap gap-2 sm:gap-2.5 lg:flex-col">
           <button
             aria-pressed={tool === "pen"}
             className={PILL}
@@ -413,22 +473,54 @@ export const Pad = ({
             className={cn(PILL, OFF)}
             disabled={!history.current.length}
             onClick={undo}
+            title={t.undo}
             type="button"
           >
             <Undo className={ICON} />
-            <span className="@max-2xl:sr-only">{t.undo}</span>
+            <span className={NAME}>{t.undo}</span>
           </button>
           <button
             className={cn(PILL, OFF)}
             disabled={!ink.current.size}
             onClick={clear}
+            title={t.clear}
             type="button"
           >
             <Trash className={ICON} />
-            <span className="@max-2xl:sr-only">{t.clear}</span>
+            <span className={NAME}>{t.clear}</span>
           </button>
         </div>
-        <div className="flex items-center gap-2">
+        <div className={DIAL}>
+          <button
+            aria-label={t.turnLeft}
+            className={ROUND_BUTTON}
+            onClick={() => turnTo(angle - TURN)}
+            title={t.turnLeft}
+            type="button"
+          >
+            <TurnLeft className={ICON} />
+          </button>
+          <button
+            aria-label={`${t.upright} (${angleOf(angle)}°)`}
+            className={AMOUNT}
+            disabled={!angleOf(angle)}
+            onClick={() => turnTo(Math.round(angle / 360) * 360)}
+            title={t.upright}
+            type="button"
+          >
+            {angleOf(angle)}°
+          </button>
+          <button
+            aria-label={t.turnRight}
+            className={ROUND_BUTTON}
+            onClick={() => turnTo(angle + TURN)}
+            title={t.turnRight}
+            type="button"
+          >
+            <TurnRight className={ICON} />
+          </button>
+        </div>
+        <div className={DIAL}>
           <button
             aria-label={t.zoomOut}
             className={cn(ROUND_BUTTON, OFF)}
@@ -441,7 +533,7 @@ export const Pad = ({
           </button>
           <button
             aria-label={t.wholeCard}
-            className="min-w-14 text-center font-bold text-sm tabular-nums"
+            className={AMOUNT}
             disabled={!zoomed}
             onClick={() => setShown(WHOLE)}
             title={t.wholeCard}
@@ -459,19 +551,21 @@ export const Pad = ({
           >
             <ZoomIn className={ICON} />
           </button>
-          {zoomed && (
-            <button
-              aria-pressed={tool === "hand"}
-              className={PILL}
-              onClick={() => setTool(tool === "hand" ? "pen" : "hand")}
-              type="button"
-            >
-              <Move className={ICON} />
-              {t.move}
-            </button>
-          )}
         </div>
+        {zoomed && (
+          <button
+            aria-pressed={tool === "hand"}
+            className={cn(PILL, "animate-pop-in max-lg:px-2.5")}
+            onClick={() => setTool(tool === "hand" ? "pen" : "hand")}
+            title={t.move}
+            type="button"
+          >
+            <Move className={ICON} />
+            <span className={NAME}>{t.move}</span>
+          </button>
+        )}
+        {children}
       </div>
-    </div>
+    </>
   );
 };

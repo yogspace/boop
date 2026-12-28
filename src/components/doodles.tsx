@@ -262,6 +262,30 @@ export const Undo = (props: Props) => (
   </svg>
 );
 
+/** Round it goes, clockwise … */
+export const TurnRight = (props: Props) => (
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    {...base({ strokeWidth: 2.4, ...props })}
+  >
+    <path d="M19.7 13.6C19 17.1 16 19.6 12.2 19.7C8 19.8 4.6 16.6 4.4 12.4C4.2 8.1 7.3 4.7 11.6 4.3C14.7 4 17.6 5.4 19.2 8.3" />
+    <path d="M19.9 3.7C20 5.3 19.8 6.9 19.5 8.5C17.9 8.6 16.4 8.4 14.8 8.1" />
+  </svg>
+);
+
+/** … and the other way round. */
+export const TurnLeft = (props: Props) => (
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    {...base({ strokeWidth: 2.4, ...props })}
+  >
+    <path d="M4.3 13.4C5 17 8.1 19.7 11.9 19.6C16.1 19.5 19.5 16.4 19.6 12.2C19.7 8 16.6 4.6 12.4 4.3C9.3 4.1 6.4 5.5 4.8 8.2" />
+    <path d="M4.2 3.6C4 5.2 4.2 6.8 4.5 8.4C6.1 8.6 7.7 8.4 9.2 8" />
+  </svg>
+);
+
 /** A bin – all of it goes. */
 export const Trash = (props: Props) => (
   <svg

@@ -16,8 +16,8 @@ import {
   wordKey,
 } from "@/features/words/word";
 import { DEFAULT_LOCALE, LOCALES, type Locale } from "@/i18n/config";
-import { isLevel, type Level } from "../card";
-import { offsets, packInk, readInk, unpackInk } from "../ink";
+import { isAngle, isLevel, type Level } from "../card";
+import { packInk, readInk, seenInk, unpackInk } from "../ink";
 import {
   CHANCE,
   DRAW_TIME,
@@ -52,6 +52,8 @@ type Hand = {
   level: Level;
   word: Word;
   ink: number[];
+  /** How far they turned their card, for this one drawing. */
+  angle: number;
   done: boolean;
 };
 
@@ -266,19 +268,15 @@ export const createKo = ({
       ...cardFor(state, member.id),
       word: dealt[i],
       ink: [],
+      angle: 0,
       done: false,
     }));
     enter(state, "draw");
   };
 
-  /** Only pieces the card shows at this level – the rest was never seen. */
-  const visible = (hand: Hand) => {
-    const card = cardOf(hand.seed);
-    const end = offsets(card)[card.shown[hand.level]];
-    return packInk(
-      new Set([...unpackInk(hand.ink)].filter((piece) => piece < end))
-    );
-  };
+  /** Only what the card shows, as it lies – the rest nobody can see. */
+  const visible = ({ seed, level, angle, ink }: Hand) =>
+    packInk(seenInk(cardOf(seed), level, angle, unpackInk(ink)));
 
   const toGuess = async (state: State, table: Table) => {
     for (const hand of state.hands) hand.ink = visible(hand);
@@ -443,8 +441,9 @@ export const createKo = ({
   /** Takes over a drawing as sent. */
   const takeInk = (hand: Hand, action: Record<string, unknown>) => {
     const ink = readInk(action.ink);
-    if (!ink) throw new RoomError("unknown");
+    if (!ink || !isAngle(action.angle)) throw new RoomError("unknown");
     hand.ink = ink;
+    hand.angle = action.angle;
   };
 
   return {
@@ -741,6 +740,7 @@ export const createKo = ({
         playing: Boolean(own),
         word: own ? wordIn(own.word, locale) : null,
         ink: phase === "draw" ? (own?.ink ?? []) : [],
+        angle: phase === "draw" ? (own?.angle ?? 0) : 0,
         players: state.hands.map(({ id, name, color, avatar, done }) => ({
           id,
           name,
@@ -756,6 +756,7 @@ export const createKo = ({
               avatar: hand.avatar,
               seed: hand.seed,
               level: hand.level,
+              angle: hand.angle,
               ink: hand.ink,
               ...(open && { word: wordIn(word, locale) }),
             }))
@@ -777,6 +778,7 @@ export const createKo = ({
                 avatar: hand.avatar,
                 seed: hand.seed,
                 level: hand.level,
+                angle: hand.angle,
                 ink: hand.ink,
                 word: wordIn(word, locale),
                 round,

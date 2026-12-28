@@ -10,7 +10,7 @@ import type { Locale } from "@/i18n/config";
 import { dictionaryOf } from "@/i18n/dictionaries";
 import { inkBox, inkPath, unpackInk } from "../ink";
 import type { KoView } from "../protocol";
-import { drawing, useCard } from "./sheet";
+import { drawing, turnBy, useCard } from "./sheet";
 
 type Piece = KoView["gallery"][number];
 
@@ -18,7 +18,7 @@ type Piece = KoView["gallery"][number];
 const Drawn = ({ piece, at }: { piece: Piece; at: number }) => {
   const card = useCard(piece.seed);
   const ink = useMemo(() => unpackInk(piece.ink), [piece.ink]);
-  const box = card && inkBox(card, piece.level, ink);
+  const box = card && inkBox(card, piece.level, piece.angle, ink);
   // Pinned up by hand, each a little askew, always the same way.
   const tilt = ((at * 37) % 9) - 4;
   return (
@@ -41,6 +41,7 @@ const Drawn = ({ piece, at }: { piece: Piece; at: number }) => {
             strokeLinecap="round"
             strokeLinejoin="round"
             strokeWidth={11}
+            transform={turnBy(piece.angle)}
             {...drawing(400 + Math.min(at, 20) * 140)}
           />
         )}

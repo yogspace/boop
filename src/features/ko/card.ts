@@ -4,6 +4,9 @@
  * (server/cards.ts): browsers round sines differently, and two players must
  * never see two different cards.
  *
+ * While drawing, the lines can be turned under the card's frame. So they are
+ * laid into a round reaching beyond it: however they lie, it is full of them.
+ *
  * The three densities are one card: the lines come in order, each laid into
  * the emptiest spot, and a density shows the first so many of them. So
  * moving the slider adds or takes away lines of the card one knows.
@@ -12,6 +15,28 @@
  */
 
 export const CARD = { width: 960, height: 720 } as const;
+/** What the lines turn around. */
+export const MIDDLE = { x: CARD.width / 2, y: CARD.height / 2 } as const;
+
+/** They turn in steps of so many degrees, clockwise. */
+export const TURN = 15;
+export const isAngle = (value: unknown): value is number =>
+  Number.isInteger(value) &&
+  (value as number) >= 0 &&
+  (value as number) < 360 &&
+  (value as number) % TURN === 0;
+/** The same angle within one full turn. */
+export const angleOf = (degrees: number) => ((degrees % 360) + 360) % 360;
+
+/** Where a point goes as the lines are turned. */
+export const turned = (degrees: number) => {
+  const cos = Math.cos((degrees * Math.PI) / 180);
+  const sin = Math.sin((degrees * Math.PI) / 180);
+  return (x: number, y: number) => ({
+    x: MIDDLE.x + (x - MIDDLE.x) * cos - (y - MIDDLE.y) * sin,
+    y: MIDDLE.y + (x - MIDDLE.x) * sin + (y - MIDDLE.y) * cos,
+  });
+};
 
 /** A line's points are this far apart. */
 export const STEP = 8;
@@ -29,11 +54,11 @@ export type Card = {
   shown: Record<Level, number>;
 };
 
-/** How much line a level has, all together. */
-const LENGTH: Record<Level, number> = { 1: 21_000, 2: 15_000, 3: 10_000 };
+/** How much line a level has, all together – half of it is in the frame. */
+const LENGTH: Record<Level, number> = { 1: 42_000, 2: 30_000, 3: 20_000 };
 
-/** Nothing runs into the card's frame. */
-const EDGE = 16;
+/** So far from the middle the lines go: a bit beyond the frame's corners. */
+const REACH = Math.hypot(MIDDLE.x, MIDDLE.y) + 40;
 
 /** A seeded random number generator (mulberry32). */
 export const seeded = (seed: number) => {
@@ -77,7 +102,7 @@ const field = () => {
 };
 
 const inside = (x: number, y: number) =>
-  x > EDGE && y > EDGE && x < CARD.width - EDGE && y < CARD.height - EDGE;
+  Math.hypot(x - MIDDLE.x, y - MIDDLE.y) < REACH;
 
 export const makeCard = (seed: number): Card => {
   const random = seeded(seed);
@@ -96,12 +121,15 @@ export const makeCard = (seed: number): Card => {
   /** The emptiest of some random spots. */
   const emptySpot = () => {
     let best = { x: 0, y: 0, room: -1 };
-    for (let i = 0; i < 30; i++) {
-      const x = between(EDGE * 2, CARD.width - EDGE * 2);
-      const y = between(EDGE * 2, CARD.height - EDGE * 2);
+    for (let i = 0; i < 45; i++) {
+      const way = between(0, 2 * Math.PI);
+      const far = Math.sqrt(random()) * (REACH - STEP);
+      const x = MIDDLE.x + Math.cos(way) * far;
+      const y = MIDDLE.y + Math.sin(way) * far;
       let room = 160;
       for (const { distance } of laid.near(x, y, 160)) {
         room = Math.min(room, distance);
+        if (room <= best.room) break;
       }
       if (room > best.room) best = { x, y, room };
     }
@@ -169,7 +197,7 @@ export const makeCard = (seed: number): Card => {
   const lines: number[][] = [];
   const shown: Record<Level, number> = { 1: 0, 2: 0, 3: 0 };
   let total = 0;
-  for (let tries = 0; total < LENGTH[1] && tries < 600; tries++) {
+  for (let tries = 0; total < LENGTH[1] && tries < 1200; tries++) {
     const spot = emptySpot();
     let points: Point[];
     if (random() < 0.28) {

@@ -3,12 +3,13 @@
 import { AnimatePresence, m } from "motion/react";
 import { useMemo } from "react";
 import { SPRING } from "@/components/motion";
+import { cn } from "@/lib/cn";
 import { CARD, type Card, type Level } from "../card";
 import { lineDots } from "../ink";
-import { Paper, useCard } from "./sheet";
+import { CUT, Paper, useCard } from "./sheet";
 
 /** Between one line and the next as they come and go (ms). */
-const STAGGER = 14;
+const STAGGER = 9;
 
 /**
  * Every line by itself: a new card's come one after the other, and so do
@@ -67,7 +68,7 @@ export const DealtCard = ({
           <Paper className={className}>
             <svg
               aria-label={label}
-              className="h-full w-full"
+              className={cn("h-full w-full", CUT)}
               role="img"
               viewBox={`0 0 ${CARD.width} ${CARD.height}`}
             >

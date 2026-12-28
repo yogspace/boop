@@ -1,4 +1,4 @@
-import type { Card, Level } from "./card";
+import { CARD, type Card, type Level, turned } from "./card";
 
 /**
  * What is drawn on a card: which of its lines' pieces are inked. A piece is
@@ -37,7 +37,7 @@ export const unpackInk = (runs: readonly number[]): Set<number> => {
 };
 
 /** No card has more pieces. */
-const MOST = 4000;
+const MOST = 8000;
 
 /** Runs as a browser sent them – null for anything that isn't. */
 export const readInk = (value: unknown): number[] | null => {
@@ -88,18 +88,28 @@ export const inkPath = (card: Card, level: Level, ink: Ink): string => {
   return d;
 };
 
-/** The square around what is drawn, as a viewBox. Null for no drawing. */
-export const inkBox = (card: Card, level: Level, ink: Ink): string | null => {
+/**
+ * The square around what is drawn on the turned card, as a viewBox. Null for
+ * no drawing.
+ */
+export const inkBox = (
+  card: Card,
+  level: Level,
+  angle: number,
+  ink: Ink
+): string | null => {
+  const turn = turned(angle);
   let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
   let piece = 0;
   for (const line of card.lines.slice(0, card.shown[level])) {
     for (let i = 0; i < line.length / 2 - 1; i++, piece++) {
       if (!ink.has(piece)) continue;
       for (const n of [i, i + 1]) {
-        left = Math.min(left, line[n * 2]);
-        right = Math.max(right, line[n * 2]);
-        top = Math.min(top, line[n * 2 + 1]);
-        bottom = Math.max(bottom, line[n * 2 + 1]);
+        const { x, y } = turn(line[n * 2], line[n * 2 + 1]);
+        left = Math.min(left, x);
+        right = Math.max(right, x);
+        top = Math.min(top, y);
+        bottom = Math.max(bottom, y);
       }
     }
   }
@@ -125,30 +135,55 @@ type Piece = {
 
 export type Spot = { x: number; y: number };
 
-const CELL = 32;
-
-/** A card's pieces at a level, ready to be found by where they are. */
-export const penFor = (card: Card, level: Level) => {
-  const cells = new Map<string, Piece[]>();
-  const starts = offsets(card);
+/** The pieces to be seen in the frame, with the card turned like this. */
+const inFrame = (card: Card, level: Level, angle: number): Piece[] => {
+  const turn = turned(angle);
+  const found: Piece[] = [];
+  let id = 0;
   card.lines.slice(0, card.shown[level]).forEach((line, n) => {
-    for (let i = 0; i < line.length / 2 - 1; i++) {
-      const [ax, ay, bx, by] = line.slice(i * 2, i * 2 + 4);
-      const length = Math.hypot(bx - ax, by - ay) || 1;
-      const piece: Piece = {
-        id: starts[n] + i,
-        line: n,
-        x: (ax + bx) / 2,
-        y: (ay + by) / 2,
-        dx: (bx - ax) / length,
-        dy: (by - ay) / length,
-      };
-      const key = `${Math.floor(piece.x / CELL)},${Math.floor(piece.y / CELL)}`;
-      const cell = cells.get(key);
-      if (cell) cell.push(piece);
-      else cells.set(key, [piece]);
+    let from = turn(line[0], line[1]);
+    for (let i = 1; i < line.length / 2; i++, id++) {
+      const to = turn(line[i * 2], line[i * 2 + 1]);
+      const length = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+      const x = (from.x + to.x) / 2;
+      const y = (from.y + to.y) / 2;
+      if (x > 0 && y > 0 && x < CARD.width && y < CARD.height) {
+        const dx = (to.x - from.x) / length;
+        const dy = (to.y - from.y) / length;
+        found.push({ id, line: n, x, y, dx, dy });
+      }
+      from = to;
     }
   });
+  return found;
+};
+
+/** What is left of a drawing in the frame, with the card turned like this. */
+export const seenInk = (
+  card: Card,
+  level: Level,
+  angle: number,
+  ink: Ink
+): Set<number> =>
+  new Set(
+    inFrame(card, level, angle).flatMap(({ id }) => (ink.has(id) ? id : []))
+  );
+
+const CELL = 32;
+
+/**
+ * A card's pieces at a level, ready to be found by where they are with the
+ * card turned.
+ */
+export const penFor = (card: Card, level: Level, angle = 0) => {
+  const cells = new Map<string, Piece[]>();
+  const starts = offsets(card);
+  for (const piece of inFrame(card, level, angle)) {
+    const key = `${Math.floor(piece.x / CELL)},${Math.floor(piece.y / CELL)}`;
+    const cell = cells.get(key);
+    if (cell) cell.push(piece);
+    else cells.set(key, [piece]);
+  }
 
   const near = (x: number, y: number, radius: number) => {
     const found: { piece: Piece; distance: number }[] = [];
