@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { GAMES } from "@/features/games/list";
 import { legalPath } from "@/features/legal/links";
 import { LOCALES } from "@/i18n/config";
 import { serverUrl } from "@/lib/server-url";
@@ -23,7 +24,7 @@ const sitemap = (): MetadataRoute.Sitemap => {
     }));
   return [
     ...page((locale) => `/${locale}`, 1),
-    ...page((locale) => `/${locale}/register`, 0.6),
+    ...GAMES.flatMap((game) => page((locale) => `/${locale}/${game}`, 0.8)),
     ...page(legalPath, 0.3),
   ];
 };

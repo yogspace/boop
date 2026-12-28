@@ -1,9 +1,7 @@
 import { LOCALES, type Locale } from "./config";
-import { appTexts } from "./dictionaries/app";
-import { authTexts } from "./dictionaries/auth";
-import { cardTexts } from "./dictionaries/card";
 import { contactTexts } from "./dictionaries/contact";
-import { mailTexts } from "./dictionaries/mail";
+import { koTexts } from "./dictionaries/ko";
+import { roomTexts } from "./dictionaries/rooms";
 import { siteTexts } from "./dictionaries/site";
 import { build, type Flat, flatten, type Resolved, type Shape } from "./flat";
 import { checkPlaceholders, type Placeholders } from "./template";
@@ -11,12 +9,12 @@ import { checkPlaceholders, type Placeholders } from "./template";
 /**
  * Every text of the site and the app, per language – as the code writes
  * them. German is the shape; English must have the same keys (checked by
- * its type, `Shape`). Not here: the stamp colors' names – they come with
- * the colors, from the CMS (features/calendar/palette.ts).
+ * its type, `Shape`). Not here: the words to draw – Content → Words
+ * (features/words).
  *
- * The texts are in dictionaries/, by area – site, auth, app (its sections
- * in app-*.ts), card, contact, mail – German and English side by side;
- * here they are put together, in that order, which is the CMS's too.
+ * The texts are in dictionaries/, by area – site, rooms, each game, contact –
+ * German and English side by side; here they are put together, in that
+ * order, which is the CMS's too.
  *
  * What the pages show comes from the CMS: the “Translations” global
  * (features/translations) has a field per key here and wins where it is
@@ -50,11 +48,9 @@ import { checkPlaceholders, type Placeholders } from "./template";
 
 const de = {
   ...siteTexts.de,
-  ...authTexts.de,
-  ...appTexts.de,
-  ...cardTexts.de,
+  ...roomTexts.de,
+  ...koTexts.de,
   ...contactTexts.de,
-  ...mailTexts.de,
 };
 
 /** The texts as the pages read them – a template is what it makes. */
@@ -63,11 +59,9 @@ export type Dictionary = Resolved<typeof de>;
 /** Same keys as German, its own texts – of a template only the wording(s). */
 const en: Shape<typeof de> = {
   ...siteTexts.en,
-  ...authTexts.en,
-  ...appTexts.en,
-  ...cardTexts.en,
+  ...roomTexts.en,
+  ...koTexts.en,
   ...contactTexts.en,
-  ...mailTexts.en,
 };
 
 // ── The texts in use ────────────────────────────────────────────────────────
@@ -131,8 +125,7 @@ export const usableTexts = (texts: unknown): Texts => {
 };
 
 /**
- * The CMS's texts in use – one set for everybody, like the stamp colors
- * (features/calendar/palette.ts). Set while rendering: in the browser and
+ * The CMS's texts in use – one set for everybody. Set while rendering: in the browser and
  * for client components on the server by `TextsProvider`, for server
  * components by `getDictionary` (features/translations).
  */

@@ -7,7 +7,7 @@ import { expireAll } from "@/lib/cache";
 /**
  * Renders every page anew on its next request (lib/cache.ts, `expireAll`).
  * Called once after each deploy (scripts/refresh-pages.sh): the image is
- * built without a database, so its pages carry the code's colors and texts
+ * built without a database, so its pages carry the code's address and texts
  * – without this they would stay so until “Site” or “Translations” is saved
  * in the admin.
  *

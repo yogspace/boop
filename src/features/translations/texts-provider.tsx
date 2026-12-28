@@ -9,7 +9,7 @@ import { setTexts, type Texts } from "@/i18n/dictionaries";
  * the one in the browser already have them, so no text flashes, and the
  * static app page carries them – offline too, from the service worker's
  * copy. Setting the same texts again changes nothing (dictionaries.ts), so
- * rendering twice is fine. Like `PaletteProvider` for the stamp colors.
+ * rendering twice is fine.
  *
  * Server components render before this: they `await getDictionary(locale)`
  * (get-texts.ts) instead.

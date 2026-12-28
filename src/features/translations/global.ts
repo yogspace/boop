@@ -23,8 +23,6 @@ import { translationFields } from "./tree";
 export const Translations: GlobalConfig = {
   slug: "translations",
   label: "Translations",
-  // Explicit: accounts are logged-in Payload users too, and Payload's
-  // default would let any of them write here.
   access: { read: anyone, readVersions: adminOnly, update: adminOnly },
   hooks: expireOnChange(TAGS.texts),
   admin: {

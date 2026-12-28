@@ -4,7 +4,7 @@
  * worked out for the element's size and corners, laid on it as a
  * `clip-path`. A path stays a path – smooth, round at the ends, sharp at any
  * zoom on any screen – and the colors stay in CSS: the ink, the fill's
- * variable (a calendar's tint, a hover's grey).
+ * variable (a hover's grey).
  *
  * Why paths: the marker used to be SVG filters (feTurbulence and
  * feDisplacementMap) on a plain border – and a filter pushes the box's

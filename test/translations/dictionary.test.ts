@@ -1,6 +1,5 @@
 import type { Field } from "payload";
 import { afterEach, describe, expect, it } from "vitest";
-import { reminderMessage, stampedMessage } from "../../src/features/push/rules";
 import {
   TRANSLATION_DEFAULTS,
   TRANSLATION_KEYS,
@@ -49,13 +48,12 @@ describe("the dictionary in the CMS", () => {
     expect(new Set(paths).size).toBe(paths.length);
   });
 
-  it("has a few hundred of them, lists and templates included", () => {
-    expect(TRANSLATION_KEYS.length).toBeGreaterThan(250);
-    expect(TRANSLATION_KEYS).toContain("app.months.11");
-    expect(TRANSLATION_KEYS).toContain("landing.features.3.text");
-    expect(TRANSLATION_KEYS).toContain("app.hello.named");
-    expect(TRANSLATION_KEYS).toContain("app.push.reminderBody.many");
-    expect(TRANSLATION_KEYS).toContain("auth.invite.invalid");
+  it("has them all, lists and templates included", () => {
+    expect(TRANSLATION_KEYS.length).toBeGreaterThan(100);
+    expect(TRANSLATION_KEYS).toContain("ko.how.2");
+    expect(TRANSLATION_KEYS).toContain("games.ko.name");
+    expect(TRANSLATION_KEYS).toContain("ko.revealTitle.many");
+    expect(TRANSLATION_KEYS).toContain("rooms.errors.gone");
   });
 
   it("has English for every German key – lists as long", () => {
@@ -84,112 +82,75 @@ describe("the dictionary in the CMS", () => {
 describe("the texts in use", () => {
   it("are the code's to begin with", () => {
     const t = dictionaryOf("de");
-    expect(t.app.hello("Anna")).toBe("Hallo Anna!");
-    expect(t.app.hello("")).toBe("Hallo!");
-    expect(t.app.pending(1)).toBe("1 Änderung wartet");
-    expect(t.app.pending(3)).toBe("3 Änderungen warten");
-    expect(t.auth.invite.invalid).toMatch("nach 14 Tagen");
-    expect(t.app.share.invited("a@b.de")).toMatch("a@b.de");
-    expect(t.app.share.invited("a@b.de")).toMatch("14 Tage");
-    expect(t.app.months).toHaveLength(12);
-    expect(dictionaryOf("en").app.months[0]).toBe("January");
-    expect(dictionaryOf("en").auth.invite.expired("")).toBe(
-      "Invitations are valid for 14 days – this one has expired, sorry. Just ask for a new one."
-    );
+    expect(t.rooms.doorTitle("BKRTM")).toBe("Team BKRTM");
+    expect(t.ko.votes(1)).toBe("1 Stimme");
+    expect(t.ko.votes(3)).toBe("3 Stimmen");
+    expect(t.ko.how).toHaveLength(3);
+    expect(dictionaryOf("en").ko.levels[0]).toBe("easy");
   });
 
   it("are the CMS's where it has one that fits", () => {
     setTexts({
       de: {
-        "app.lead": "Na, welcher Tag?",
-        "app.months.0": "Jänner",
-        "app.pending.many": "{n} Dinge warten",
-        "landing.features.0.title": "Deine Stempel",
+        "ko.start": "Kritzelt los!",
+        "ko.levels.0": "babyleicht",
+        "ko.votes.many": "{n} Leute dafür",
       },
-      en: { "app.hello.named": "Hey {name}!" },
+      en: { "rooms.doorTitle": "Crew {code}" },
     });
-    const de = dictionaryOf("de");
-    expect(de.app.lead).toBe("Na, welcher Tag?");
-    expect(de.app.months[0]).toBe("Jänner");
-    expect(de.app.months[1]).toBe("Februar");
-    expect(de.app.pending(3)).toBe("3 Dinge warten");
-    expect(de.app.pending(1)).toBe("1 Änderung wartet");
-    expect(de.landing.features[0].title).toBe("Deine Stempel");
-    expect(de.landing.features[0].text).toMatch("Kritzel");
-    expect(dictionaryOf("en").app.hello("Anna")).toBe("Hey Anna!");
-    expect(dictionaryOf("en").app.lead).toBe("Which day gets a boop today?");
+    const { ko } = dictionaryOf("de");
+    expect(ko.start).toBe("Kritzelt los!");
+    expect(ko.levels[0]).toBe("babyleicht");
+    expect(ko.levels[1]).toBe("mittel");
+    expect(ko.votes(3)).toBe("3 Leute dafür");
+    expect(ko.votes(1)).toBe("1 Stimme");
+    expect(dictionaryOf("en").rooms.doorTitle("X")).toBe("Crew X");
+    expect(dictionaryOf("en").ko.start).toBe("Let's go");
   });
 
   it("fall back to the code's where the CMS's doesn't fit", () => {
     setTexts({
       de: {
-        "app.hello.named": "Hallo {vorname}!",
-        "app.pending.many": "Ein paar Änderungen warten",
-        "app.lead": "   ",
-        "app.gone": "Weg",
-        "app.months.12": "Dreizehnter",
+        "rooms.doorTitle": "Team {kode}",
+        "ko.votes.many": "Ein paar Stimmen",
+        "ko.start": "   ",
+        "ko.gone": "Weg",
+        "ko.levels.3": "unmöglich",
       },
     });
-    const de = dictionaryOf("de");
-    expect(de.app.hello("Anna")).toBe("Hallo Anna!");
-    expect(de.app.pending(3)).toBe("3 Änderungen warten");
-    expect(de.app.lead).toBe("Welcher Tag bekommt heute einen Boop?");
-    expect(de.app.months).toHaveLength(12);
-    expect(de.app).not.toHaveProperty("gone");
+    const t = dictionaryOf("de");
+    expect(t.rooms.doorTitle("X")).toBe("Team X");
+    expect(t.ko.votes(3)).toBe("3 Stimmen");
+    expect(t.ko.start).toBe("Los geht's");
+    expect(t.ko.levels).toHaveLength(3);
+    expect(t.ko).not.toHaveProperty("gone");
   });
 
   it("a page carries only what differs from the code and fits", () => {
     expect(
       usableTexts({
         de: {
-          "app.lead": "Welcher Tag bekommt heute einen Boop?",
-          "app.loading": "Lädt …",
-          "app.hello.named": "Hallo {wer}!",
+          "ko.start": "Los geht's",
+          "ko.pen": "Marker",
+          "rooms.doorTitle": "Team {wer}",
           nope: "x",
         },
         en: {},
-        fr: { "app.lead": "Quel jour ?" },
+        fr: { "ko.pen": "Feutre" },
       })
-    ).toEqual({ de: { "app.loading": "Lädt …" } });
+    ).toEqual({ de: { "ko.pen": "Marker" } });
     expect(usableTexts(null)).toEqual({});
-    expect(fits("app.hello.named", "Moin {name}")).toBe(true);
-    expect(fits("app.hello.named", "Moin")).toBe(false);
+    expect(fits("rooms.doorTitle", "Crew {code}")).toBe(true);
+    expect(fits("rooms.doorTitle", "Crew")).toBe(false);
   });
 
   it("stay the same object while the texts do", () => {
-    setTexts({ de: { "app.lead": "Na?" } });
+    setTexts({ de: { "ko.pen": "Marker" } });
     const first = dictionaryOf("de");
-    setTexts({ de: { "app.lead": "Na?" } });
+    setTexts({ de: { "ko.pen": "Marker" } });
     expect(dictionaryOf("de")).toBe(first);
-    setTexts({ de: { "app.lead": "Na, du?" } });
+    setTexts({ de: { "ko.pen": "Edding" } });
     expect(dictionaryOf("de")).not.toBe(first);
-    expect(dictionaryOf("de").app.lead).toBe("Na, du?");
-  });
-
-  it("reach the notifications, when the server hands them over", () => {
-    setTexts({
-      de: {
-        "app.push.stampedBody": "{name} war in „{calendar}“ fleißig.",
-        "app.push.reminderBody.quote": "»{name}«",
-      },
-    });
-    const t = dictionaryOf("de").app.push;
-    expect(
-      stampedMessage(
-        "de",
-        { name: "Anna", calendar: { id: "c1", name: "Familie" } },
-        t
-      ).body
-    ).toBe("Anna war in „Familie“ fleißig.");
-    expect(
-      reminderMessage(
-        "de",
-        [
-          { id: "c1", name: "Familie" },
-          { id: "c2", name: "Sport" },
-        ],
-        t
-      ).body
-    ).toBe("»Familie« und »Sport« warten noch auf deinen Stempel.");
+    expect(dictionaryOf("de").ko.pen).toBe("Edding");
   });
 });

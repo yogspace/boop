@@ -34,8 +34,8 @@ import {
 } from "./parts";
 
 /** The two actions that stand beside the page views at the top. */
-const isStamp = (row: { name: string }) => row.name === "stamp-placed";
-const isDay = (row: { name: string }) => row.name === "day-opened";
+const isTeam = (row: { name: string }) => row.name === "team-opened";
+const isGame = (row: { name: string }) => row.name === "game-started";
 
 /**
  * The range from the sidebar at a glance: key figures with their course,
@@ -60,8 +60,8 @@ export const AnalyticsOverview = () => {
   const viewsBefore = earlier(data.views);
   const actionsBefore = earlier(data.actions);
 
-  const stamps = actions.filter(isStamp);
-  const days = actions.filter(isDay);
+  const teams = actions.filter(isTeam);
+  const games = actions.filter(isGame);
   const [topPage] = tally(views.map((row) => row.path));
   // Without internal navigation – it says nothing about where people came
   // from.
@@ -124,18 +124,18 @@ export const AnalyticsOverview = () => {
           <Sparkline values={counts} />
         </StatTile>
         <StatTile
-          label="Stamps placed"
-          value={stamps.length}
-          {...versus(stamps.length, actionsBefore?.filter(isStamp).length)}
+          label="Teams opened"
+          value={teams.length}
+          {...versus(teams.length, actionsBefore?.filter(isTeam).length)}
         >
-          <Sparkline values={countInSlots(slots, stamps)} />
+          <Sparkline values={countInSlots(slots, teams)} />
         </StatTile>
         <StatTile
-          label="Days opened"
-          value={days.length}
-          {...versus(days.length, actionsBefore?.filter(isDay).length)}
+          label="Games started"
+          value={games.length}
+          {...versus(games.length, actionsBefore?.filter(isGame).length)}
         >
-          <Sparkline values={countInSlots(slots, days)} />
+          <Sparkline values={countInSlots(slots, games)} />
         </StatTile>
         <StatTile
           detail={

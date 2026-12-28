@@ -84,7 +84,7 @@ describe("device-class", () => {
     expect(sourceOf("https://www.google.de/search?q=x", "boop.example")).toBe(
       "Google"
     );
-    expect(sourceOf("https://boop.example/de/app", "boop.example")).toBe(
+    expect(sourceOf("https://boop.example/de/ko", "boop.example")).toBe(
       "internal"
     );
     expect(sourceOf("https://example.org/a/b?c", "boop.example")).toBe(
@@ -97,37 +97,36 @@ describe("page-names", () => {
   it("names the site's pages per locale", () => {
     expect(pathName("/de")).toEqual({ label: "Home", locale: "de" });
     expect(pathName("/en/")).toEqual({ label: "Home", locale: "en" });
-    expect(pathName("/en/app")).toEqual({ label: "App", locale: "en" });
-    expect(pathName("/de/register")).toEqual({
-      label: "Sign up",
-      locale: "de",
+    expect(pathName("/en/ko")).toEqual({
+      label: "Kritzel-Omen",
+      locale: "en",
     });
-    expect(pathName("/de/forgot-password", "de")).toEqual({
-      label: "Passwort vergessen",
+    expect(pathName("/de/legal", "de")).toEqual({
+      label: "Rechtliches",
       locale: "de",
     });
   });
 
   it("leaves unknown paths and locales alone", () => {
-    expect(pathName("/fr/app")).toBeNull();
+    expect(pathName("/fr/ko")).toBeNull();
     expect(pathName("/de/wp-admin")).toBeNull();
-    expect(pathName("/de/app/extra")).toBeNull();
+    expect(pathName("/de/ko/extra")).toBeNull();
     expect(pathLabel("/wp-login.php")).toBe("/wp-login.php");
   });
 
   it("labels with the locale in capitals", () => {
     expect(pathLabel("/en/legal")).toBe("Legal (EN)");
-    expect(pathLabel("/de/verify", "de")).toBe("Bestätigen (DE)");
+    expect(pathLabel("/de/legal", "de")).toBe("Rechtliches (DE)");
   });
 });
 
 describe("actions", () => {
   it("knows its names and labels", () => {
-    expect(isActionName("stamp-placed")).toBe(true);
+    expect(isActionName("team-opened")).toBe(true);
     expect(isActionName("toString")).toBe(false);
     expect(isActionName(42)).toBe(false);
-    expect(actionLabel("day-opened")).toBe("Days opened");
-    expect(actionLabel("day-opened", "de")).toBe("Tage geöffnet");
+    expect(actionLabel("game-started")).toBe("Games started");
+    expect(actionLabel("game-started", "de")).toBe("Spiele gestartet");
     expect(actionLabel("gone-action")).toBe("gone-action");
   });
 
@@ -139,15 +138,14 @@ describe("actions", () => {
 
   it("groups in the fixed order, unknown names last", () => {
     expect(
-      groupActions(["export-image", "gone-action", "stamp-placed", "login"])
+      groupActions(["game-started", "gone-action", "team-opened"])
     ).toEqual([
-      { title: "Accounts", names: ["login"] },
-      { title: "Stamps", names: ["stamp-placed"] },
-      { title: "Export", names: ["export-image"] },
+      { title: "Teams", names: ["team-opened"] },
+      { title: "Games", names: ["game-started"] },
       { title: "Other", names: ["gone-action"] },
     ]);
-    expect(groupActions(["stamp-created"], "de")).toEqual([
-      { title: "Stempel", names: ["stamp-created"] },
+    expect(groupActions(["word-suggested"], "de")).toEqual([
+      { title: "Spiele", names: ["word-suggested"] },
     ]);
   });
 });

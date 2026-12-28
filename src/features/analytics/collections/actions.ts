@@ -3,7 +3,7 @@ import { adminOnly } from "@/access";
 import { ACTION_NAMES } from "../actions";
 
 /**
- * What people do – one row per action (a stamp placed, a calendar shared …),
+ * What people do – one row per action (a team opened, a game started …),
  * with the page it happened on and the device class. Anonymous like the page
  * views (see there): no IP, no identifier, nothing linking two rows – and
  * never who did it.

@@ -16,7 +16,7 @@ import { inWindow, rangeWindow, useAnalytics } from "./data";
 import { fmt, Loading, MUTED, Note, TEXT } from "./parts";
 
 /**
- * What people did: accounts, calendars, stamps, export – in the range from
+ * What people did: teams and games – in the range from
  * the sidebar (or the hour or day chosen in the chart), each against the
  * same span before. Where it happened, and on which devices.
  */

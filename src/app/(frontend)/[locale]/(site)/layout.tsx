@@ -1,14 +1,11 @@
 import type { ReactNode } from "react";
 import { LocaleSwitch } from "@/components/locale-switch";
 import { SiteFooter } from "@/components/site-footer";
-import { LinkButton, Logo } from "@/components/ui";
-import { AccountButton } from "@/features/accounts/account-button";
-import { ONLY_SIGNED_IN, ONLY_SIGNED_OUT } from "@/features/accounts/signed-in";
+import { Logo } from "@/components/ui";
 import { getSite } from "@/features/site/get-site";
 import { Link } from "@/features/transitions/link";
 import { getDictionary } from "@/features/translations/get-texts";
 import { isLocale } from "@/i18n/config";
-import { cn } from "@/lib/cn";
 
 // No `dynamicParams = false`: a page whose cache tag was expired (saving
 // “Site” or the legal text in the admin – lib/cache.ts) has to be rendered
@@ -16,7 +13,7 @@ import { cn } from "@/lib/cn";
 // than the built ones never gets here: the proxy sends it to one, and the
 // language's frame ([locale]/layout.tsx) says notFound().
 
-/** The public pages' frame: logo and the ways in on top, the footer below. */
+/** The public pages' frame: logo and languages on top, the footer below. */
 const SiteLayout = async ({
   children,
   params,
@@ -38,37 +35,7 @@ const SiteLayout = async ({
         <Link aria-label={t.nav.home} href={`/${locale}`}>
           <Logo className="text-[32px]" />
         </Link>
-        <nav className="flex items-center gap-2">
-          <LocaleSwitch className="mr-1" locale={locale} />
-          {/* Logged in on this device: the way into the app instead. */}
-          <LinkButton
-            className={ONLY_SIGNED_OUT}
-            href={`/${locale}/login`}
-            size="sm"
-            variant="ghost"
-          >
-            {t.nav.login}
-          </LinkButton>
-          <LinkButton
-            className={cn("max-sm:hidden", ONLY_SIGNED_OUT)}
-            href={`/${locale}/register`}
-            size="sm"
-          >
-            {t.nav.register}
-          </LinkButton>
-          {/* On a phone the bar is full – there it is in the account's menu.
-              (A box of its own: “logged in” would outweigh `max-sm:hidden`.) */}
-          <span className="max-sm:hidden">
-            <LinkButton
-              className={ONLY_SIGNED_IN}
-              href={`/${locale}/app`}
-              size="sm"
-            >
-              {t.nav.openApp}
-            </LinkButton>
-          </span>
-          <AccountButton locale={locale} />
-        </nav>
+        <LocaleSwitch locale={locale} />
       </header>
       <main className="flex-1">{children}</main>
       <SiteFooter

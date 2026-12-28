@@ -4,24 +4,11 @@
  * browser can use it too.
  */
 const ACTIONS = {
-  "account-created": { en: "Accounts created", de: "Konten angelegt" },
-  "account-verified": { en: "Accounts verified", de: "Konten bestätigt" },
-  login: { en: "Logins", de: "Anmeldungen" },
-  logout: { en: "Logouts", de: "Abmeldungen" },
-  "password-reset-requested": {
-    en: "Password resets requested",
-    de: "Passwort-Resets angefordert",
-  },
-  "password-reset": { en: "Passwords reset", de: "Passwörter zurückgesetzt" },
-  "calendar-created": { en: "Calendars created", de: "Kalender erstellt" },
-  "calendar-shared": { en: "Calendars shared", de: "Kalender geteilt" },
-  "day-opened": { en: "Days opened", de: "Tage geöffnet" },
-  "stamp-created": { en: "Stamps drawn", de: "Stempel gezeichnet" },
-  "stamp-placed": { en: "Stamps placed", de: "Stempel gesetzt" },
-  "card-created": { en: "Cards sent", de: "Karten verschickt" },
-  "card-taken": { en: "Cards taken", de: "Karten übernommen" },
-  "export-table": { en: "Exported as table", de: "Als Tabelle exportiert" },
-  "export-image": { en: "Exported as picture", de: "Als Bild exportiert" },
+  "team-opened": { en: "Teams opened", de: "Teams eröffnet" },
+  "team-joined": { en: "Teams joined", de: "Teams beigetreten" },
+  "game-started": { en: "Games started", de: "Spiele gestartet" },
+  "game-finished": { en: "Games finished", de: "Spiele beendet" },
+  "word-suggested": { en: "Words suggested", de: "Wörter vorgeschlagen" },
 } as const;
 
 export type ActionName = keyof typeof ACTIONS;
@@ -33,7 +20,7 @@ export const ACTION_NAMES = Object.keys(ACTIONS) as ActionName[];
 export const isActionName = (value: unknown): value is ActionName =>
   typeof value === "string" && Object.hasOwn(ACTIONS, value);
 
-/** “Stamps placed” – the name itself for anything unknown (older rows). */
+/** “Games started” – the name itself for anything unknown (older rows). */
 export const actionLabel = (name: string, lang: Lang = "en") =>
   isActionName(name) ? ACTIONS[name][lang] : name;
 
@@ -46,27 +33,12 @@ export const ACTION_GROUPS: {
   names: ActionName[];
 }[] = [
   {
-    title: { en: "Accounts", de: "Konten" },
-    names: [
-      "account-created",
-      "account-verified",
-      "login",
-      "logout",
-      "password-reset-requested",
-      "password-reset",
-    ],
+    title: { en: "Teams", de: "Teams" },
+    names: ["team-opened", "team-joined"],
   },
   {
-    title: { en: "Calendars", de: "Kalender" },
-    names: ["calendar-created", "calendar-shared", "day-opened"],
-  },
-  {
-    title: { en: "Stamps", de: "Stempel" },
-    names: ["stamp-created", "stamp-placed", "card-created", "card-taken"],
-  },
-  {
-    title: { en: "Export", de: "Export" },
-    names: ["export-table", "export-image"],
+    title: { en: "Games", de: "Spiele" },
+    names: ["game-started", "game-finished", "word-suggested"],
   },
 ];
 

@@ -2,10 +2,7 @@ import { NextResponse } from "next/server";
 import type { BasePayload } from "payload";
 import { isAdmin } from "@/access";
 
-/**
- * An admin session on this request? Someone logged in with a site account is
- * a visitor like any other – only the admins (`users`) are the owner.
- */
+/** An admin session on this request? */
 export const isAdminRequest = async (
   payload: BasePayload,
   headers: Headers

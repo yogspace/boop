@@ -12,7 +12,7 @@ import { cn } from "@/lib/cn";
 /**
  * The languages, in the bar on top of every page. Changing one keeps the
  * page: only the language at the front of the address is swapped – the rest
- * (a calendar in the app, a link's token) stays. The one in use is
+ * (a team code) stays. The one in use is
  * underlined; the line slides over to the one picked at once.
  *
  * A page whose words come from the server is loaded anew in the other

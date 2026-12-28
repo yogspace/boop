@@ -1,6 +1,5 @@
 import type { Field, GlobalConfig } from "payload";
 import { adminOnly } from "@/access";
-import { accountTotals } from "./account-totals";
 
 /** A view of the admin as a field of its own (`ui`: no data). */
 const view = (name: string, Field: string): Field => ({
@@ -13,8 +12,7 @@ const ADMIN = "@/features/analytics/admin";
 
 /**
  * The statistics in the admin. The views read the anonymous page views and
- * actions over the REST API (admin/data.ts), the accounts as totals from the
- * server (account-totals.ts, admin/accounts.tsx); data of its own is only
+ * actions over the REST API (admin/data.ts); data of its own is only
  * what steers the mail report (interval, last sent) and the token of the
  * excluded devices.
  *
@@ -28,12 +26,10 @@ export const Analytics: GlobalConfig = {
     read: adminOnly,
     update: adminOnly,
   },
-  // The accounts' numbers, counted on the server (account-totals.ts).
-  endpoints: [accountTotals],
   admin: {
     group: "Analytics",
     description:
-      "Anonymous page views and actions (no IP, nothing stored on visitors' devices), and accounts as totals only. The time range in the sidebar applies to every section.",
+      "Anonymous page views and actions (no IP, nothing stored on visitors' devices). The time range in the sidebar applies to every section.",
   },
   fields: [
     {
@@ -50,11 +46,6 @@ export const Analytics: GlobalConfig = {
       type: "collapsible",
       label: "Actions",
       fields: [view("actions", `${ADMIN}/actions#AnalyticsActions`)],
-    },
-    {
-      type: "collapsible",
-      label: "Accounts",
-      fields: [view("accounts", `${ADMIN}/accounts#AnalyticsAccounts`)],
     },
     {
       // Unnamed groups: only a heading and a line in the sidebar, no nesting

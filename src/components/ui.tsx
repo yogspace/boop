@@ -13,8 +13,7 @@ import { Bang, Check, Dot } from "./doodles";
  * (the `scribble` utilities, styles.css), black on paper. What is “on” or
  * the main thing to do is filled with ink; hovering makes a frame's line
  * boil and lifts it a little, pressing squashes it. No color of their own –
- * color is the stamps', their prints', and a calendar's tint, which comes
- * through the paper tokens.
+ * color is the players' ink.
  */
 
 /** How a frame answers the pointer: it lifts and tilts a touch, boils, squashes when pressed. */
@@ -82,7 +81,7 @@ export const ROUND_BUTTON = cn(
 );
 
 /**
- * A pill to pick one of several (a calendar, a tab): the frame, filled with
+ * A pill to pick one of several (a tool, a word): the frame, filled with
  * ink when it is the one – `aria-pressed` or `aria-current` says so.
  */
 export const PILL = cn(

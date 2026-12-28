@@ -1,8 +1,8 @@
 /**
  * Outgoing mail via the Resend HTTP API (port 443 – the server blocks SMTP).
  * Configured by RESEND_API_KEY and MAIL_FROM; without them nothing is sent
- * and the caller learns so. The accounts' mails (verification, password
- * reset) go through Payload's email adapter instead (payload.config.ts).
+ * and the caller learns so. Password resets of the admins
+ * go through Payload's email adapter instead (payload.config.ts).
  */
 type SendMailArgs = {
   to: string;

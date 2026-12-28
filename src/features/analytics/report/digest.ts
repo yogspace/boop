@@ -34,8 +34,8 @@ type ActionRow = { name: string; createdAt?: string | null };
 type Inline = { filename: string; contentId: string; content: Buffer };
 
 /** The two figures beside the page views – actions counted on their own. */
-const STAMPS = "stamp-placed";
-const DAYS = "day-opened";
+const TEAMS = "team-opened";
+const GAMES = "game-started";
 
 const textList = (
   entries: [string, number][],
@@ -141,8 +141,8 @@ export const buildDigest = async (
     count: counts.get(name) ?? 0,
     before: countsBefore.get(name) ?? 0,
   }));
-  const stamps = counts.get(STAMPS) ?? 0;
-  const days = counts.get(DAYS) ?? 0;
+  const teams = counts.get(TEAMS) ?? 0;
+  const games = counts.get(GAMES) ?? 0;
 
   // The same hours or days of the period before, laid over this one.
   const span = now - sinceMs;
@@ -170,8 +170,8 @@ export const buildDigest = async (
   const adminUrl = `${serverUrl()}/admin/globals/analytics`;
   const title = `${interval.label}report`;
   const viewsDelta = compare(total, viewRowsBefore.length);
-  const stampsDelta = compare(stamps, countsBefore.get(STAMPS) ?? 0);
-  const daysDelta = compare(days, countsBefore.get(DAYS) ?? 0);
+  const teamsDelta = compare(teams, countsBefore.get(TEAMS) ?? 0);
+  const gamesDelta = compare(games, countsBefore.get(GAMES) ?? 0);
   const withDelta = (delta: { text: string } | null) =>
     delta ? ` (${delta.text})` : "";
 
@@ -179,8 +179,8 @@ export const buildDigest = async (
     `Boop · ${title} — ${periodLabel}`,
     "",
     `Seitenaufrufe: ${total}${withDelta(viewsDelta)}`,
-    `Stempel gesetzt: ${stamps}${withDelta(stampsDelta)}`,
-    `Tage geöffnet: ${days}${withDelta(daysDelta)}`,
+    `Teams eröffnet: ${teams}${withDelta(teamsDelta)}`,
+    `Spiele gestartet: ${games}${withDelta(gamesDelta)}`,
     "",
     "Seiten:",
     textList(byPage, total),
@@ -220,10 +220,10 @@ export const buildDigest = async (
   const byClass = tally(rows.map((row) => row.device));
   const sparks = {
     views: chart.buckets.map((b) => b.count),
-    stamps: sparkOf(actionRows.filter((row) => row.name === STAMPS)),
-    days: sparkOf(actionRows.filter((row) => row.name === DAYS)),
+    teams: sparkOf(actionRows.filter((row) => row.name === TEAMS)),
+    games: sparkOf(actionRows.filter((row) => row.name === GAMES)),
   };
-  const [png, phonePng, ring, viewsSpark, stampsSpark, daysSpark] =
+  const [png, phonePng, ring, viewsSpark, teamsSpark, gamesSpark] =
     await Promise.all([
       picture(() => viewsChartPng(chart.buckets, beforeShown)),
       picture(() =>
@@ -234,8 +234,8 @@ export const buildDigest = async (
       ),
       picture(() => ringPng(deviceParts(byClass), total, "Aufrufe")),
       picture(() => sparkPng(sparks.views)),
-      picture(() => sparkPng(sparks.stamps)),
-      picture(() => sparkPng(sparks.days)),
+      picture(() => sparkPng(sparks.teams)),
+      picture(() => sparkPng(sparks.games)),
     ]);
   // Each an embedded file of its own, referred to as `cid:<contentId>`.
   const files = [
@@ -243,8 +243,8 @@ export const buildDigest = async (
     ["seitenaufrufe-handy.png", `${CHART_ID}-phone`, phonePng],
     ["geraete.png", "devices-ring", ring],
     ["verlauf-aufrufe.png", "spark-views", viewsSpark],
-    ["verlauf-stempel.png", "spark-stamps", stampsSpark],
-    ["verlauf-tage.png", "spark-days", daysSpark],
+    ["verlauf-teams.png", "spark-teams", teamsSpark],
+    ["verlauf-spiele.png", "spark-games", gamesSpark],
   ] as const;
   const inline = files.flatMap(([filename, contentId, content]) =>
     content ? [{ filename, contentId, content }] : []
@@ -262,18 +262,18 @@ export const buildDigest = async (
         sparkImage: viewsSpark ? "cid:spark-views" : undefined,
       },
       {
-        label: "Stempel gesetzt",
-        value: stamps,
-        delta: stampsDelta,
-        spark: sparks.stamps,
-        sparkImage: stampsSpark ? "cid:spark-stamps" : undefined,
+        label: "Teams eröffnet",
+        value: teams,
+        delta: teamsDelta,
+        spark: sparks.teams,
+        sparkImage: teamsSpark ? "cid:spark-teams" : undefined,
       },
       {
-        label: "Tage geöffnet",
-        value: days,
-        delta: daysDelta,
-        spark: sparks.days,
-        sparkImage: daysSpark ? "cid:spark-days" : undefined,
+        label: "Spiele gestartet",
+        value: games,
+        delta: gamesDelta,
+        spark: sparks.games,
+        sparkImage: gamesSpark ? "cid:spark-games" : undefined,
       },
       {
         label: "Meistbesuchte Seite",
@@ -305,7 +305,7 @@ export const buildDigest = async (
   });
 
   return {
-    subject: `Boop · ${interval.label}-Statistik: ${total} Aufrufe, ${stamps} Stempel gesetzt`,
+    subject: `Boop · ${interval.label}-Statistik: ${total} Aufrufe, ${teams} Teams eröffnet`,
     text,
     html,
     total,
