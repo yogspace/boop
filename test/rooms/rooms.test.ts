@@ -7,6 +7,7 @@ import {
   createRoom,
   findRoom,
   join,
+  knock,
   leave,
   listen,
   look,
@@ -21,6 +22,9 @@ import {
 /** When the game's countdown is up. */
 let due = 0;
 
+/** Who the game was told of, at its last move. */
+let known: string[] = [];
+
 /** The smallest game: a number everyone may count up. */
 const counting: Game<{ n: number }> = {
   slug: "ko",
@@ -33,7 +37,8 @@ const counting: Game<{ n: number }> = {
     state.n = 100;
     for (const { id, name } of members) if (name === "Schlafmütze") dismiss(id);
   },
-  act: async (state, action) => {
+  act: async (state, action, { members }) => {
+    known = members.map(({ name }) => name);
     if (action.type !== "up") throw new RoomError("unknown");
     const { n } = state;
     await Promise.resolve();
@@ -209,6 +214,66 @@ describe("a room", () => {
     expect(viewOf(room, back.id).host).toBe(back.id);
     await leave(room, back);
     expect(findRoom(room.code)).toBeNull();
+  });
+
+  it("lets who came with a link look on, and in by their name", async () => {
+    const { room, seats } = open("Anna");
+    const { send } = watch(room, seats[0]);
+    const guest = knock(room, { name: "Ben", avatar: 4 }, "de");
+    const { send: sees } = watch(room, guest);
+    // Everyone sees somebody is coming, the game doesn't count them.
+    expect(send.mock.lastCall?.[1].members[1]).toMatchObject({
+      id: guest.id,
+      name: "",
+      avatar: 4,
+    });
+    await play(room, seats[0], { type: "up" });
+    expect(known).toEqual(["Anna"]);
+    expect(sees).toHaveBeenLastCalledWith(
+      "room",
+      expect.objectContaining({ you: guest.id, state: 1 })
+    );
+    expect(() => join(room, { name: " " }, "de", guest)).toThrow("name");
+    expect(join(room, { name: "anna" }, "de", guest)).toBe(guest);
+    expect(viewOf(room, guest.id).members).toHaveLength(2);
+    await play(room, seats[0], { type: "up" });
+    expect(known).toEqual(["Anna", "anna 2"]);
+  });
+
+  it("forgets who came with a link and went without a name", async () => {
+    const { room, seats } = open("Anna");
+    watch(room, seats[0]);
+    const { stop } = watch(room, knock(room, {}, "de"));
+    // Never even connected.
+    knock(room, {}, "de");
+    expect(room.seats.size).toBe(3);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(room.seats.size).toBe(2);
+    stop();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect([...room.seats.keys()]).toEqual([seats[0].id]);
+  });
+
+  it("has nobody without a name as its host", async () => {
+    const { room, seats } = open("Anna");
+    const guest = knock(room, {}, "de");
+    watch(room, guest);
+    const { stop } = watch(room, seats[0]);
+    stop();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(room.host).toBe(seats[0].id);
+    // In by now – and the host still away.
+    join(room, { name: "Ben" }, "de", guest);
+    await vi.advanceTimersByTimeAsync(31_000);
+    expect(room.host).toBe(guest.id);
+
+    const left = open("Cem");
+    const last = knock(left.room, {}, "de");
+    watch(left.room, last);
+    await leave(left.room, left.seats[0]);
+    expect(left.room.host).toBe("");
+    join(left.room, { name: "Dora" }, "de", last);
+    expect(left.room.host).toBe(last.id);
   });
 
   it("forgives a reload, then shows someone as away and passes the host on", () => {
