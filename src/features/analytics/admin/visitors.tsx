@@ -88,7 +88,7 @@ export const AnalyticsVisitors = () => {
           {w.label} · {fmt(views.length)} page views
           <span style={{ color: MUTED }}>
             {" "}
-            – click the chart in Overview to narrow down
+            (click the chart in Overview to narrow down)
           </span>
         </Note>
       )}

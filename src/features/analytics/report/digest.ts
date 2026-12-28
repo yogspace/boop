@@ -176,7 +176,7 @@ export const buildDigest = async (
     delta ? ` (${delta.text})` : "";
 
   const text = [
-    `Boop · ${title} — ${periodLabel}`,
+    `Boop · ${title} · ${periodLabel}`,
     "",
     `Seitenaufrufe: ${total}${withDelta(viewsDelta)}`,
     `Teams eröffnet: ${teams}${withDelta(teamsDelta)}`,

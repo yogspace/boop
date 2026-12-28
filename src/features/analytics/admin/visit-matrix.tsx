@@ -500,7 +500,7 @@ export const VisitMatrix = ({
         {readout ??
           (activeCol
             ? "Under each name: views and last view in the selected column."
-            : "Point at a cell for count and last view – click a column header to see only that column.")}
+            : "Point at a cell for count and last view. Click a column header to see only that column.")}
       </p>
 
       {rows.length > MAX_ROWS && (

@@ -28,7 +28,7 @@ export const Translations: GlobalConfig = {
   admin: {
     group: "Content",
     description:
-      "Every text of the site and the app – switch the language at the top. An empty field shows the code's text (below each field). Keep the placeholders in braces, like {name}.",
+      "Every text of the site and the games. Switch the language at the top. An empty field shows the code's text (below each field). Keep the placeholders in braces, like {name}.",
   },
   fields: translationFields(
     TRANSLATION_KEYS,

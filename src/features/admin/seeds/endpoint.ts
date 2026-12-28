@@ -16,7 +16,7 @@ export const seedEndpoint: Endpoint = {
       Response.json(body, { status });
 
     if (!isAdmin(req)) {
-      return respond({ error: "Admins only – please log in." }, 401);
+      return respond({ error: "Admins only. Please log in." }, 401);
     }
 
     const key = req.routeParams?.key;

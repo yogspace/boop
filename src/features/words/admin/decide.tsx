@@ -63,7 +63,7 @@ export const Decide = ({
     >
       {LOCALES.filter((other) => other !== locale).map((other) => (
         <input
-          aria-label={`“${word}” – ${LOCALE_NAMES[other]}`}
+          aria-label={`“${word}” in ${LOCALE_NAMES[other]}`}
           disabled={busy}
           key={other}
           maxLength={24}

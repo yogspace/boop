@@ -48,6 +48,6 @@ export const SEED_TEXTS: Record<
   words: {
     title: "Words",
     description:
-      "The words the code brings along, in German and English (Content → Words). Adds the ones the list hasn't got – also those deleted in the admin; the others stay as they are.",
+      "The words the code brings along, in German and English (Content → Words). Adds the ones the list hasn't got, including those deleted in the admin. The others stay as they are.",
   },
 };

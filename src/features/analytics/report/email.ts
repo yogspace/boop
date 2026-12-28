@@ -195,7 +195,7 @@ const renderHtml = (r: ReportData): string => {
         <a href="${escapeHtml(r.adminUrl)}" style="display:inline-block;padding:12px 20px;color:#ffffff;font-size:13px;font-weight:700;text-decoration:none;">Analytics im Admin öffnen →</a>
       </td>
     </tr></table>
-    <div style="font-size:11px;line-height:16px;color:${C.muted};padding-top:12px;">Anonyme Statistik – keine IP, nichts auf den Geräten der Besucher gespeichert.</div>
+    <div style="font-size:11px;line-height:16px;color:${C.muted};padding-top:12px;">Anonyme Statistik. Keine IP-Adressen, nichts auf den Geräten der Besucher gespeichert.</div>
   </td></tr>
 
 </table>

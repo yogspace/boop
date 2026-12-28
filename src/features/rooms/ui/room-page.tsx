@@ -1,7 +1,7 @@
 "use client";
 
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
-import { Cross, Star } from "@/components/doodles";
+import { Cross, Leave, Star } from "@/components/doodles";
 import { Button, Card, Field, Notice } from "@/components/ui";
 import { trackEvent } from "@/features/analytics/client";
 import type { GameSlug } from "@/features/games/list";
@@ -45,7 +45,7 @@ const NameField = ({
   );
 };
 
-/** No code yet: open a team, or join one. */
+/** No code yet: one's name, and then into a team or a new one. */
 const Choose = <State,>({
   locale,
   room,
@@ -58,8 +58,7 @@ const Choose = <State,>({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const create = async (event: FormEvent) => {
-    event.preventDefault();
+  const create = async () => {
     setBusy(true);
     const trouble = await room.create(name);
     if (!trouble) trackEvent("team-opened");
@@ -68,34 +67,36 @@ const Choose = <State,>({
   };
 
   return (
-    <div className="grid items-start gap-6 md:grid-cols-2">
-      <Card>
-        <h2 className="text-2xl">{t.createTitle}</h2>
-        <p className="mt-1 mb-5 text-muted">{t.createText}</p>
-        <form className="flex flex-col gap-4" onSubmit={create}>
-          <NameField locale={locale} name={name} onName={setName} />
-          <Button disabled={busy} type="submit">
-            {t.create}
-          </Button>
-          {error && <Notice tone="error">{errorText(locale, error)}</Notice>}
-        </form>
-      </Card>
-      <Card>
-        <h2 className="text-2xl">{t.joinTitle}</h2>
-        <p className="mt-1 mb-5 text-muted">{t.joinText}</p>
-        <CodeForm
-          label={t.join}
+    <Card className="mx-auto flex max-w-md flex-col gap-5">
+      <CodeForm
+        label={t.join}
+        locale={locale}
+        onCode={async (code) => {
+          setError(null);
+          const trouble = await room.join(code, name);
+          if (!trouble) trackEvent("team-joined");
+          return trouble;
+        }}
+      >
+        <NameField
           locale={locale}
-          onCode={async (code) => {
-            const trouble = await room.join(code, name);
-            if (!trouble) trackEvent("team-joined");
-            return trouble;
+          name={name}
+          onName={(typed) => {
+            setError(null);
+            setName(typed);
           }}
-        >
-          <NameField locale={locale} name={name} onName={setName} />
-        </CodeForm>
-      </Card>
-    </div>
+        />
+      </CodeForm>
+      <p className="flex items-center gap-4 text-muted text-sm">
+        <span aria-hidden="true" className="scribble-rule flex-1" />
+        {t.or}
+        <span aria-hidden="true" className="scribble-rule flex-1" />
+      </p>
+      <Button disabled={busy} onClick={create} variant="plain">
+        {t.create}
+      </Button>
+      {error && <Notice tone="error">{errorText(locale, error)}</Notice>}
+    </Card>
   );
 };
 
@@ -173,17 +174,25 @@ const TeamBar = <State,>({
   return (
     <section
       aria-label={t.doorTitle(view.code)}
-      className="mb-8 flex flex-wrap items-center gap-x-5 gap-y-3"
+      className="mb-8 flex flex-wrap items-center gap-x-5 gap-y-4"
     >
-      <span className="flex items-center gap-3">
-        <span className="scribble scribble-ink rounded-2xl px-4 py-1.5 font-black text-xl tracking-[0.18em]">
-          {view.code}
+      <span className="flex items-center gap-2.5 sm:gap-3">
+        <span className="scribble scribble-ink flex items-baseline gap-2 rounded-2xl px-3.5 py-1.5 sm:px-4">
+          <abbr
+            className="font-bold text-xs no-underline opacity-70"
+            title={t.code}
+          >
+            {t.codeShort}
+          </abbr>
+          <span className="font-black text-xl tracking-[0.12em] sm:tracking-[0.18em]">
+            {view.code}
+          </span>
         </span>
         <Button onClick={share} size="sm" variant="plain">
           {copied ? t.copied : t.share}
         </Button>
       </span>
-      <ul className="flex flex-1 flex-wrap items-center gap-x-4 gap-y-2">
+      <ul className="flex flex-1 flex-wrap items-center gap-x-4 gap-y-2 max-md:order-last max-md:basis-full">
         {view.members.map((member) => (
           <li
             className={cn(
@@ -223,12 +232,14 @@ const TeamBar = <State,>({
         ))}
       </ul>
       <Button
+        className="ml-auto text-danger max-sm:px-2"
         onClick={() => {
           if (window.confirm(t.leaveSure)) room.leave();
         }}
         size="sm"
         variant="ghost"
       >
+        <Leave className="h-5 w-5" />
         {t.leave}
       </Button>
     </section>

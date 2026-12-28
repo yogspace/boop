@@ -128,7 +128,7 @@ export interface Word {
   createdAt: string;
 }
 /**
- * Each game's winning word, in the language it was typed in. “Add” puts it into Words – with its name in the other language, or without and filled in there later. “Discard” turns it down for good (delete the entry to let it be suggested again).
+ * Each game's winning word, in the language it was typed in. “Add” puts it into Words. You can enter the other language here or fill it in there later. “Discard” turns it down for good. Delete the entry to let it be suggested again.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "word-suggestions".
@@ -389,7 +389,7 @@ export interface Site {
   };
   links: {
     /**
-     * The legal text's “Site link”. Keep the utm part – it shows where visits came from.
+     * The legal text's “Site link”. Keep the utm part. It shows where visits came from.
      */
     website: string;
   };
@@ -423,7 +423,7 @@ export interface Legal {
   createdAt?: string | null;
 }
 /**
- * Every text of the site and the app – switch the language at the top. An empty field shows the code's text (below each field). Keep the placeholders in braces, like {name}.
+ * Every text of the site and the games. Switch the language at the top. An empty field shows the code's text (below each field). Keep the placeholders in braces, like {name}.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "translations".
@@ -432,7 +432,7 @@ export interface Translation {
   id: string;
   meta?: {
     /**
-     * DE: Boop – kleine Spiele für euch zusammen  ·  EN: Boop – little games to play together
+     * DE: Boop: kleine Spiele für Freunde und Familie  ·  EN: Boop: little games for friends and family
      */
     title?: string | null;
     /**
@@ -440,7 +440,7 @@ export interface Translation {
      */
     short?: string | null;
     /**
-     * DE: Kleine Spiele für Freund:innen und Familie, direkt im Browser: Team eröffnen, Code verschicken, losspielen. Ohne Konto, ohne Installation.  ·  EN: Little games for friends and family, right in the browser: open a team, send the code, play. No account, nothing to install.
+     * DE: Kleine Spiele für Freunde und Familie, direkt im Browser. Team erstellen, Code verschicken, losspielen. Ohne Konto und ohne Installation.  ·  EN: Little games for friends and family, right in the browser. Create a team, send the code and play. No account, nothing to install.
      */
     description?: string | null;
     keywords?: {
@@ -480,7 +480,7 @@ export interface Translation {
      */
     legal?: string | null;
     /**
-     * DE: Boop – Startseite  ·  EN: Boop – home
+     * DE: Boop Startseite  ·  EN: Boop home
      */
     home?: string | null;
   };
@@ -500,11 +500,11 @@ export interface Translation {
       _2?: string | null;
     };
     /**
-     * DE: Kleine Spiele für euch, direkt im Browser. Ein Team eröffnen, den Code verschicken, losspielen – ohne Konto.  ·  EN: Little games for you and your people, right in the browser. Open a team, send the code, play – no account.
+     * DE: Kleine Spiele direkt im Browser. Erstell ein Team, verschick den Code und spielt los. Ein Konto braucht ihr nicht.  ·  EN: Little games right in the browser. Create a team, send the code and play. You don't need an account.
      */
     lead?: string | null;
     /**
-     * DE: Schon einen Code?  ·  EN: Got a code?
+     * DE: Du hast einen Code?  ·  EN: Do you have a code?
      */
     joinTitle?: string | null;
     /**
@@ -520,7 +520,7 @@ export interface Translation {
      */
     open?: string | null;
     /**
-     * DE: Das nächste Spiel wird noch gekritzelt …  ·  EN: The next game is still being scribbled …
+     * DE: Weitere Spiele folgen.  ·  EN: More games are coming.
      */
     soon?: string | null;
   };
@@ -535,11 +535,11 @@ export interface Translation {
        */
       tagline?: string | null;
       /**
-       * DE: Findet eure Wörter in einem Gewirr aus Linien – und ahnt gemeinsam, welche gar nicht im Spiel sind. Kostenlos, im Browser, ohne Konto.  ·  EN: Find your words in a tangle of lines – and sense together which ones aren't in the game at all. Free, in the browser, no account.
+       * DE: Zeichnet Wörter auf einem Gewirr aus Linien und findet zusammen heraus, welche Wörter niemand gezeichnet hat. Kostenlos, im Browser, ohne Konto.  ·  EN: Draw words on a tangle of lines and work out together which words nobody drew. Free, in the browser, no account.
        */
       description?: string | null;
       /**
-       * DE: {min}–{max} Leute  ·  EN: {min}–{max} people  ·  Keeps {min}, {max}
+       * DE: {min} bis {max} Leute  ·  EN: {min} to {max} people  ·  Keeps {min}, {max}
        */
       players?: string | null;
       /**
@@ -562,43 +562,35 @@ export interface Translation {
      */
     code?: string | null;
     /**
-     * DE: Neues Team  ·  EN: New team
+     * DE: TC  ·  EN: TC
      */
-    createTitle?: string | null;
-    /**
-     * DE: Du eröffnest, die anderen kommen mit dem Code dazu.  ·  EN: You open it, the others join with the code.
-     */
-    createText?: string | null;
-    /**
-     * DE: Team eröffnen  ·  EN: Open a team
-     */
-    create?: string | null;
-    /**
-     * DE: Mitspielen  ·  EN: Join in
-     */
-    joinTitle?: string | null;
-    /**
-     * DE: Jemand hat dir einen Code geschickt?  ·  EN: Somebody sent you a code?
-     */
-    joinText?: string | null;
+    codeShort?: string | null;
     /**
      * DE: Beitreten  ·  EN: Join
      */
     join?: string | null;
     /**
+     * DE: oder  ·  EN: or
+     */
+    or?: string | null;
+    /**
+     * DE: Neues Team erstellen  ·  EN: Create a new team
+     */
+    create?: string | null;
+    /**
      * DE: Team {code}  ·  EN: Team {code}  ·  Keeps {code}
      */
     doorTitle?: string | null;
     /**
-     * DE: Sag noch kurz, wie du heißt – dann bist du dabei.  ·  EN: Just tell us your name – then you're in.
+     * DE: Gib deinen Namen ein, dann bist du dabei.  ·  EN: Enter your name and you're in.
      */
     doorText?: string | null;
     /**
-     * DE: Moment …  ·  EN: One moment …
+     * DE: Lädt …  ·  EN: Loading …
      */
     loading?: string | null;
     /**
-     * DE: Verbindung weg – ich versuch's weiter …  ·  EN: Connection lost – still trying …
+     * DE: Die Verbindung ist weg. Boop versucht es weiter.  ·  EN: The connection was lost. Boop keeps trying.
      */
     reconnecting?: string | null;
     /**
@@ -606,7 +598,7 @@ export interface Translation {
      */
     share?: string | null;
     /**
-     * DE: Link kopiert!  ·  EN: Link copied!
+     * DE: Link kopiert  ·  EN: Link copied
      */
     copied?: string | null;
     /**
@@ -618,7 +610,7 @@ export interface Translation {
      */
     leave?: string | null;
     /**
-     * DE: Das Team wirklich verlassen?  ·  EN: Really leave the team?
+     * DE: Willst du das Team wirklich verlassen?  ·  EN: Do you really want to leave the team?
      */
     leaveSure?: string | null;
     /**
@@ -638,7 +630,7 @@ export interface Translation {
      */
     avatar?: string | null;
     /**
-     * DE: Deine Farbe – in der zeichnest du auch  ·  EN: Your color – you'll draw in it, too
+     * DE: Deine Farbe zum Zeichnen  ·  EN: Your drawing color
      */
     color?: string | null;
     /**
@@ -658,16 +650,20 @@ export interface Translation {
      */
     remove_?: string | null;
     /**
-     * DE: {name} aus dem Team nehmen?  ·  EN: Take {name} out of the team?  ·  Keeps {name}
+     * DE: {name} aus dem Team entfernen?  ·  EN: Remove {name} from the team?  ·  Keeps {name}
      */
     removeSure?: string | null;
     /**
-     * DE: Neu anfangen  ·  EN: Start over
+     * DE: Zurück zum Start  ·  EN: Back to the start
      */
     startOver?: string | null;
+    /**
+     * DE: Wieder beitreten  ·  EN: Join again
+     */
+    comeBack?: string | null;
     errors_?: {
       /**
-       * DE: Dieses Team gibt es nicht (mehr).  ·  EN: This team doesn't exist (any more).
+       * DE: Dieses Team gibt es nicht oder nicht mehr.  ·  EN: This team doesn't exist, or no longer does.
        */
       gone?: string | null;
       /**
@@ -675,31 +671,35 @@ export interface Translation {
        */
       out?: string | null;
       /**
-       * DE: Das Team ist leider schon voll.  ·  EN: Sorry, the team is full.
+       * DE: Du hast eine ganze Runde nichts gemacht und bist deshalb raus. Du kannst wieder beitreten.  ·  EN: You did nothing for a whole round, so you're out. You can join again.
+       */
+      asleep?: string | null;
+      /**
+       * DE: Das Team ist schon voll.  ·  EN: The team is already full.
        */
       full?: string | null;
       /**
-       * DE: Wie heißt du denn?  ·  EN: And your name is?
+       * DE: Bitte gib deinen Namen ein.  ·  EN: Please enter your name.
        */
       name?: string | null;
       /**
-       * DE: Ein Code hat fünf Buchstaben.  ·  EN: A code has five letters.
+       * DE: Ein Teamcode hat fünf Buchstaben.  ·  EN: A team code has five letters.
        */
       code?: string | null;
       /**
-       * DE: Gerade ist richtig viel los. Versuch es gleich noch einmal.  ·  EN: It's really busy right now. Try again in a moment.
+       * DE: Gerade sind zu viele Teams offen. Versuch es gleich noch einmal.  ·  EN: Too many teams are open right now. Try again in a moment.
        */
       busy?: string | null;
       /**
-       * DE: Langsam, langsam! Versuch es gleich noch einmal.  ·  EN: Easy, easy! Try again in a moment.
+       * DE: Das war zu schnell. Versuch es gleich noch einmal.  ·  EN: That was too fast. Try again in a moment.
        */
       tooMany?: string | null;
       /**
-       * DE: Das darf nur der Host.  ·  EN: Only the host can do that.
+       * DE: Das kann nur der Host.  ·  EN: Only the host can do that.
        */
       host?: string | null;
       /**
-       * DE: Die Farbe hat schon jemand.  ·  EN: Somebody has that color already.
+       * DE: Die Farbe hat schon jemand.  ·  EN: Somebody already has that color.
        */
       color?: string | null;
       /**
@@ -711,11 +711,11 @@ export interface Translation {
        */
       failed?: string | null;
       /**
-       * DE: Das hat nicht geklappt. Lade die Seite einmal neu.  ·  EN: That didn't work. Please reload the page.
+       * DE: Das hat nicht geklappt. Lade die Seite neu.  ·  EN: That didn't work. Please reload the page.
        */
       unknown?: string | null;
       /**
-       * DE: Allein geht's nicht – ihr müsst mindestens zu zweit sein.  ·  EN: Not on your own – it takes at least two.
+       * DE: Ihr müsst mindestens zu zweit sein.  ·  EN: You need at least two players.
        */
       fewPlayers?: string | null;
       /**
@@ -723,7 +723,7 @@ export interface Translation {
        */
       fewDrawings?: string | null;
       /**
-       * DE: Da ist noch gar nichts gezeichnet.  ·  EN: There's nothing drawn yet.
+       * DE: Du hast noch nichts gezeichnet.  ·  EN: You haven't drawn anything yet.
        */
       empty?: string | null;
       /**
@@ -731,15 +731,15 @@ export interface Translation {
        */
       notYou?: string | null;
       /**
-       * DE: Das ist dein eigenes Wort!  ·  EN: That's your own word!
+       * DE: Das ist dein eigenes Wort.  ·  EN: That's your own word.
        */
       ownWord?: string | null;
       /**
-       * DE: Nur Buchstaben, 2 bis 24 Zeichen.  ·  EN: Letters only, 2 to 24 of them.
+       * DE: Bitte nur Buchstaben, 2 bis 24 Zeichen.  ·  EN: Letters only please, 2 to 24 characters.
        */
       badWord?: string | null;
       /**
-       * DE: Das Wort gibt es schon.  ·  EN: We have that word already.
+       * DE: Das Wort gibt es schon.  ·  EN: We already have that word.
        */
       knownWord?: string | null;
     };
@@ -751,18 +751,22 @@ export interface Translation {
     howTitle?: string | null;
     how?: {
       /**
-       * DE: Du bekommst ein Wort und eine Karte voller Linien. Zeichne dein Wort – aber nur auf den Linien.  ·  EN: You get a word and a card full of lines. Draw your word – but only along the lines.
+       * DE: Du bekommst ein Wort und eine Karte mit vielen Linien. Zeichne dein Wort, aber nur auf den Linien.  ·  EN: You get a word and a card with lots of lines. Draw your word, but only along the lines.
        */
       _0?: string | null;
       /**
-       * DE: Dann liegen alle Wörter offen da, gemischt mit genauso vielen, die niemand gezeichnet hat.  ·  EN: Then all the words lie open, mixed with just as many that nobody drew.
+       * DE: Danach seht ihr alle Zeichnungen und eine Liste mit Wörtern. Die Hälfte davon hat niemand gezeichnet.  ·  EN: Then you all see the drawings and a list of words. Nobody drew half of them.
        */
       _1?: string | null;
       /**
-       * DE: Reihum streicht jede:r ein Wort, das nicht im Spiel ist. Streicht ihr ein gezeichnetes, ist das ein Fehler für alle.  ·  EN: In turn, everyone strikes a word that isn't in the game. Strike one that was drawn, and it's a mistake for all of you.
+       * DE: Reihum streicht ihr je ein Wort, das niemand gezeichnet hat. Trefft ihr ein gezeichnetes, ist das ein Fehler fürs ganze Team.  ·  EN: Take turns striking a word that nobody drew. If you hit one that was drawn, the whole team gets a mistake.
        */
       _2?: string | null;
     };
+    /**
+     * DE: Zum Zeichnen habt ihr drei Minuten. Wer eine ganze Runde nichts macht, fliegt raus und kann mit dem Code wieder beitreten. Nach jeder Runde kann der Host eine Pause machen.  ·  EN: You have three minutes to draw. Anyone who does nothing for a whole round is out and can join again with the code. The host can take a break after every round.
+     */
+    clockHint?: string | null;
     /**
      * DE: Runden  ·  EN: Rounds
      */
@@ -776,7 +780,7 @@ export interface Translation {
      */
     more?: string | null;
     /**
-     * DE: Los geht's  ·  EN: Let's go
+     * DE: Los geht's  ·  EN: Start
      */
     start?: string | null;
     /**
@@ -784,7 +788,7 @@ export interface Translation {
      */
     waitHost?: string | null;
     /**
-     * DE: Noch mindestens eine Person, dann kann's losgehen.  ·  EN: At least one more person, then you can start.
+     * DE: Ihr müsst mindestens zu zweit sein.  ·  EN: You need at least two players.
      */
     needTwo?: string | null;
     /**
@@ -792,7 +796,7 @@ export interface Translation {
      */
     yourCard?: string | null;
     /**
-     * DE: Sie bleibt von Runde zu Runde deine. Tauschen kannst du sie nur, solange keine Runde läuft.  ·  EN: It stays yours from round to round. You can only swap it while no round is on.
+     * DE: Du behältst sie in jeder Runde. Tauschen geht nur zwischen den Runden.  ·  EN: You keep it every round. You can only swap it between rounds.
      */
     cardHint?: string | null;
     /**
@@ -836,7 +840,7 @@ export interface Translation {
      */
     nextCard?: string | null;
     /**
-     * DE: Gleich geht's los!  ·  EN: Here we go!
+     * DE: Gleich geht's los!  ·  EN: Get ready!
      */
     readyTitle?: string | null;
     seconds?: {
@@ -850,13 +854,55 @@ export interface Translation {
       many?: string | null;
     };
     /**
-     * DE: Moment, noch nicht  ·  EN: Hold on, not yet
+     * DE: Abbrechen  ·  EN: Cancel
      */
     stop?: string | null;
     /**
      * DE: Runde {n} von {all}  ·  EN: Round {n} of {all}  ·  Keeps {n}, {all}
      */
     round?: string | null;
+    /**
+     * DE: Pause  ·  EN: Break
+     */
+    pause?: string | null;
+    /**
+     * DE: Pause nach dieser Runde  ·  EN: Break after this round
+     */
+    pauseAfter?: string | null;
+    /**
+     * DE: Doch keine Pause  ·  EN: No break after all
+     */
+    pauseNot?: string | null;
+    /**
+     * DE: Nach dieser Runde ist Pause.  ·  EN: There's a break after this round.
+     */
+    pauseSoon?: string | null;
+    /**
+     * DE: Pause  ·  EN: Break
+     */
+    paused?: string | null;
+    /**
+     * DE: Weiter  ·  EN: Continue
+     */
+    resume?: string | null;
+    asleep?: {
+      /**
+       * DE: {names} hat nichts gemacht und ist raus.  ·  EN: {names} did nothing and is out.  ·  Keeps {names}
+       */
+      one?: string | null;
+      /**
+       * DE: {names} haben nichts gemacht und sind raus.  ·  EN: {names} did nothing and are out.  ·  Keeps {names}
+       */
+      many?: string | null;
+    };
+    /**
+     * DE: Es sind zu wenige Spieler übrig. Die Runde ist beendet.  ·  EN: There are too few players left. The round is over.
+     */
+    tooFew?: string | null;
+    /**
+     * DE: Zeit abgelaufen  ·  EN: time ran out
+     */
+    chance?: string | null;
     /**
      * DE: Zeichne  ·  EN: Draw
      */
@@ -874,7 +920,7 @@ export interface Translation {
      */
     undo?: string | null;
     /**
-     * DE: Alles weg  ·  EN: Clear
+     * DE: Alles löschen  ·  EN: Clear all
      */
     clear?: string | null;
     /**
@@ -882,35 +928,35 @@ export interface Translation {
      */
     zoomOut?: string | null;
     /**
-     * DE: Zeichenfläche: Fahr mit dem Stift die Linien nach.  ·  EN: Drawing area: trace the lines with your pen.
+     * DE: Zeichenfläche. Fahr mit dem Stift die Linien nach.  ·  EN: Drawing area. Trace the lines with your pen.
      */
     padLabel?: string | null;
     /**
-     * DE: Fertig!  ·  EN: Done!
+     * DE: Fertig  ·  EN: Done
      */
     done?: string | null;
     /**
-     * DE: Doch noch weiterzeichnen  ·  EN: Keep drawing after all
+     * DE: Weiterzeichnen  ·  EN: Keep drawing
      */
     undone?: string | null;
     /**
-     * DE: Die anderen kritzeln noch …  ·  EN: The others are still scribbling …
+     * DE: Die anderen zeichnen noch.  ·  EN: The others are still drawing.
      */
     waiting?: string | null;
     /**
-     * DE: Die Runde läuft schon – in der nächsten bist du dabei.  ·  EN: This round is under way – you're in from the next one.
+     * DE: Diese Runde läuft schon. Ab der nächsten spielst du mit.  ·  EN: This round has already started. You'll play from the next one.
      */
     late?: string | null;
     /**
-     * DE: Ohne die anderen weiter  ·  EN: Go on without the others
+     * DE: Ohne die anderen weiter  ·  EN: Continue without the others
      */
     go?: string | null;
     /**
-     * DE: Was ist nicht im Spiel?  ·  EN: What isn't in the game?
+     * DE: Was hat niemand gezeichnet?  ·  EN: What did nobody draw?
      */
     guessTitle?: string | null;
     /**
-     * DE: Du bist dran: Streich ein Wort, das niemand gezeichnet hat.  ·  EN: Your turn: strike a word that nobody drew.
+     * DE: Du bist dran. Streich ein Wort, das niemand gezeichnet hat.  ·  EN: Your turn. Strike a word that nobody drew.
      */
     yourTurn?: string | null;
     /**
@@ -918,7 +964,7 @@ export interface Translation {
      */
     theirTurn?: string | null;
     /**
-     * DE: {name} ist gerade weg – wer mag, streicht.  ·  EN: {name} is away – anyone may strike.  ·  Keeps {name}
+     * DE: {name} ist gerade weg. Jemand anderes kann streichen.  ·  EN: {name} is away. Someone else can strike a word.  ·  Keeps {name}
      */
     openTurn?: string | null;
     /**
@@ -931,7 +977,7 @@ export interface Translation {
     yours?: string | null;
     revealTitle?: {
       /**
-       * DE: Kein einziger Fehler!  ·  EN: Not a single mistake!
+       * DE: Kein Fehler!  ·  EN: No mistakes!
        */
       none?: string | null;
       /**
@@ -952,7 +998,7 @@ export interface Translation {
      */
     wrong?: string | null;
     /**
-     * DE: Richtig gestrichen  ·  EN: Rightly struck
+     * DE: Richtig gestrichen  ·  EN: Correctly struck
      */
     right?: string | null;
     /**
@@ -968,7 +1014,7 @@ export interface Translation {
      */
     finish?: string | null;
     /**
-     * DE: {name} macht gleich weiter.  ·  EN: {name} will go on in a moment.  ·  Keeps {name}
+     * DE: Ihr wartet auf {name}.  ·  EN: Waiting for {name}.  ·  Keeps {name}
      */
     waitNext?: string | null;
     /**
@@ -976,25 +1022,25 @@ export interface Translation {
      */
     won?: string | null;
     /**
-     * DE: Knapp daneben!  ·  EN: So close!
+     * DE: Verloren!  ·  EN: You lost!
      */
     lost?: string | null;
     result?: {
       /**
-       * DE: {n} Fehler in {rounds} Runden – erlaubt waren höchstens {most}.  ·  EN: {n} mistakes in {rounds} rounds – {most} at most were allowed.  ·  Keeps {n}, {rounds}, {most}
+       * DE: {n} Fehler in {rounds} Runden. Erlaubt waren {most}.  ·  EN: {n} mistakes in {rounds} rounds. {most} were allowed.  ·  Keeps {n}, {rounds}, {most}
        */
       won?: string | null;
       /**
-       * DE: {n} Fehler in {rounds} Runden – höchstens {most} hätten es sein dürfen.  ·  EN: {n} mistakes in {rounds} rounds – it should have been {most} at most.  ·  Keeps {n}, {rounds}, {most}
+       * DE: {n} Fehler in {rounds} Runden. Erlaubt waren nur {most}.  ·  EN: {n} mistakes in {rounds} rounds. Only {most} were allowed.  ·  Keeps {n}, {rounds}, {most}
        */
       lost?: string | null;
     };
     /**
-     * DE: Welches Wort fehlt noch?  ·  EN: Which word is missing?
+     * DE: Welches Wort fehlt im Spiel?  ·  EN: Which word is missing from the game?
      */
     suggestTitle?: string | null;
     /**
-     * DE: Jede:r darf eins vorschlagen, dann stimmt ihr ab. Das Gewinnerwort kommt vielleicht ins Spiel.  ·  EN: Everyone may suggest one, then you vote. The winner may make it into the game.
+     * DE: Schlagt neue Wörter vor. Danach stimmt ihr ab.  ·  EN: Suggest new words. Then you all vote.
      */
     suggestText?: string | null;
     /**
@@ -1006,11 +1052,11 @@ export interface Translation {
      */
     suggest?: string | null;
     /**
-     * DE: Mir fällt nichts ein  ·  EN: Nothing comes to mind
+     * DE: Kein Vorschlag  ·  EN: No suggestion
      */
     pass?: string | null;
     /**
-     * DE: Notiert! Die anderen grübeln noch.  ·  EN: Noted! The others are still pondering.
+     * DE: Danke! Die anderen überlegen noch.  ·  EN: Thanks! The others are still thinking.
      */
     suggested?: string | null;
     /**
@@ -1018,15 +1064,15 @@ export interface Translation {
      */
     count?: string | null;
     /**
-     * DE: Nicht länger warten  ·  EN: Don't wait any longer
+     * DE: Nicht länger warten  ·  EN: Stop waiting
      */
     skip?: string | null;
     /**
-     * DE: Welches soll ins Spiel?  ·  EN: Which one should get in?
+     * DE: Welches Wort soll ins Spiel?  ·  EN: Which word should be in the game?
      */
     voteTitle?: string | null;
     /**
-     * DE: Eine Stimme für jede:n – du kannst sie noch ändern.  ·  EN: One vote each – you can still change yours.
+     * DE: Du hast eine Stimme und kannst sie noch ändern.  ·  EN: You have one vote and can still change it.
      */
     voteText?: string | null;
     /**
@@ -1045,20 +1091,20 @@ export interface Translation {
     };
     outcome?: {
       /**
-       * DE: Es ist eingereicht. Wenn es passt, kommt es bald ins Spiel.  ·  EN: It's handed in. If it fits, it'll be in the game soon.
+       * DE: Das Wort ist eingereicht. Wenn es passt, kommt es ins Spiel.  ·  EN: The word has been sent in. If it fits, it will be added to the game.
        */
       sent?: string | null;
       /**
-       * DE: Das kennen wir schon – guter Geschmack!  ·  EN: We know that one already – good taste!
+       * DE: Dieses Wort gibt es schon im Spiel.  ·  EN: This word is already in the game.
        */
       known?: string | null;
       /**
-       * DE: Einreichen ging gerade leider nicht.  ·  EN: Sorry, handing it in didn't work just now.
+       * DE: Das Wort konnte leider nicht eingereicht werden.  ·  EN: Sorry, the word couldn't be sent in.
        */
       failed?: string | null;
     };
     /**
-     * DE: Diesmal kein neues Wort. Auch gut!  ·  EN: No new word this time. That's fine, too!
+     * DE: Diesmal gibt es kein neues Wort.  ·  EN: No new word this time.
      */
     noWinner?: string | null;
     /**
@@ -1068,7 +1114,7 @@ export interface Translation {
   };
   contact?: {
     /**
-     * DE: Eine Frage, ein Wunsch oder ein Fehler, über den du gestolpert bist? Schreib mir einfach – ich antworte dir per E-Mail.  ·  EN: A question, a wish or a bug you stumbled over? Just write to me – I'll answer by email.
+     * DE: Du hast eine Frage, einen Wunsch oder einen Fehler gefunden? Schreib mir, ich antworte dir per E-Mail.  ·  EN: Do you have a question or a wish, or did you find a bug? Write to me and I'll answer by email.
      */
     intro?: string | null;
     /**
@@ -1100,11 +1146,11 @@ export interface Translation {
      */
     invalid?: string | null;
     /**
-     * DE: Das waren gerade ein paar Nachrichten zu viel. Versuch es in ein paar Minuten noch einmal.  ·  EN: That was a few messages too many just now. Please try again in a few minutes.
+     * DE: Das waren zu viele Nachrichten auf einmal. Versuch es in ein paar Minuten noch einmal.  ·  EN: Those were too many messages at once. Please try again in a few minutes.
      */
     tooMany?: string | null;
     /**
-     * DE: Du bist offline – zum Senden brauchst du eine Verbindung.  ·  EN: You're offline – sending needs a connection.
+     * DE: Du bist offline. Zum Senden brauchst du eine Verbindung.  ·  EN: You're offline. You need a connection to send this.
      */
     offline?: string | null;
     /**
@@ -1232,12 +1278,10 @@ export interface TranslationsSelect<T extends boolean = true> {
         name?: T;
         namePlaceholder?: T;
         code?: T;
-        createTitle?: T;
-        createText?: T;
-        create?: T;
-        joinTitle?: T;
-        joinText?: T;
+        codeShort?: T;
         join?: T;
+        or?: T;
+        create?: T;
         doorTitle?: T;
         doorText?: T;
         loading?: T;
@@ -1258,11 +1302,13 @@ export interface TranslationsSelect<T extends boolean = true> {
         remove_?: T;
         removeSure?: T;
         startOver?: T;
+        comeBack?: T;
         errors_?:
           | T
           | {
               gone?: T;
               out?: T;
+              asleep?: T;
               full?: T;
               name?: T;
               code?: T;
@@ -1293,6 +1339,7 @@ export interface TranslationsSelect<T extends boolean = true> {
               _1?: T;
               _2?: T;
             };
+        clockHint?: T;
         rounds?: T;
         fewer?: T;
         more?: T;
@@ -1327,6 +1374,20 @@ export interface TranslationsSelect<T extends boolean = true> {
             };
         stop?: T;
         round?: T;
+        pause?: T;
+        pauseAfter?: T;
+        pauseNot?: T;
+        pauseSoon?: T;
+        paused?: T;
+        resume?: T;
+        asleep?:
+          | T
+          | {
+              one?: T;
+              many?: T;
+            };
+        tooFew?: T;
+        chance?: T;
         draw?: T;
         pen?: T;
         eraser?: T;

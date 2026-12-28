@@ -270,7 +270,7 @@ const english = () =>
 
     h2("Rights"),
     p(
-      "Boop's software and design are mine – all rights reserved. What you draw yourself is yours. You'll find more of my work at ",
+      "Boop's software and design are mine. All rights reserved. What you draw yourself is yours. You'll find more of my work at ",
       siteLink("website", "mxwr.de"),
       "."
     ),

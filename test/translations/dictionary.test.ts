@@ -105,7 +105,7 @@ describe("the texts in use", () => {
     expect(ko.votes(3)).toBe("3 Leute dafür");
     expect(ko.votes(1)).toBe("1 Stimme");
     expect(dictionaryOf("en").rooms.doorTitle("X")).toBe("Crew X");
-    expect(dictionaryOf("en").ko.start).toBe("Let's go");
+    expect(dictionaryOf("en").ko.start).toBe("Start");
   });
 
   it("fall back to the code's where the CMS's doesn't fit", () => {

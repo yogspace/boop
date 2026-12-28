@@ -82,7 +82,7 @@ export const AnalyticsExcludeField = () => {
         {state === null
           ? "Loading …"
           : state.excluded
-            ? "This device is excluded – its visits are not counted, even when logged out."
+            ? "This device is excluded. Its visits are not counted, even when logged out."
             : "This device is counted when logged out."}
       </p>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>

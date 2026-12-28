@@ -78,6 +78,8 @@ export const Pace = ({ locale, view, room }: ScreenProps) => {
   const inRound = state.phase === "draw" || state.phase === "guess";
   const isHost = view.host === view.you;
   const breaking = state.paused && !inRound;
+  // There, “next round” is what ends the break.
+  const further = breaking && state.phase === "reveal";
   return (
     <div className="mb-6 flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
@@ -93,7 +95,7 @@ export const Pace = ({ locale, view, room }: ScreenProps) => {
         {breaking && !isHost && (
           <p className="text-muted">{t.waitNext(hostName(view))}</p>
         )}
-        {isHost && (
+        {isHost && !further && (
           <Button
             disabled={busy}
             onClick={() => move({ type: "pause", on: !state.paused })}

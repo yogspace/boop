@@ -178,6 +178,18 @@ export const Cross = (props: Props) => (
   </svg>
 );
 
+/** Out of the door – leave. */
+export const Leave = (props: Props) => (
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    {...base({ strokeWidth: 2.4, ...props })}
+  >
+    <path d="M13.6 7.2C13.5 6 13.7 4.9 13.4 3.8C10.4 3.5 7.2 3.6 4.1 3.9C3.7 9.2 3.8 14.8 4.2 20.1C7.2 20.5 10.4 20.4 13.5 20.1C13.7 19 13.5 17.9 13.6 16.8" />
+    <path d="M9.4 12.1C12.9 11.8 16.6 12.2 20.4 11.9M16.9 8.2C18 9.6 19.2 10.8 20.6 11.9C19.3 13.1 18.1 14.4 17 15.8" />
+  </svg>
+);
+
 /** A plus – add one. */
 export const Plus = (props: Props) => (
   <svg

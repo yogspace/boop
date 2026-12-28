@@ -73,7 +73,7 @@ export const AnalyticsActions = () => {
         {previous && w.previous && (
           <span style={{ color: MUTED }}>
             {" "}
-            – “before” is {w.previous.label}
+            (“before” is {w.previous.label})
           </span>
         )}
       </Note>

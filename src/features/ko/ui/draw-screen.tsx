@@ -50,8 +50,14 @@ const Drawing = ({ locale, view, room }: ScreenProps) => {
   }, [up, ink, done, play]);
 
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-[1.9fr_1fr]">
-      <div>
+    <div className="grid items-start gap-x-8 gap-y-5 lg:grid-cols-[1.9fr_1fr] lg:grid-rows-[auto_1fr] lg:gap-y-7">
+      <p className="lg:col-start-2">
+        <span className="block font-bold text-muted">{t.draw}</span>
+        <span className="scribble-underline inline-block text-balance font-black text-4xl tracking-tight">
+          {state.word}
+        </span>
+      </p>
+      <div className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
         {done ? (
           <Sheet
             color={color}
@@ -73,13 +79,7 @@ const Drawing = ({ locale, view, room }: ScreenProps) => {
           )
         )}
       </div>
-      <div className="flex flex-col items-start gap-7">
-        <p className="max-lg:order-first">
-          <span className="block font-bold text-muted">{t.draw}</span>
-          <span className="scribble-underline inline-block text-balance font-black text-4xl tracking-tight">
-            {state.word}
-          </span>
-        </p>
+      <div className="flex flex-col items-start gap-5 lg:col-start-2">
         {done ? (
           <>
             <Notice tone="success">{t.waiting}</Notice>

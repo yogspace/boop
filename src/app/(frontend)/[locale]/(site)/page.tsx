@@ -43,12 +43,7 @@ const KoPicture = () => {
       viewBox={`0 0 ${width} ${height}`}
     >
       <path className="stroke-[#a3a39e]" d={dots} strokeWidth={5.5} />
-      <path
-        className="group-hover:boil origin-center"
-        d={ink}
-        stroke={MARKERS[1]}
-        strokeWidth={13}
-      />
+      <path d={ink} stroke={MARKERS[1]} strokeWidth={13} />
     </svg>
   );
 };
@@ -106,7 +101,7 @@ const HubPage = async ({ params }: Props) => {
           const { min, max } = FACTS[slug].players;
           return (
             <article
-              className="group scribble grid items-center gap-6 rounded-[32px] p-5 sm:p-8 md:grid-cols-[1.25fr_1fr] md:gap-10"
+              className="scribble grid items-center gap-6 rounded-[32px] p-5 sm:p-8 md:grid-cols-[1.25fr_1fr] md:gap-10"
               key={slug}
             >
               <KoPicture />

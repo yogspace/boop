@@ -95,7 +95,7 @@ export const AddressBlockPreview = () => {
         )}
       </address>
       <p style={hint}>
-        From <a href={href}>Site → Address</a> – the same in every place.
+        From <a href={href}>Site → Address</a>. The same in every place.
       </p>
     </BlockCollapsible>
   );
@@ -141,8 +141,8 @@ export const ContactFormBlockPreview = () => {
         </span>
       </div>
       <p style={hint}>
-        The contact form – its texts live in the code (DE and EN). Messages go
-        by email to MAIL_CONTACT_RECIPIENT; nothing is stored.
+        The contact form. Its texts live in the code (DE and EN). Messages go by
+        email to MAIL_CONTACT_RECIPIENT. Nothing is stored.
       </p>
     </BlockCollapsible>
   );

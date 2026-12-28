@@ -19,7 +19,7 @@ import { cleanWord, type Word, wordKey } from "./word";
  * the one it was typed in.
  */
 
-const RULE = "Letters, spaces and hyphens, 2–24 characters";
+const RULE = "Letters, spaces and hyphens, 2 to 24 characters";
 
 const languageField = (locale: Locale): Field => ({
   name: locale,
@@ -183,7 +183,7 @@ export const WordSuggestions: CollectionConfig = {
     useAsTitle: "word",
     defaultColumns: ["word", "locale", "votes", "status", "decide"],
     description:
-      "Each game's winning word, in the language it was typed in. “Add” puts it into Words – with its name in the other language, or without and filled in there later. “Discard” turns it down for good (delete the entry to let it be suggested again).",
+      "Each game's winning word, in the language it was typed in. “Add” puts it into Words. You can enter the other language here or fill it in there later. “Discard” turns it down for good. Delete the entry to let it be suggested again.",
   },
   defaultSort: ["-status", "-createdAt"],
   endpoints: [decide("accept"), decide("discard")],

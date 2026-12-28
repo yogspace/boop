@@ -66,7 +66,7 @@ export const Site: GlobalConfig = {
       fields: [
         link(
           "website",
-          "The legal text's “Site link”. Keep the utm part – it shows where visits came from."
+          "The legal text's “Site link”. Keep the utm part. It shows where visits came from."
         ),
       ],
     },
