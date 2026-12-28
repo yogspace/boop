@@ -1,0 +1,85 @@
+import type { Level } from "./card";
+
+/** What Kritzel-Omen's rules and pages tell each other. Client-safe. */
+
+export const ROUNDS = { min: 3, max: 10, usual: 4 } as const;
+export const PLAYERS = { min: 2, max: 8 } as const;
+
+export type Phase =
+  | "lobby"
+  /** Everyone draws their word. */
+  | "draw"
+  /** In turn, everyone strikes a word nobody drew. */
+  | "guess"
+  /** Who drew what. */
+  | "reveal"
+  /** The game is over; everyone may suggest a new word … */
+  | "suggest"
+  /** … and votes for one. */
+  | "vote"
+  | "end";
+
+export type Player = { id: string; name: string; color: number };
+
+export type Drawing = Player & {
+  seed: number;
+  level: Level;
+  ink: number[];
+  /** Only once it is revealed. */
+  word?: string;
+};
+
+export type TableWord = {
+  word: string;
+  mine: boolean;
+  /** Who struck it. */
+  struck: string | null;
+  /** Who drew it, or null for nobody – only once it is revealed. */
+  by?: string | null;
+};
+
+/** What became of the winning word. */
+export type Outcome = "sent" | "known" | "failed";
+
+export type KoView = {
+  phase: Phase;
+  round: number;
+  rounds: number;
+  /** Mistakes per round played. */
+  mistakes: number[];
+  /** The team wins with fewer mistakes than this. */
+  limit: number;
+  /** Your own card – it stays from round to round. */
+  card: { seed: number; level: Level };
+  /** In this round (not: joined in the middle of it). */
+  playing: boolean;
+  word: string | null;
+  ink: number[];
+  /** Who is in the round, and who is done. */
+  players: (Player & { done: boolean })[];
+  drawings: Drawing[];
+  table: TableWord[];
+  /** Whose turn it is; `open`: they are away, anyone may. */
+  turn: { id: string; open: boolean } | null;
+  /** Who has handed in a word (or passed), or voted. */
+  settled: string[];
+  suggestions: { id: number; word: string; mine: boolean; votes?: number }[];
+  vote: number | null;
+  winner: { word: string; votes: number; outcome: Outcome } | null;
+};
+
+export type KoAction =
+  | { type: "rounds"; rounds: number }
+  | { type: "start" }
+  | { type: "level"; level: Level }
+  | { type: "swap" }
+  | { type: "ink"; seed: number; ink: number[] }
+  | { type: "done"; seed: number; ink: number[] }
+  | { type: "undone" }
+  /** The host moves on without those still at it. */
+  | { type: "go" }
+  | { type: "strike"; word: string }
+  | { type: "next" }
+  | { type: "suggest"; word: string | null }
+  | { type: "vote"; id: number }
+  | { type: "again" };
