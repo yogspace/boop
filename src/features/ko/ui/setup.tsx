@@ -64,10 +64,7 @@ export const Setup = (props: ScreenProps) => {
       <div className="grid gap-x-12 gap-y-9 lg:grid-cols-2">
         <LooksPicker locale={locale} room={room} view={view} />
         <div className="flex flex-col gap-4">
-          <div>
-            <h2 className="text-2xl">{t.yourCard}</h2>
-            <p className="text-pretty text-muted">{t.cardHint}</p>
-          </div>
+          <h2 className="text-2xl">{t.yourCard}</h2>
           {card}
           <div className="flex flex-wrap items-end justify-between gap-4">
             {slider}

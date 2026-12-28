@@ -17,7 +17,7 @@ export const Lobby = (props: ScreenProps) => {
     <div className="flex flex-col gap-8">
       <News locale={locale} state={view.state} />
       <div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[1.4fr_1fr]">
-        <Playground {...props} />
+        <Playground view={view} />
         <section className="max-lg:order-last">
           <h2 className="mb-4 text-2xl">{t.howTitle}</h2>
           <ol className="flex flex-col gap-4">
@@ -33,7 +33,6 @@ export const Lobby = (props: ScreenProps) => {
               </li>
             ))}
           </ol>
-          <p className="mt-4 text-pretty text-muted text-sm">{t.clockHint}</p>
         </section>
         <div className="lg:col-span-2">
           <Setup {...props} />

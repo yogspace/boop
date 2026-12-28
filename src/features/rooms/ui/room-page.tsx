@@ -121,8 +121,7 @@ const Door = <State,>({
 
   return (
     <Card className="scribble-sun mx-auto max-w-md">
-      <h2 className="text-2xl">{t.doorTitle(room.code)}</h2>
-      <p className="mt-1 mb-5 text-muted">{t.doorText}</p>
+      <h2 className="mb-5 text-2xl">{t.doorTitle(room.code)}</h2>
       <form className="flex flex-col gap-4" onSubmit={join}>
         <NameField locale={locale} name={name} onName={setName} />
         <Button disabled={busy} type="submit">

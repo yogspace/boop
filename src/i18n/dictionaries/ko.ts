@@ -7,14 +7,10 @@ const de = {
   ko: {
     howTitle: "So geht's",
     how: [
-      "Du bekommst ein Wort und eine Karte mit vielen Linien. Zeichne dein Wort, aber nur auf den Linien.",
-      "Danach seht ihr alle Zeichnungen und eine Liste mit Wörtern. Die Hälfte davon hat niemand gezeichnet.",
-      "Reihum streicht ihr je ein Wort, das niemand gezeichnet hat. Trefft ihr ein gezeichnetes, ist das ein Fehler fürs ganze Team.",
+      "Zeichne dein Wort, aber nur auf den Linien deiner Karte.",
+      "Danach liegen alle Wörter offen. Die Hälfte hat niemand gezeichnet.",
+      "Streicht reihum genau diese Wörter.",
     ],
-    clockHint:
-      "Wer eine ganze Runde nichts macht, fliegt raus und kann mit dem Code wieder beitreten. Nach jeder Runde kann der Host eine Pause machen.",
-    playground:
-      "Zum Aufwärmen. Zeichnet etwas, die Linien verschwinden wieder.",
     rounds: "Runden",
     drawTime: "Zeit zum Zeichnen",
     minutes: template("{time} min", (say) => (time: string) => say({ time })),
@@ -25,13 +21,11 @@ const de = {
     more: "Eine Runde mehr",
     start: "Los geht's",
     waitHost: template(
-      "{name} stellt das Spiel ein und startet es.",
+      "{name} startet das Spiel.",
       (say) => (name: string) => say({ name })
     ),
     needTwo: "Ihr müsst mindestens zu zweit sein.",
     yourCard: "Deine Karte",
-    cardHint:
-      "Du behältst sie in jeder Runde. Tauschen geht nur zwischen den Runden.",
     density: "Linien auf der Karte",
     levels: ["leicht", "mittel", "schwer"],
     levelHints: ["viele", "", "wenige"],
@@ -137,16 +131,13 @@ const de = {
         (won ? say.won : say.lost)({ n, rounds, most })
     ),
     suggestTitle: "Welches Wort fehlt im Spiel?",
-    suggestText:
-      "Wer mag, schlägt Wörter vor. Das mit den meisten Stimmen wird eingereicht.",
     suggestPlaceholder: "z. B. Schnabeltier",
     suggest: "Vorschlagen",
     ideaBy: template(
       "Vorschlag von {name}",
       (say) => (name: string) => say({ name })
     ),
-    ideasFull: "Mehr als drei Wörter pro Person gehen nicht.",
-    voteText: "Tippt auf ein Wort, um dafür zu stimmen.",
+    voteText: "Stimmt ab.",
     voteEnds: "Die Abstimmung endet in",
     winner: template(
       {
@@ -160,10 +151,10 @@ const de = {
       (say) => (n: number) => (n === 1 ? say.one() : say.many({ n }))
     ),
     outcome: {
-      sent: "Das Wort ist eingereicht. Wenn es passt, kommt es ins Spiel.",
-      known: "Dieses Wort gibt es schon im Spiel.",
-      before: "Dieses Wort wurde schon einmal vorgeschlagen.",
-      failed: "Das Wort konnte leider nicht eingereicht werden.",
+      sent: "Das Wort ist eingereicht.",
+      known: "Das Wort gibt es schon.",
+      before: "Das Wort wurde schon einmal vorgeschlagen.",
+      failed: "Das Wort konnte nicht eingereicht werden.",
     },
     again: "Neues Spiel",
     waitAgain: template(
@@ -178,13 +169,10 @@ const en: Shape<typeof de> = {
   ko: {
     howTitle: "How it works",
     how: [
-      "You get a word and a card with lots of lines. Draw your word, but only along the lines.",
-      "Then you all see the drawings and a list of words. Nobody drew half of them.",
-      "Take turns striking a word that nobody drew. If you hit one that was drawn, the whole team gets a mistake.",
+      "Draw your word, but only along the lines on your card.",
+      "Then all the words are on the table. Nobody drew half of them.",
+      "Take turns striking exactly those words.",
     ],
-    clockHint:
-      "Anyone who does nothing for a whole round is out and can join again with the code. The host can take a break after every round.",
-    playground: "Warm up here. Draw something, the lines disappear again.",
     rounds: "Rounds",
     drawTime: "Time to draw",
     minutes: "{time} min",
@@ -194,10 +182,9 @@ const en: Shape<typeof de> = {
     fewer: "One round less",
     more: "One round more",
     start: "Start",
-    waitHost: "{name} sets up the game and starts it.",
+    waitHost: "{name} starts the game.",
     needTwo: "You need at least two players.",
     yourCard: "Your card",
-    cardHint: "You keep it every round. You can only swap it between rounds.",
     density: "Lines on the card",
     levels: ["easy", "medium", "hard"],
     levelHints: ["many", "", "few"],
@@ -267,13 +254,10 @@ const en: Shape<typeof de> = {
       lost: "{n} mistakes in {rounds} rounds. Only {most} were allowed.",
     },
     suggestTitle: "Which word is missing from the game?",
-    suggestText:
-      "Suggest a word if you like. The one with the most votes gets sent in.",
     suggestPlaceholder: "e.g. platypus",
     suggest: "Suggest",
     ideaBy: "Suggested by {name}",
-    ideasFull: "Three words per person is the limit.",
-    voteText: "Tap a word to vote for it.",
+    voteText: "Cast your votes.",
     voteEnds: "The vote ends in",
     winner: {
       one: "Your word with 1 vote",
@@ -281,10 +265,10 @@ const en: Shape<typeof de> = {
     },
     votes: { one: "1 vote", many: "{n} votes" },
     outcome: {
-      sent: "The word has been sent in. If it fits, it will be added to the game.",
+      sent: "The word has been sent in.",
       known: "This word is already in the game.",
       before: "This word has been suggested before.",
-      failed: "Sorry, the word couldn't be sent in.",
+      failed: "The word couldn't be sent in.",
     },
     again: "New game",
     waitAgain: "Only {name} can start again.",

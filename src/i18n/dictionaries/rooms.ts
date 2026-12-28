@@ -17,7 +17,6 @@ const de = {
       "Team {code}",
       (say) => (code: string) => say({ code })
     ),
-    doorText: "Gib deinen Namen ein, dann bist du dabei.",
     loading: "Lädt …",
     reconnecting: "Die Verbindung ist weg. Boop versucht es weiter.",
     share: "Einladen",
@@ -84,7 +83,6 @@ const en: Shape<typeof de> = {
     or: "or",
     create: "Create a new team",
     doorTitle: "Team {code}",
-    doorText: "Enter your name and you're in.",
     loading: "Loading …",
     reconnecting: "The connection was lost. Boop keeps trying.",
     share: "Invite",

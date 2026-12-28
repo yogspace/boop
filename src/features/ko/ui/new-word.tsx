@@ -216,7 +216,7 @@ export const NewWord = ({ locale, view, room }: ScreenProps) => {
         <Ball best={best} won={winner !== null} />
         <div
           aria-live="polite"
-          className="flex min-h-10 animate-fade flex-col items-center justify-center text-balance text-center"
+          className="flex min-h-10 animate-fade flex-col empty:hidden items-center justify-center text-balance text-center"
           key={
             winner
               ? "over"
@@ -236,9 +236,7 @@ export const NewWord = ({ locale, view, room }: ScreenProps) => {
               <Clock view={view} />
             </p>
           ) : (
-            <p className="text-muted">
-              {suggestions.length ? t.voteText : t.suggestText}
-            </p>
+            suggestions.length > 0 && <p className="text-muted">{t.voteText}</p>
           )}
         </div>
         {suggestions.length > 0 && (
@@ -259,27 +257,24 @@ export const NewWord = ({ locale, view, room }: ScreenProps) => {
             ))}
           </ul>
         )}
-        {!winner &&
-          (full ? (
-            <p className="text-muted text-sm">{t.ideasFull}</p>
-          ) : (
-            <form className="flex w-full max-w-md gap-2.5" onSubmit={suggest}>
-              <span className={cn(FIELD_BOX, "min-w-0 flex-1")}>
-                <input
-                  aria-label={t.suggestTitle}
-                  autoComplete="off"
-                  className={FIELD_INPUT}
-                  maxLength={WORD_LENGTH.max}
-                  onChange={(event) => setWord(event.target.value)}
-                  placeholder={t.suggestPlaceholder}
-                  value={word}
-                />
-              </span>
-              <Button disabled={busy || !word.trim()} type="submit">
-                {t.suggest}
-              </Button>
-            </form>
-          ))}
+        {!(winner || full) && (
+          <form className="flex w-full max-w-md gap-2.5" onSubmit={suggest}>
+            <span className={cn(FIELD_BOX, "min-w-0 flex-1")}>
+              <input
+                aria-label={t.suggestTitle}
+                autoComplete="off"
+                className={FIELD_INPUT}
+                maxLength={WORD_LENGTH.max}
+                onChange={(event) => setWord(event.target.value)}
+                placeholder={t.suggestPlaceholder}
+                value={word}
+              />
+            </span>
+            <Button disabled={busy || !word.trim()} type="submit">
+              {t.suggest}
+            </Button>
+          </form>
+        )}
         {notice}
       </div>
     </section>

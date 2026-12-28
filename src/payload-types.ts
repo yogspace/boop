@@ -591,10 +591,6 @@ export interface Translation {
      */
     doorTitle?: string | null;
     /**
-     * DE: Gib deinen Namen ein, dann bist du dabei.  ·  EN: Enter your name and you're in.
-     */
-    doorText?: string | null;
-    /**
      * DE: Lädt …  ·  EN: Loading …
      */
     loading?: string | null;
@@ -764,26 +760,18 @@ export interface Translation {
     howTitle?: string | null;
     how?: {
       /**
-       * DE: Du bekommst ein Wort und eine Karte mit vielen Linien. Zeichne dein Wort, aber nur auf den Linien.  ·  EN: You get a word and a card with lots of lines. Draw your word, but only along the lines.
+       * DE: Zeichne dein Wort, aber nur auf den Linien deiner Karte.  ·  EN: Draw your word, but only along the lines on your card.
        */
       _0?: string | null;
       /**
-       * DE: Danach seht ihr alle Zeichnungen und eine Liste mit Wörtern. Die Hälfte davon hat niemand gezeichnet.  ·  EN: Then you all see the drawings and a list of words. Nobody drew half of them.
+       * DE: Danach liegen alle Wörter offen. Die Hälfte hat niemand gezeichnet.  ·  EN: Then all the words are on the table. Nobody drew half of them.
        */
       _1?: string | null;
       /**
-       * DE: Reihum streicht ihr je ein Wort, das niemand gezeichnet hat. Trefft ihr ein gezeichnetes, ist das ein Fehler fürs ganze Team.  ·  EN: Take turns striking a word that nobody drew. If you hit one that was drawn, the whole team gets a mistake.
+       * DE: Streicht reihum genau diese Wörter.  ·  EN: Take turns striking exactly those words.
        */
       _2?: string | null;
     };
-    /**
-     * DE: Wer eine ganze Runde nichts macht, fliegt raus und kann mit dem Code wieder beitreten. Nach jeder Runde kann der Host eine Pause machen.  ·  EN: Anyone who does nothing for a whole round is out and can join again with the code. The host can take a break after every round.
-     */
-    clockHint?: string | null;
-    /**
-     * DE: Zum Aufwärmen. Zeichnet etwas, die Linien verschwinden wieder.  ·  EN: Warm up here. Draw something, the lines disappear again.
-     */
-    playground?: string | null;
     /**
      * DE: Runden  ·  EN: Rounds
      */
@@ -827,7 +815,7 @@ export interface Translation {
      */
     start?: string | null;
     /**
-     * DE: {name} stellt das Spiel ein und startet es.  ·  EN: {name} sets up the game and starts it.  ·  Keeps {name}
+     * DE: {name} startet das Spiel.  ·  EN: {name} starts the game.  ·  Keeps {name}
      */
     waitHost?: string | null;
     /**
@@ -838,10 +826,6 @@ export interface Translation {
      * DE: Deine Karte  ·  EN: Your card
      */
     yourCard?: string | null;
-    /**
-     * DE: Du behältst sie in jeder Runde. Tauschen geht nur zwischen den Runden.  ·  EN: You keep it every round. You can only swap it between rounds.
-     */
-    cardHint?: string | null;
     /**
      * DE: Linien auf der Karte  ·  EN: Lines on the card
      */
@@ -1117,10 +1101,6 @@ export interface Translation {
      */
     suggestTitle?: string | null;
     /**
-     * DE: Wer mag, schlägt Wörter vor. Das mit den meisten Stimmen wird eingereicht.  ·  EN: Suggest a word if you like. The one with the most votes gets sent in.
-     */
-    suggestText?: string | null;
-    /**
      * DE: z. B. Schnabeltier  ·  EN: e.g. platypus
      */
     suggestPlaceholder?: string | null;
@@ -1133,11 +1113,7 @@ export interface Translation {
      */
     ideaBy?: string | null;
     /**
-     * DE: Mehr als drei Wörter pro Person gehen nicht.  ·  EN: Three words per person is the limit.
-     */
-    ideasFull?: string | null;
-    /**
-     * DE: Tippt auf ein Wort, um dafür zu stimmen.  ·  EN: Tap a word to vote for it.
+     * DE: Stimmt ab.  ·  EN: Cast your votes.
      */
     voteText?: string | null;
     /**
@@ -1166,19 +1142,19 @@ export interface Translation {
     };
     outcome?: {
       /**
-       * DE: Das Wort ist eingereicht. Wenn es passt, kommt es ins Spiel.  ·  EN: The word has been sent in. If it fits, it will be added to the game.
+       * DE: Das Wort ist eingereicht.  ·  EN: The word has been sent in.
        */
       sent?: string | null;
       /**
-       * DE: Dieses Wort gibt es schon im Spiel.  ·  EN: This word is already in the game.
+       * DE: Das Wort gibt es schon.  ·  EN: This word is already in the game.
        */
       known?: string | null;
       /**
-       * DE: Dieses Wort wurde schon einmal vorgeschlagen.  ·  EN: This word has been suggested before.
+       * DE: Das Wort wurde schon einmal vorgeschlagen.  ·  EN: This word has been suggested before.
        */
       before?: string | null;
       /**
-       * DE: Das Wort konnte leider nicht eingereicht werden.  ·  EN: Sorry, the word couldn't be sent in.
+       * DE: Das Wort konnte nicht eingereicht werden.  ·  EN: The word couldn't be sent in.
        */
       failed?: string | null;
     };
@@ -1367,7 +1343,6 @@ export interface TranslationsSelect<T extends boolean = true> {
         or?: T;
         create?: T;
         doorTitle?: T;
-        doorText?: T;
         loading?: T;
         reconnecting?: T;
         share?: T;
@@ -1424,8 +1399,6 @@ export interface TranslationsSelect<T extends boolean = true> {
               _1?: T;
               _2?: T;
             };
-        clockHint?: T;
-        playground?: T;
         rounds?: T;
         drawTime?: T;
         minutes?: T;
@@ -1443,7 +1416,6 @@ export interface TranslationsSelect<T extends boolean = true> {
         waitHost?: T;
         needTwo?: T;
         yourCard?: T;
-        cardHint?: T;
         density?: T;
         levels?:
           | T
@@ -1537,11 +1509,9 @@ export interface TranslationsSelect<T extends boolean = true> {
               lost?: T;
             };
         suggestTitle?: T;
-        suggestText?: T;
         suggestPlaceholder?: T;
         suggest?: T;
         ideaBy?: T;
-        ideasFull?: T;
         voteText?: T;
         voteEnds?: T;
         winner?:

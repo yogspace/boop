@@ -1,7 +1,6 @@
 "use client";
 
 import { LiveField } from "@/features/rooms/ui/pointers";
-import { dictionaryOf } from "@/i18n/dictionaries";
 import { CARD } from "../card";
 import type { ScreenProps } from "./screen";
 import { CardArt, useCard } from "./sheet";
@@ -18,27 +17,21 @@ const seedOf = (code: string) =>
   100_000;
 
 /** While waiting for the game: a field where everyone sees everyone move. */
-export const Playground = ({ locale, view }: ScreenProps) => {
-  const t = dictionaryOf(locale).ko;
+export const Playground = ({ view }: Pick<ScreenProps, "view">) => {
   const card = useCard(seedOf(view.code));
   return (
-    <figure className="flex w-full flex-col gap-2.5">
-      <LiveField
-        at="playground"
-        className="scribble aspect-[2/1] w-full touch-none rounded-3xl"
-        trails
+    <LiveField
+      at="playground"
+      className="scribble aspect-[2/1] w-full touch-none rounded-3xl"
+      trails
+    >
+      <svg
+        aria-hidden="true"
+        className="h-full w-full opacity-60"
+        viewBox={`0 ${STRIP.top} ${CARD.width} ${STRIP.height}`}
       >
-        <svg
-          aria-hidden="true"
-          className="h-full w-full opacity-60"
-          viewBox={`0 ${STRIP.top} ${CARD.width} ${STRIP.height}`}
-        >
-          {card && <CardArt card={card} level={3} />}
-        </svg>
-      </LiveField>
-      <figcaption className="px-1 text-muted text-sm">
-        {t.playground}
-      </figcaption>
-    </figure>
+        {card && <CardArt card={card} level={3} />}
+      </svg>
+    </LiveField>
   );
 };
