@@ -12,6 +12,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { Pencil } from "@/components/doodles";
 import { SPRING } from "@/components/motion";
 import { cn } from "@/lib/cn";
 import { markerOf } from "../colors";
@@ -447,8 +448,8 @@ export const LiveField = ({
                 className={cn(
                   "absolute flex items-center whitespace-nowrap font-bold text-card group-data-[left]:right-1 group-data-[up]:top-auto group-data-[up]:bottom-1 group-data-[left]:left-auto",
                   leads
-                    ? "top-8 left-8 gap-2 rounded-[30px_27px_31px_26px] py-1.5 pr-4 pl-1.5 text-lg"
-                    : "top-4 left-4 gap-1.5 rounded-[20px_18px_21px_17px] py-1 pr-3 pl-1 text-xs"
+                    ? "top-5 left-5 gap-2 rounded-[10px_27px_31px_26px] py-1.5 pr-4 pl-1.5 text-lg group-data-[left]:rounded-[30px_10px_31px_26px]"
+                    : "top-2.5 left-2.5 gap-1.5 rounded-[6px_18px_21px_17px] py-1 pr-3 pl-1 text-xs group-data-[left]:rounded-[20px_6px_21px_17px]"
                 )}
                 style={{ background: color }}
               >
@@ -460,6 +461,8 @@ export const LiveField = ({
                   />
                 </span>
                 {member.name}
+                {/* Theirs is the pen right now. */}
+                {leads && <Pencil className="boil h-6 w-6" />}
               </span>
             </div>
           );

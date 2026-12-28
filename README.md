@@ -1,6 +1,6 @@
 # Boop
 
-Small online games for a group of friends. No accounts: one person opens a team, the others join with its code. Everything looks as if drawn with a black marker, and the only color is the players' ink.
+Small online games for a group of friends. No accounts: one person opens a team, the others join with its code. Everything looks as if drawn with a marker. Colors have a meaning: each player has their own, yellow is what the host sets, green goes on or is right, red leaves or is wrong (`src/styles.css`).
 
 Live: [boop.mxwr.de](https://boop.mxwr.de)
 
@@ -43,7 +43,7 @@ A team is a room in the server's memory (`rooms/server/store.ts`). Nothing about
 - **Server to browser:** `GET /next/rooms/:code/live`, Server-Sent Events. Each member gets the room as they may see it, so nobody can read another player's word.
 - **Cookies:** one per room to come back after a reload, one with the name, face and color last used.
 - **The host** sets up the game, starts it, can pause it and can remove people.
-- **Pointers** (`rooms/ui/pointers.tsx`): screens are laid out differently, so a pointer only shows where it means the same to everybody. In a `LiveField`, a box with the same proportions on every screen, it is a cursor with name and face. On other things, such as a word on the table, the faces of whoever is there show up.
+- **Pointers** (`rooms/ui/pointers.tsx`): screens are laid out differently, so a pointer only shows where it means the same to everybody. In a `LiveField`, a box with the same proportions on every screen, it is a cursor with name and face. On other things, such as a word on the table, the faces of whoever is there show up. The pointer of whoever's turn it is is bigger.
 
 ### Adding a game
 
