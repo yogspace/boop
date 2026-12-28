@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # After a deploy: has every page rendered anew with what the CMS holds
 # (/next/refresh). The image is built without a database – its pages carry
-# the code's own stamp colors and texts until then.
+# the code's own address and texts until then.
 #
 # Runs ON THE HETZNER SERVER, by the deploy pipeline right after the new
 # container is up – or by hand:

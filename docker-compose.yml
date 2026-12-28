@@ -6,7 +6,9 @@ services:
     restart: unless-stopped
     environment:
       NODE_ENV: production
-      DATABASE_URL: mongodb://mongo:27017/boop
+      # Not `boop`: that one is the stamp calendar's (branch `stamps`) – left as
+      # it is in the same volume.
+      DATABASE_URL: mongodb://mongo:27017/boop-games
       MEDIA_DIR: /data/media
     # Secrets and mail settings (see .env.example) – /opt/apps/boop/.env.
     env_file:
@@ -27,7 +29,7 @@ services:
       - internal
       - web
 
-  # Accounts, calendars, statistics. Only in the internal network – not
+  # Words, settings, statistics – never the games. Only in the internal network – not
   # reachable from outside.
   mongo:
     # Pinned: Linux ≥ 6.19 turns on CET shadow stacks, and MongoDB 8.x
