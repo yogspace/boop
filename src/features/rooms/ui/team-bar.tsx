@@ -227,7 +227,8 @@ export const GameBar = <State,>({
   return (
     <section
       aria-label={t.doorTitle(view.code)}
-      className="mb-3 flex min-h-10 animate-fade items-center justify-between gap-4"
+      // Above the game, for what the gear opens to lie over it.
+      className="relative z-30 mb-3 flex min-h-10 animate-fade items-center justify-between gap-4"
     >
       <div className="min-w-0">{children}</div>
       <div className="relative flex shrink-0 items-center gap-1" ref={box}>
