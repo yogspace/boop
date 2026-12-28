@@ -21,9 +21,11 @@ import { offsets, packInk, readInk, unpackInk } from "../ink";
 import {
   CHANCE,
   DRAW_TIME,
+  IDEAS,
   type KoView,
   type Outcome,
   type Phase,
+  type Player,
   PLAYERS,
   ROUNDS,
 } from "../protocol";

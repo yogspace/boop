@@ -137,19 +137,24 @@ const de = {
         (won ? say.won : say.lost)({ n, rounds, most })
     ),
     suggestTitle: "Welches Wort fehlt im Spiel?",
-    suggestText: "Schlagt neue Wörter vor. Danach stimmt ihr ab.",
+    suggestText:
+      "Wer mag, schlägt Wörter vor. Das mit den meisten Stimmen wird eingereicht.",
     suggestPlaceholder: "z. B. Schnabeltier",
     suggest: "Vorschlagen",
-    pass: "Kein Vorschlag",
-    suggested: "Danke! Die anderen überlegen noch.",
-    count: template(
-      "{n} von {all}",
-      (say) => (n: number, all: number) => say({ n, all })
+    ideaBy: template(
+      "Vorschlag von {name}",
+      (say) => (name: string) => say({ name })
     ),
-    skip: "Nicht länger warten",
-    voteTitle: "Welches Wort soll ins Spiel?",
-    voteText: "Du hast eine Stimme und kannst sie noch ändern.",
-    winner: "Euer Wort",
+    ideasFull: "Mehr als drei Wörter pro Person gehen nicht.",
+    voteText: "Tippt auf ein Wort, um dafür zu stimmen.",
+    voteEnds: "Die Abstimmung endet in",
+    winner: template(
+      {
+        one: "Euer Wort mit 1 Stimme",
+        many: "Euer Wort mit {n} Stimmen",
+      },
+      (say) => (n: number) => (n === 1 ? say.one() : say.many({ n }))
+    ),
     votes: template(
       { one: "1 Stimme", many: "{n} Stimmen" },
       (say) => (n: number) => (n === 1 ? say.one() : say.many({ n }))
@@ -160,12 +165,9 @@ const de = {
       before: "Dieses Wort wurde schon einmal vorgeschlagen.",
       failed: "Das Wort konnte leider nicht eingereicht werden.",
     },
-    noWinner: "Diesmal gibt es kein neues Wort.",
     again: "Neues Spiel",
-    againHint:
-      "Mit denselben Leuten. Runden, Zeit und Wörter kannst du neu einstellen.",
     waitAgain: template(
-      "Nur {name} kann ein neues Spiel starten. Du kannst warten oder das Team verlassen.",
+      "Nur {name} kann neu starten.",
       (say) => (name: string) => say({ name })
     ),
     gallery: "Alle Zeichnungen",

@@ -55,7 +55,7 @@ Teams, codes, names, live updates and pointers come with it.
 
 ## Kritzel-Omen
 
-The phases: lobby, countdown (10 s), drawing, striking in turn, who drew what, and after the last round a new word and a vote.
+The phases: lobby, countdown (10 s), drawing, striking in turn, who drew what, and after the last round the result with all drawings. Beside it, whoever likes suggests new words and votes for one. The host can start a new game at any time.
 
 - The host sets the number of rounds (3 to 10), the time to draw (20 s to 2 min) and normal or hard words before the game starts.
 - Name, face and color can be changed until the game starts. The card and the density of its lines can be changed between rounds.
@@ -67,7 +67,7 @@ The phases: lobby, countdown (10 s), drawing, striking in turn, who drew what, a
 
 **Content → Words** in the admin. A word has a field per language and a difficulty. A word that lacks a language only comes up in teams that don't need it. A difficulty with fewer than 60 words uses the list in the code (`words/defaults.ts`), and so does a server that can't reach the database.
 
-At the end of a game the team votes for a new word. The winner shows up on the admin's dashboard and under **Suggested words**, in the language it was typed in. **Add** puts it into the list, with its name in the other language and its difficulty. **Discard** turns it down for good. Words that are already in the list never show up there.
+At the end of a game the team can vote for a new word. The vote closes a minute after the first vote, ten seconds after everyone has voted, or when the host starts a new game. The winner shows up on the admin's dashboard and under **Suggested words**, in the language it was typed in. **Add** puts it into the list, with its name in the other language and its difficulty. **Discard** turns it down for good. Words that are already in the list never show up there.
 
 ## Interface texts
 

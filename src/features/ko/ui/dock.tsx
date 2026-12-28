@@ -45,7 +45,8 @@ export const DockAction = ({
   );
 };
 
-const Clock = ({ view }: Pick<ScreenProps, "view">) => {
+/** The time left, if there is an end to it. */
+export const Clock = ({ view }: Pick<ScreenProps, "view">) => {
   const seconds = useSeconds(view);
   if (seconds === null) return null;
   const ready = view.state.phase === "ready";
@@ -102,6 +103,9 @@ const About = ({ locale, view }: Pick<ScreenProps, "locale" | "view">) => {
     );
   }
   if (phase === "draw") return null;
+  if (phase === "end") {
+    return isHost ? null : <p>{t.waitAgain(hostName(view))}</p>;
+  }
   if (paused) {
     return (
       <p>
@@ -125,7 +129,7 @@ const Break = ({ locale, view, room }: ScreenProps) => {
   const { phase, paused } = view.state;
   const { move, busy, notice } = useMoves(room, locale);
   const inRound = phase === "draw" || phase === "guess";
-  if (view.host !== view.you) return null;
+  if (view.host !== view.you || phase === "end") return null;
   if (phase === "ready") {
     return (
       <>
@@ -182,7 +186,7 @@ export const Docked = ({
   const [note, setNote] = useState<HTMLElement | null>(null);
   const slots = useMemo(() => ({ action, note }), [action, note]);
   const { phase, players, turn } = props.view.state;
-  const shown = !["lobby", "end"].includes(phase);
+  const shown = phase !== "lobby";
   // While the words are struck out, the bar is in the color of whose turn it is.
   const now = players.find(({ id }) => id === turn?.id);
   return (
@@ -211,7 +215,8 @@ export const Docked = ({
               }
             >
               <About locale={props.locale} view={props.view} />
-              <Clock view={props.view} />
+              {/* The vote's clock is with the words: nobody has to watch it. */}
+              {phase !== "end" && <Clock view={props.view} />}
               <Break {...props} />
               <div className="contents" data-action="" ref={setAction} />
             </div>

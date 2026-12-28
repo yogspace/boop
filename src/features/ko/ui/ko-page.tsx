@@ -22,9 +22,6 @@ const SCENE: Partial<Record<KoView["phase"], string>> = {
   ready: "table",
   guess: "table",
   reveal: "table",
-  suggest: "end",
-  vote: "end",
-  end: "end",
 };
 /** A sheet is lifted off quicker than the next one lies down. */
 const LIFT = { duration: 0.16, ease: "easeIn" } as const;
@@ -58,7 +55,7 @@ const Screen = (props: ScreenProps) => {
   // host's browser.
   const before = useRef(phase);
   useEffect(() => {
-    if (before.current === "reveal" && phase === "suggest" && host === you) {
+    if (before.current === "reveal" && phase === "end" && host === you) {
       trackEvent("game-finished");
     }
     before.current = phase;

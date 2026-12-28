@@ -37,13 +37,13 @@ import { Order } from "./turn";
 const fitted = (count: number, words: number) => {
   const columns = count <= 4 ? count : count <= 6 ? 3 : 4;
   const rows = Math.ceil(count / columns);
-  // What is above and below them, the words' lines (some six fit in one),
+  // What is above and below them, the words' lines (some five fit in one),
   // and a caption with the gaps around it.
-  const above = 19 + Math.ceil(words / 6) * 4.5;
+  const above = 19 + Math.ceil(words / 5) * 4.5;
   const height = `(100dvh - ${above}rem) / ${rows} - 3.75rem`;
   return {
     "--columns": columns,
-    "--fit": `max(30rem, (${height}) * ${((columns * 4) / 3).toFixed(3)} + ${columns - 1}rem)`,
+    "--fit": `max(38rem, (${height}) * ${((columns * 4) / 3).toFixed(3)} + ${columns - 1}rem)`,
   } as CSSProperties;
 };
 
@@ -142,6 +142,7 @@ export const GuessScreen = (props: ScreenProps) => {
   const [picked, setPicked] = useState<number | null>(null);
   // Counting down to the next round, what this one was stays in view.
   const open = state.phase !== "guess";
+  const next = open && state.round < state.rounds;
   const nameOf = (id: string) =>
     [...state.players, ...view.members].find((who) => who.id === id)?.name ??
     "";
@@ -192,6 +193,13 @@ export const GuessScreen = (props: ScreenProps) => {
         )}
       </DockAction>
 
+      <div
+        className={cn(
+          "grid grid-cols-1",
+          open ? "gap-x-8 gap-y-6" : "gap-y-8",
+          next && "lg:grid-cols-[minmax(0,1fr)_15rem] lg:grid-rows-[auto_1fr]"
+        )}
+      >
       <ul
         className={cn(
           "flex flex-wrap gap-x-3",
@@ -285,18 +293,13 @@ export const GuessScreen = (props: ScreenProps) => {
           );
         })}
       </ul>
-      <div
-        className={cn(
-          open &&
-            "flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between"
-        )}
-      >
         {state.drawings.length > 0 && (
+          // On a phone last: there the drawings are what one scrolls to.
           <div
             className={cn(
-              "grid",
+              "grid max-lg:order-1",
               open
-                ? "grid-cols-2 gap-4 lg:min-w-0 lg:max-w-(--fit) lg:flex-1 lg:grid-cols-[repeat(var(--columns),minmax(0,1fr))]"
+                ? "grid-cols-2 gap-4 lg:max-w-(--fit) lg:grid-cols-[repeat(var(--columns),minmax(0,1fr))]"
                 : "gap-x-6 gap-y-8 md:grid-cols-2"
             )}
             style={fitted(state.drawings.length, state.table.length)}
@@ -306,9 +309,11 @@ export const GuessScreen = (props: ScreenProps) => {
             ))}
           </div>
         )}
-        {open && state.round < state.rounds && (
-          // On a phone first: there the drawings are what one scrolls to.
-          <NextCard {...props} className="max-lg:order-first lg:w-60" />
+        {next && (
+          <NextCard
+            {...props}
+            className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start"
+          />
         )}
       </div>
     </div>

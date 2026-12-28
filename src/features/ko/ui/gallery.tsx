@@ -76,7 +76,7 @@ export const Gallery = ({
   if (!pieces.length) return null;
   const columns = pieces.length <= 4 ? 2 : pieces.length <= 24 ? 3 : 4;
   return (
-    <section className="mx-auto w-full max-w-3xl">
+    <section className="w-full">
       <h3 className="mb-4 text-center text-3xl">{t.gallery}</h3>
       <LiveField
         at="gallery"
