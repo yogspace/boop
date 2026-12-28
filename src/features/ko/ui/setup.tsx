@@ -9,23 +9,28 @@ import { DealtCard } from "./dealt-card";
 import { LevelSlider } from "./level-slider";
 import { type ScreenProps, useMoves } from "./screen";
 
-/**
- * What one picks for oneself, all in one's own color: name, face and color
- * before the game, the card and how many lines it has also between rounds.
- */
-export const Setup = ({ locale, view, room }: ScreenProps) => {
+/** A box in one's own color. */
+const toneOf = ({ view }: ScreenProps) => {
+  const me = view.members.find((member) => member.id === view.you);
+  return { "--tone": markerOf(me?.color ?? 0) } as CSSProperties;
+};
+
+/** One's card and what can be done with it: fewer lines, another one. */
+const useCardMoves = ({ locale, view, room }: ScreenProps) => {
   const t = dictionaryOf(locale).ko;
   const { move, busy, notice } = useMoves(room, locale);
-  const { card } = view.state;
-  const me = view.members.find((member) => member.id === view.you);
-
-  const controls = (
-    <div className="flex flex-wrap items-end justify-between gap-4">
+  const { level, seed } = view.state.card;
+  return {
+    notice,
+    card: <DealtCard label={t.yourCard} level={level} seed={seed} />,
+    slider: (
       <LevelSlider
-        level={card.level}
+        level={level}
         locale={locale}
-        onLevel={(level) => move({ type: "level", level })}
+        onLevel={(next) => move({ type: "level", level: next })}
       />
+    ),
+    swap: (
       <Button
         disabled={busy}
         onClick={() => move({ type: "swap" })}
@@ -34,37 +39,59 @@ export const Setup = ({ locale, view, room }: ScreenProps) => {
       >
         {t.swap}
       </Button>
-    </div>
-  );
-  const heading = (
-    <div>
-      <h2 className="text-2xl">{t.yourCard}</h2>
-      <p className="text-pretty text-muted">{t.cardHint}</p>
-    </div>
-  );
+    ),
+  };
+};
 
+/** Before the game: name, face and color, and one's card. */
+export const Setup = (props: ScreenProps) => {
+  const { locale, room, view } = props;
+  const t = dictionaryOf(locale).ko;
+  const { card, slider, swap, notice } = useCardMoves(props);
   return (
     <section
       className="scribble scribble-tone rounded-[28px] p-5 transition-colors sm:p-7"
-      style={{ "--tone": markerOf(me?.color ?? 0) } as CSSProperties}
+      style={toneOf(props)}
     >
       <div className="grid gap-x-12 gap-y-9 lg:grid-cols-2">
-        {view.loose ? (
-          <LooksPicker locale={locale} room={room} view={view} />
-        ) : (
-          <div className="flex flex-col gap-6">
-            {heading}
-            {controls}
-            {notice}
-          </div>
-        )}
+        <LooksPicker locale={locale} room={room} view={view} />
         <div className="flex flex-col gap-4">
-          {view.loose && heading}
-          <DealtCard label={t.yourCard} level={card.level} seed={card.seed} />
-          {view.loose && controls}
-          {view.loose && notice}
+          <div>
+            <h2 className="text-2xl">{t.yourCard}</h2>
+            <p className="text-pretty text-muted">{t.cardHint}</p>
+          </div>
+          {card}
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            {slider}
+            {swap}
+          </div>
+          {notice}
         </div>
       </div>
+    </section>
+  );
+};
+
+/** Between two rounds only the card, small: the last round is what one looks at. */
+export const NextCard = (props: ScreenProps) => {
+  const t = dictionaryOf(props.locale).ko;
+  const { card, slider, swap, notice } = useCardMoves(props);
+  return (
+    <section
+      className="scribble scribble-tone flex flex-col gap-3 rounded-3xl p-4"
+      style={toneOf(props)}
+    >
+      <div className="flex items-center gap-5">
+        <div className="w-32 shrink-0 sm:w-40">{card}</div>
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-2.5">
+          <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <h3 className="text-base tracking-normal">{t.nextCard}</h3>
+            {swap}
+          </div>
+          {slider}
+        </div>
+      </div>
+      {notice}
     </section>
   );
 };

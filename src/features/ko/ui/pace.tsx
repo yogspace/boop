@@ -5,6 +5,7 @@ import { Notice } from "@/components/ui";
 import type { RoomView } from "@/features/rooms/protocol";
 import type { Locale } from "@/i18n/config";
 import { dictionaryOf } from "@/i18n/dictionaries";
+import { cn } from "@/lib/cn";
 import type { KoView } from "../protocol";
 import type { ScreenProps } from "./screen";
 
@@ -57,7 +58,13 @@ export const Pace = ({ locale, view }: ScreenProps) => {
   const { phase, round, rounds, difficulty, paused } = view.state;
   const inRound = phase === "draw" || phase === "guess";
   return (
-    <div className="mb-6 flex flex-col gap-4">
+    <div
+      className={cn(
+        "flex flex-col gap-4",
+        // Between two rounds everything is to fit in the window.
+        phase === "reveal" || phase === "ready" ? "mb-2" : "mb-6"
+      )}
+    >
       <p aria-live="polite" className="font-bold text-muted text-sm">
         {t.round(round, rounds)}
         {difficulty === "hard" && ` · ${t.hardWords}`}

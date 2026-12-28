@@ -118,7 +118,6 @@ const de = {
       "gezeichnet von {name}",
       (say) => (name: string) => say({ name })
     ),
-    notDrawn: "nicht gezeichnet",
     wrong: "falsch gestrichen",
     right: "richtig gestrichen",
     missed: "übersehen",
@@ -256,7 +255,6 @@ const en: Shape<typeof de> = {
     },
     struckBy: "Struck by {name}",
     drawnBy: "drawn by {name}",
-    notDrawn: "not drawn",
     wrong: "wrongly struck",
     right: "correctly struck",
     missed: "missed",

@@ -9,7 +9,7 @@ import type { ScreenProps } from "./screen";
 /** The others watch the slider move: soon, but not for every step. */
 const SEND_MS = 100;
 
-/** How long everyone has to draw: the host sets it, the others see it. */
+/** How long everyone has to draw, for the host to set. */
 export const DrawTime = ({ locale, view, room }: ScreenProps) => {
   const t = dictionaryOf(locale).ko;
   const id = useId();
@@ -38,7 +38,7 @@ export const DrawTime = ({ locale, view, room }: ScreenProps) => {
         <input
           aria-valuetext={t.seconds(now)}
           className="marker-range relative w-full disabled:pointer-events-none"
-          disabled={view.host !== view.you || view.state.phase !== "lobby"}
+          disabled={view.state.phase !== "lobby"}
           id={id}
           max={DRAW_TIME.max}
           min={DRAW_TIME.min}

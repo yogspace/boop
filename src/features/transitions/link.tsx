@@ -59,6 +59,7 @@ export const Link = ({
   const router = useRouter();
   return (
     <NextLink
+      draggable={false}
       {...props}
       onClick={(event: MouseEvent<HTMLAnchorElement>) => {
         onClick?.(event);

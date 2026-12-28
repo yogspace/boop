@@ -1071,10 +1071,6 @@ export interface Translation {
      */
     drawnBy?: string | null;
     /**
-     * DE: nicht gezeichnet  ·  EN: not drawn
-     */
-    notDrawn?: string | null;
-    /**
      * DE: falsch gestrichen  ·  EN: wrongly struck
      */
     wrong?: string | null;
@@ -1540,7 +1536,6 @@ export interface TranslationsSelect<T extends boolean = true> {
             };
         struckBy?: T;
         drawnBy?: T;
-        notDrawn?: T;
         wrong?: T;
         right?: T;
         missed?: T;
