@@ -8,10 +8,10 @@ import { template } from "../template";
 
 const de = {
   meta: {
-    title: "Boop – kleine Spiele für euch zusammen",
+    title: "Boop: kleine Spiele für Freunde und Familie",
     short: "Boop",
     description:
-      "Kleine Spiele für Freund:innen und Familie, direkt im Browser: Team eröffnen, Code verschicken, losspielen. Ohne Konto, ohne Installation.",
+      "Kleine Spiele für Freunde und Familie, direkt im Browser. Team erstellen, Code verschicken, losspielen. Ohne Konto und ohne Installation.",
     keywords: [
       "Online-Spiele",
       "Spiele mit Freunden",
@@ -24,25 +24,25 @@ const de = {
   },
   nav: {
     legal: "Impressum & Datenschutz",
-    home: "Boop – Startseite",
+    home: "Boop Startseite",
   },
   hub: {
     title: ["Spielt doch mal wieder ", "zusammen", "."],
-    lead: "Kleine Spiele für euch, direkt im Browser. Ein Team eröffnen, den Code verschicken, losspielen – ohne Konto.",
-    joinTitle: "Schon einen Code?",
+    lead: "Kleine Spiele direkt im Browser. Erstell ein Team, verschick den Code und spielt los. Ein Konto braucht ihr nicht.",
+    joinTitle: "Du hast einen Code?",
     join: "Mitspielen",
     games: "Die Spiele",
     open: "Spielen",
-    soon: "Das nächste Spiel wird noch gekritzelt …",
+    soon: "Weitere Spiele folgen.",
   },
   games: {
     ko: {
       name: "Kritzel-Omen",
       tagline: "Das Zeichenspiel für alle, die nicht zeichnen können",
       description:
-        "Findet eure Wörter in einem Gewirr aus Linien – und ahnt gemeinsam, welche gar nicht im Spiel sind. Kostenlos, im Browser, ohne Konto.",
+        "Zeichnet Wörter auf einem Gewirr aus Linien und findet zusammen heraus, welche Wörter niemand gezeichnet hat. Kostenlos, im Browser, ohne Konto.",
       players: template(
-        "{min}–{max} Leute",
+        "{min} bis {max} Leute",
         (say) => (min: number, max: number) => say({ min, max })
       ),
       kind: "Alle zusammen",
@@ -52,10 +52,10 @@ const de = {
 
 const en: Shape<typeof de> = {
   meta: {
-    title: "Boop – little games to play together",
+    title: "Boop: little games for friends and family",
     short: "Boop",
     description:
-      "Little games for friends and family, right in the browser: open a team, send the code, play. No account, nothing to install.",
+      "Little games for friends and family, right in the browser. Create a team, send the code and play. No account, nothing to install.",
     keywords: [
       "online games",
       "games with friends",
@@ -68,24 +68,24 @@ const en: Shape<typeof de> = {
   },
   nav: {
     legal: "Imprint & privacy",
-    home: "Boop – home",
+    home: "Boop home",
   },
   hub: {
     title: ["Time to play ", "together", " again."],
-    lead: "Little games for you and your people, right in the browser. Open a team, send the code, play – no account.",
-    joinTitle: "Got a code?",
+    lead: "Little games right in the browser. Create a team, send the code and play. You don't need an account.",
+    joinTitle: "Do you have a code?",
     join: "Join in",
     games: "The games",
     open: "Play",
-    soon: "The next game is still being scribbled …",
+    soon: "More games are coming.",
   },
   games: {
     ko: {
       name: "Kritzel-Omen",
       tagline: "The drawing game for everyone who can't draw",
       description:
-        "Find your words in a tangle of lines – and sense together which ones aren't in the game at all. Free, in the browser, no account.",
-      players: "{min}–{max} people",
+        "Draw words on a tangle of lines and work out together which words nobody drew. Free, in the browser, no account.",
+      players: "{min} to {max} people",
       kind: "All together",
     },
   },
