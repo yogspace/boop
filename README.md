@@ -59,7 +59,7 @@ The phases: lobby, countdown (10 s), drawing, striking in turn, who drew what, a
 
 - The host sets the number of rounds (3 to 10), the time to draw (20 s to 2 min) and normal or hard words before the game starts.
 - Name, face and color can be changed until the game starts. The card and the density of its lines can be changed between rounds.
-- The next round starts by itself after a minute, or right away if the host says so. A bar at the bottom keeps the clock, the break and the main button in view. A break the host asks for in the middle of a round begins at its end.
+- The next round starts by itself after a minute, or right away if the host says so. A bar at the bottom always has what matters right now: in the lobby the settings (the others see only the values), then the clock, the break and the main button. A break the host asks for in the middle of a round begins at its end.
 - Whoever does nothing for a whole round is out and can join again. Below two players the game goes back to the lobby.
 - Cards are made on the server from a number (`/next/ko/cards/:seed`), so all players see exactly the same lines.
 
