@@ -236,7 +236,7 @@ const TeamBar = <State,>({
               {isHost && member.id !== view.you && (
                 <button
                   aria-label={t.remove(member.name)}
-                  className="-m-1 p-1 text-muted hover:text-ink"
+                  className="-my-1 flex h-8 w-8 items-center justify-center rounded-full text-danger transition-transform hover:scale-125 active:scale-90"
                   onClick={() => {
                     if (window.confirm(t.removeSure(member.name))) {
                       room.remove(member.id);
@@ -244,7 +244,7 @@ const TeamBar = <State,>({
                   }}
                   type="button"
                 >
-                  <Cross className="h-3.5 w-3.5" />
+                  <Cross className="h-4 w-4" />
                 </button>
               )}
             </m.li>

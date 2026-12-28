@@ -4,8 +4,8 @@ import { domMax, LazyMotion, MotionConfig } from "motion/react";
 import type { ReactNode } from "react";
 
 /**
- * Motion (motion.dev) for what comes and goes – sheets, overlays, a month
- * turning in. Plain CSS stays for the small things (hover, the boiling
+ * Motion (motion.dev) for what comes and goes: a phase of a game, a player, a
+ * drawing. Plain CSS stays for the small things (hover, the boiling
  * lines, a pulsing dot).
  *
  * Only `m.*` components, never `motion.*`: `LazyMotion` brings the features
@@ -23,7 +23,7 @@ export const MotionProvider = ({ children }: { children: ReactNode }) => (
 
 /**
  * Boop's springs. `soft`: things that lie down (a sheet, a note). `bouncy`:
- * things that land (a day, a print) – a touch past the mark, then back.
+ * things that land (a word, a face), a touch past the mark, then back.
  */
 export const SPRING = {
   soft: { type: "spring", stiffness: 420, damping: 36, mass: 0.9 },

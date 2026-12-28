@@ -212,7 +212,7 @@ type Spot = { x: number; y: number; time: number; start: boolean };
 /**
  * A box everyone has in the same proportions – whoever puts it on a page sees
  * to that. Pointers in it show live, with name and face; with `trails` they
- * leave a line behind that soon fades, one's own, too.
+ * leave a line behind that soon runs dry, one's own, too.
  */
 export const LiveField = ({
   at,
@@ -255,7 +255,6 @@ export const LiveField = ({
       }
       pen.clearRect(0, 0, w, h);
       pen.lineCap = "round";
-      pen.lineWidth = Math.max(3, width / 130) * scale;
       const now = performance.now();
       for (const [id, spots] of lines.current) {
         while (spots.length && now - spots[0].time > TRAIL_MS) spots.shift();
@@ -263,7 +262,9 @@ export const LiveField = ({
         pen.strokeStyle = colors.current.get(id) ?? markerOf(0);
         for (let i = 1; i < spots.length; i++) {
           if (spots[i].start) continue;
-          pen.globalAlpha = 1 - (now - spots[i].time) / TRAIL_MS;
+          // Runs dry instead of fading: see-through pieces would show their joints.
+          const left = 1 - (now - spots[i].time) / TRAIL_MS;
+          pen.lineWidth = Math.max(4, width / 100) * scale * left;
           pen.beginPath();
           pen.moveTo(spots[i - 1].x * w, spots[i - 1].y * h);
           pen.lineTo(spots[i].x * w, spots[i].y * h);
