@@ -2,6 +2,7 @@
 
 import { AnimatePresence, m } from "motion/react";
 import {
+  type CSSProperties,
   createContext,
   type ReactNode,
   useContext,
@@ -12,6 +13,7 @@ import { createPortal } from "react-dom";
 import { Pause } from "@/components/doodles";
 import { SPRING } from "@/components/motion";
 import { Button } from "@/components/ui";
+import { markerOf } from "@/features/rooms/colors";
 import { Avatar } from "@/features/rooms/ui/avatar";
 import { dictionaryOf } from "@/i18n/dictionaries";
 import { cn } from "@/lib/cn";
@@ -79,12 +81,24 @@ const About = ({ locale, view }: Pick<ScreenProps, "locale" | "view">) => {
     const now = players.find(({ id }) => id === turn?.id);
     if (!now) return null;
     return (
-      <p className="flex items-center gap-2 font-bold">
-        <Avatar avatar={now.avatar} color={now.color} />
-        <span className="max-sm:sr-only">
+      <m.p
+        animate={{ opacity: 1, x: 0 }}
+        aria-live="polite"
+        // On a phone there is only room for either this or the button.
+        className="flex items-center gap-2 font-black max-sm:group-has-[[data-action]:not(:empty)]:sr-only sm:text-lg"
+        initial={{ opacity: 0, x: 40 }}
+        key={now.id}
+        transition={SPRING.bouncy}
+      >
+        <Avatar
+          avatar={now.avatar}
+          className="boil h-9 w-9"
+          color={now.color}
+        />
+        <span className="truncate max-sm:max-w-36">
           {now.id === view.you ? t.youAreOn : t.theirTurn(now.name)}
         </span>
-      </p>
+      </m.p>
     );
   }
   if (phase === "draw") return null;
@@ -167,7 +181,10 @@ export const Docked = ({
   const [action, setAction] = useState<HTMLElement | null>(null);
   const [note, setNote] = useState<HTMLElement | null>(null);
   const slots = useMemo(() => ({ action, note }), [action, note]);
-  const shown = !["lobby", "end"].includes(props.view.state.phase);
+  const { phase, players, turn } = props.view.state;
+  const shown = !["lobby", "end"].includes(phase);
+  // While the words are struck out, the bar is in the color of whose turn it is.
+  const now = players.find(({ id }) => id === turn?.id);
   return (
     <Slots value={slots}>
       {/* Room to scroll the last things out from under the bar. */}
@@ -183,13 +200,20 @@ export const Docked = ({
           >
             <div className="pointer-events-auto empty:hidden" ref={setNote} />
             <div
-              className="scribble pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-x-4 gap-y-2.5 rounded-[30px] px-4 py-3 sm:px-5"
+              className={cn(
+                "scribble group pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-2.5 rounded-[30px] px-4 py-3 sm:gap-x-4 sm:px-5",
+                now && "scribble-tone",
+                now?.id === props.view.you && "scribble-bold"
+              )}
               data-dock=""
+              style={
+                now && ({ "--tone": markerOf(now.color) } as CSSProperties)
+              }
             >
               <About locale={props.locale} view={props.view} />
               <Clock view={props.view} />
               <Break {...props} />
-              <div className="contents" ref={setAction} />
+              <div className="contents" data-action="" ref={setAction} />
             </div>
           </m.div>
         )}

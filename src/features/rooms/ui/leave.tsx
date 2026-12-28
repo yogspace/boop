@@ -20,7 +20,7 @@ export const LeaveButton = <State,>({
   const t = dictionaryOf(locale).rooms;
   return (
     <Button
-      className={cn("text-danger max-sm:px-2", className)}
+      className={cn("text-danger-deep max-sm:px-2", className)}
       onClick={() => {
         if (window.confirm(t.leaveSure)) room.leave();
       }}

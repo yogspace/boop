@@ -1021,14 +1021,6 @@ export interface Translation {
      */
     youAreOn?: string | null;
     /**
-     * DE: Streich ein Wort, das niemand gezeichnet hat.  ·  EN: Strike a word that nobody drew.
-     */
-    yourTurn?: string | null;
-    /**
-     * DE: Du wartest gerade. Ihr könnt euch schon beraten.  ·  EN: You're waiting. You can already talk it over.
-     */
-    waitTurn?: string | null;
-    /**
      * DE: Reihenfolge  ·  EN: Order
      */
     order?: string | null;
@@ -1520,8 +1512,6 @@ export interface TranslationsSelect<T extends boolean = true> {
         go?: T;
         guessTitle?: T;
         youAreOn?: T;
-        yourTurn?: T;
-        waitTurn?: T;
         order?: T;
         theirTurn?: T;
         openTurn?: T;

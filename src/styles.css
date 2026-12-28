@@ -41,6 +41,8 @@
    * (“danger”, components/ui.tsx). White on it 5.6:1.
    */
   --color-danger: #c81e1e;
+  /* Darker, for text that is always there and need not shout. */
+  --color-danger-deep: #8c1414;
   /* On with it, or right. White on it 4.9:1. */
   --color-go: #12813f;
   /* A yellow highlighter, for what the host sets. */

@@ -85,8 +85,6 @@ const de = {
     go: "Ohne die anderen weiter",
     guessTitle: "Was hat niemand gezeichnet?",
     youAreOn: "Du bist dran",
-    yourTurn: "Streich ein Wort, das niemand gezeichnet hat.",
-    waitTurn: "Du wartest gerade. Ihr könnt euch schon beraten.",
     order: "Reihenfolge",
     theirTurn: template(
       "{name} ist dran",
@@ -241,8 +239,6 @@ const en: Shape<typeof de> = {
     go: "Continue without the others",
     guessTitle: "What did nobody draw?",
     youAreOn: "It's your turn",
-    yourTurn: "Strike a word that nobody drew.",
-    waitTurn: "You're waiting. You can already talk it over.",
     order: "Order",
     theirTurn: "It's {name}'s turn",
     openTurn: "{name} is away. Everyone else can strike a word.",
