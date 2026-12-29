@@ -63,6 +63,7 @@ const table = (...names: string[]) => {
     members,
     ring,
     loose: () => game.loose(state),
+    chats: () => game.chats(state),
     alarm: () => game.alarm?.(state) ?? null,
     act,
     /** Starts a round, countdown and all. */
@@ -160,6 +161,19 @@ describe("Kritzel-Omen", () => {
       paused: true,
       timeLeft: null,
     });
+  });
+
+  it("lets them chat, but not while a word could be given away", async () => {
+    const t = table("a", "b");
+    expect(t.chats()).toBe(true);
+    await t.act("a", { type: "start" });
+    expect(t.chats()).toBe(true);
+    await t.ring();
+    expect([t.see("a").phase, t.chats()]).toEqual(["draw", false]);
+    await drawAll(t, ["a", "b"]);
+    expect([t.see("a").phase, t.chats()]).toEqual(["guess", false]);
+    await strikeAll(t, ["a", "b"], true);
+    expect([t.see("a").phase, t.chats()]).toEqual(["reveal", true]);
   });
 
   it("goes on by itself when the time is up, from round to round", async () => {

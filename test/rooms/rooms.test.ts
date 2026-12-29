@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanCode, isCode, makeCode } from "@/features/rooms/code";
 import { readLooks } from "@/features/rooms/me";
-import { cleanLine, cleanName, LINE_LENGTH, readPoint } from "@/features/rooms/protocol";
+import {
+  cleanLine,
+  cleanName,
+  LINE_LENGTH,
+  readPoint,
+} from "@/features/rooms/protocol";
 import { type Game, RoomError } from "@/features/rooms/server/game";
 import {
   createRoom,
