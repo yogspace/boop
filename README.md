@@ -60,6 +60,7 @@ The phases: lobby, countdown (10 s), drawing, striking in turn, who drew what, a
 
 - The host sets the number of rounds (3 to 10), the time to draw (20 s to 2 min) and normal or hard words before the game starts.
 - Name, face and color can be changed until the game starts. The card and the density of its lines can be changed between rounds. While drawing, the lines can be turned in steps of 15 degrees, together with what is drawn on them. Each round begins with them straight again.
+- At the end there are trophies (`ko/server/trophies.ts`): most rounds with the hardest card, quickest on average, most words struck rightly, most painted, most often not recognized. Equals share one; what everybody would get, nobody does.
 - The next round starts by itself after a minute, or right away if the host says so. A bar at the bottom always has what matters right now: in the lobby the settings (the others see only the values), then the clock, the break and the main button. A break the host asks for in the middle of a round begins at its end.
 - Whoever opens an invitation link sees the team at once and is asked for their name on top of it. Until then the others see them as not ready, and the game doesn't count them.
 - Whoever does nothing for a whole round is out and can join again. Below two players the game goes back to the lobby.

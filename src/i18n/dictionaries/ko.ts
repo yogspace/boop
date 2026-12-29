@@ -186,7 +186,7 @@ const de = {
       ),
       busy: template("Am meisten gemalt", (say) => (_n: number) => say()),
       riddle: template(
-        { one: "1 mal nicht erkannt", many: "{n} mal nicht erkannt" },
+        { one: "1 Bild nicht erkannt", many: "{n} Bilder nicht erkannt" },
         (say) => (n: number) => (n === 1 ? say.one() : say.many({ n }))
       ),
     },

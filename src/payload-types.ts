@@ -1271,11 +1271,11 @@ export interface Translation {
       busy?: string | null;
       riddle?: {
         /**
-         * DE: 1 mal nicht erkannt  ·  EN: Missed once
+         * DE: 1 Bild nicht erkannt  ·  EN: Missed once
          */
         one?: string | null;
         /**
-         * DE: {n} mal nicht erkannt  ·  EN: Missed {n} times  ·  Keeps {n}
+         * DE: {n} Bilder nicht erkannt  ·  EN: Missed {n} times  ·  Keeps {n}
          */
         many?: string | null;
       };
