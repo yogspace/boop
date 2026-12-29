@@ -10,8 +10,12 @@ import { DockAction } from "./dock";
 import { Gallery } from "./gallery";
 import { NewWord } from "./new-word";
 import { type ScreenProps, useMoves } from "./screen";
+import { Trophies } from "./trophies";
 
-/** After the last round: the result, all drawings, and new words beside. */
+/**
+ * After the last round: the result, who was best at what, all drawings, and
+ * new words beside.
+ */
 export const EndScreen = (props: ScreenProps) => {
   const { locale, view, room } = props;
   const t = dictionaryOf(locale).ko;
@@ -37,6 +41,7 @@ export const EndScreen = (props: ScreenProps) => {
           {t.result(won, mistakes, state.rounds, Math.max(0, state.limit - 1))}
         </p>
       </header>
+      <Trophies locale={locale} trophies={state.trophies} />
       <div className="grid items-start gap-x-8 gap-y-10 lg:grid-cols-[1.35fr_1fr]">
         <Gallery locale={locale} pieces={state.gallery} />
         <div className="max-lg:order-first lg:sticky lg:top-6">

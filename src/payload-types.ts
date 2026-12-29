@@ -1214,6 +1214,72 @@ export interface Translation {
      * DE: Alle Zeichnungen  ·  EN: All drawings
      */
     gallery?: string | null;
+    /**
+     * DE: Trophäen  ·  EN: Trophies
+     */
+    trophies?: string | null;
+    trophy?: {
+      /**
+       * DE: Schwerste Karten  ·  EN: Hardest cards
+       */
+      hard?: string | null;
+      /**
+       * DE: Schnellste Hand  ·  EN: Quickest hand
+       */
+      quick?: string | null;
+      /**
+       * DE: Bester Riecher  ·  EN: Best hunch
+       */
+      right?: string | null;
+      /**
+       * DE: Fleißigster Stift  ·  EN: Busiest pen
+       */
+      busy?: string | null;
+      /**
+       * DE: Größtes Rätsel  ·  EN: Biggest riddle
+       */
+      riddle?: string | null;
+    };
+    trophyFor?: {
+      hard?: {
+        /**
+         * DE: 1 Runde schwer  ·  EN: 1 hard round
+         */
+        one?: string | null;
+        /**
+         * DE: {n} Runden schwer  ·  EN: {n} hard rounds  ·  Keeps {n}
+         */
+        many?: string | null;
+      };
+      /**
+       * DE: {n} s im Schnitt  ·  EN: {n} s on average  ·  Keeps {n}
+       */
+      quick?: string | null;
+      right?: {
+        /**
+         * DE: 1 Wort richtig  ·  EN: 1 word right
+         */
+        one?: string | null;
+        /**
+         * DE: {n} Wörter richtig  ·  EN: {n} words right  ·  Keeps {n}
+         */
+        many?: string | null;
+      };
+      /**
+       * DE: Am meisten gemalt  ·  EN: Painted the most
+       */
+      busy?: string | null;
+      riddle?: {
+        /**
+         * DE: 1 mal nicht erkannt  ·  EN: Missed once
+         */
+        one?: string | null;
+        /**
+         * DE: {n} mal nicht erkannt  ·  EN: Missed {n} times  ·  Keeps {n}
+         */
+        many?: string | null;
+      };
+    };
   };
   contact?: {
     /**
@@ -1592,6 +1658,40 @@ export interface TranslationsSelect<T extends boolean = true> {
         again?: T;
         waitAgain?: T;
         gallery?: T;
+        trophies?: T;
+        trophy?:
+          | T
+          | {
+              hard?: T;
+              quick?: T;
+              right?: T;
+              busy?: T;
+              riddle?: T;
+            };
+        trophyFor?:
+          | T
+          | {
+              hard?:
+                | T
+                | {
+                    one?: T;
+                    many?: T;
+                  };
+              quick?: T;
+              right?:
+                | T
+                | {
+                    one?: T;
+                    many?: T;
+                  };
+              busy?: T;
+              riddle?:
+                | T
+                | {
+                    one?: T;
+                    many?: T;
+                  };
+            };
       };
   contact?:
     | T

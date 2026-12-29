@@ -61,6 +61,22 @@ export type Suggestion = {
   voters: string[];
 };
 
+/** What someone was best at in a game – or several, together. */
+export type Trophy = {
+  kind: /** Most rounds with the hardest card – so many. */
+    | "hard"
+    /** Done first – after so many seconds, on average. */
+    | "quick"
+    /** Struck the most words nobody drew – so many. */
+    | "right"
+    /** Painted the most – so many pieces. */
+    | "busy"
+    /** Drew what others took for not drawn the most – so often. */
+    | "riddle";
+  who: Player[];
+  value: number;
+};
+
 /** What became of the winning word. */
 export type Outcome = "sent" | "known" | "before" | "failed";
 
@@ -104,6 +120,8 @@ export type KoView = {
   table: TableWord[];
   /** All drawings of the game, only once it is over. */
   gallery: (Drawing & { word: string; round: number })[];
+  /** Who was best at what, only once the game is over. */
+  trophies: Trophy[];
   /** Whose turn it is; `open`: they are away, anyone may. */
   turn: { id: string; open: boolean } | null;
   /** New words for the game, and who is for which. */

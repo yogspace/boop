@@ -166,6 +166,30 @@ const de = {
       (say) => (name: string) => say({ name })
     ),
     gallery: "Alle Zeichnungen",
+    trophies: "Trophäen",
+    trophy: {
+      hard: "Schwerste Karten",
+      quick: "Schnellste Hand",
+      right: "Bester Riecher",
+      busy: "Fleißigster Stift",
+      riddle: "Größtes Rätsel",
+    },
+    trophyFor: {
+      hard: template(
+        { one: "1 Runde schwer", many: "{n} Runden schwer" },
+        (say) => (n: number) => (n === 1 ? say.one() : say.many({ n }))
+      ),
+      quick: template("{n} s im Schnitt", (say) => (n: number) => say({ n })),
+      right: template(
+        { one: "1 Wort richtig", many: "{n} Wörter richtig" },
+        (say) => (n: number) => (n === 1 ? say.one() : say.many({ n }))
+      ),
+      busy: template("Am meisten gemalt", (say) => (_n: number) => say()),
+      riddle: template(
+        { one: "1 mal nicht erkannt", many: "{n} mal nicht erkannt" },
+        (say) => (n: number) => (n === 1 ? say.one() : say.many({ n }))
+      ),
+    },
   },
 };
 
@@ -281,6 +305,21 @@ const en: Shape<typeof de> = {
     again: "New game",
     waitAgain: "Only {name} can start again.",
     gallery: "All drawings",
+    trophies: "Trophies",
+    trophy: {
+      hard: "Hardest cards",
+      quick: "Quickest hand",
+      right: "Best hunch",
+      busy: "Busiest pen",
+      riddle: "Biggest riddle",
+    },
+    trophyFor: {
+      hard: { one: "1 hard round", many: "{n} hard rounds" },
+      quick: "{n} s on average",
+      right: { one: "1 word right", many: "{n} words right" },
+      busy: "Painted the most",
+      riddle: { one: "Missed once", many: "Missed {n} times" },
+    },
   },
 };
 

@@ -31,6 +31,7 @@ import {
   ROUNDS,
 } from "../protocol";
 import { cardOf, SEEDS } from "./cards";
+import { type Strike, trophiesOf } from "./trophies";
 
 /**
  * Kritzel-Omen: together, everybody against the lines. Each player gets a
@@ -56,6 +57,8 @@ type Hand = {
   /** How far they turned their card, for this one drawing. */
   angle: number;
   done: boolean;
+  /** So long after the words were dealt (ms). */
+  took: number | null;
 };
 
 type State = {
@@ -81,6 +84,11 @@ type State = {
   table: { word: Word; by: string | null; struck: string | null }[];
   /** Every round's drawings, for the end. */
   gallery: (Hand & { round: number })[];
+  /** … and every word struck, for the trophies. */
+  strikes: Strike[];
+  trophies: KoView["trophies"];
+  /** When this round's words were dealt. */
+  dealtAt: number;
   /** Who was in the team as the round began, and who did something in it. */
   there: string[];
   active: Set<string>;
@@ -247,6 +255,8 @@ export const createKo = ({
       hands: [],
       table: [],
       gallery: [],
+      strikes: [],
+      trophies: [],
       suggestions: [],
       votes: new Map(),
       winner: null,
@@ -262,6 +272,7 @@ export const createKo = ({
     const dealt = await drawWords(state, table, players.length);
     if (!state.round) state.size = players.length;
     state.round++;
+    state.dealtAt = Date.now();
     state.table = [];
     state.there = table.members.map((m) => m.id);
     state.active = new Set();
@@ -277,6 +288,7 @@ export const createKo = ({
       ink: [],
       angle: 0,
       done: false,
+      took: null,
     }));
     enter(state, "draw");
   };
@@ -373,6 +385,9 @@ export const createKo = ({
       return;
     }
     state.mistakes.push(state.table.filter((w) => w.struck && w.by).length);
+    state.strikes.push(
+      ...state.table.flatMap(({ struck, by }) => (struck ? { struck, by } : []))
+    );
     const { round } = state;
     state.gallery.push(...state.hands.map((hand) => ({ ...hand, round })));
     // Away from beginning to end: they missed a whole round.
@@ -395,6 +410,11 @@ export const createKo = ({
       state.hands = [];
       state.table = [];
       state.paused = false;
+      state.trophies = trophiesOf(
+        state.gallery,
+        state.strikes,
+        state.drawTime * 1000
+      );
       enter(state, "end");
     }
   };
@@ -475,6 +495,9 @@ export const createKo = ({
       hands: [],
       table: [],
       gallery: [],
+      strikes: [],
+      trophies: [],
+      dealtAt: 0,
       there: [],
       active: new Set(),
       asleep: [],
@@ -587,12 +610,13 @@ export const createKo = ({
           if (!visible(hand).length) throw new RoomError("empty");
           state.active.add(me);
           hand.done = true;
+          hand.took = Date.now() - state.dealtAt;
           if (everyoneDone(state, turn)) await toGuess(state, turn);
           return;
         }
         case "undone":
           needPhase(state, "draw");
-          handOf(state, me).done = false;
+          Object.assign(handOf(state, me), { done: false, took: null });
           return;
 
         case "strike": {
@@ -814,6 +838,7 @@ export const createKo = ({
                 round,
               }))
             : [],
+        trophies: state.trophies,
         turn: turnOf(state, table),
         suggestions: state.suggestions.map(({ by, word }, id) => ({
           id,
