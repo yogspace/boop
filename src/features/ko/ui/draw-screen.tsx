@@ -82,9 +82,10 @@ const Drawing = ({
 
   return (
     // Above all the word. The card is as big as lets it and the bar below
-    // (Docked) be seen at once; its tools are beside it, on a phone below.
-    <div className="grid items-start gap-x-8 gap-y-5 lg:grid-cols-[10.5rem_minmax(0,max(28rem,(100dvh-20rem)*4/3))] lg:gap-y-5">
-      <p className="flex flex-wrap items-baseline gap-x-2.5 lg:col-span-2">
+    // (Docked) be seen at once, in the middle of the page as long as there is
+    // room to its right, too; its tools are beside it, on a phone below.
+    <div className="grid items-start gap-x-8 gap-y-5 lg:grid-cols-[10.5rem_minmax(0,var(--card))] lg:justify-center lg:pr-[clamp(0rem,100%-12.5rem-var(--card),12.5rem)] lg:[--card:max(24rem,(100dvh-21.5rem)*4/3)]">
+      <p className="flex flex-col items-center text-center lg:col-start-2">
         <span className="font-bold text-muted">{t.draw}</span>
         <span className="scribble-underline inline-block text-balance font-black text-4xl tracking-tight">
           {state.word}
