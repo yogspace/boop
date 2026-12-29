@@ -671,6 +671,26 @@ export interface Translation {
      */
     removeSure?: string | null;
     /**
+     * DE: Chat  ·  EN: Chat
+     */
+    chat?: string | null;
+    /**
+     * DE: {n} neu  ·  EN: {n} new  ·  Keeps {n}
+     */
+    chatNew?: string | null;
+    /**
+     * DE: Chat einklappen  ·  EN: Close the chat
+     */
+    chatClose?: string | null;
+    /**
+     * DE: Schreib etwas  ·  EN: Write something
+     */
+    chatPlaceholder?: string | null;
+    /**
+     * DE: Senden  ·  EN: Send
+     */
+    chatSend?: string | null;
+    /**
      * DE: Zurück zum Start  ·  EN: Back to the start
      */
     startOver?: string | null;
@@ -1387,6 +1407,11 @@ export interface TranslationsSelect<T extends boolean = true> {
         guest?: T;
         remove_?: T;
         removeSure?: T;
+        chat?: T;
+        chatNew?: T;
+        chatClose?: T;
+        chatPlaceholder?: T;
+        chatSend?: T;
         startOver?: T;
         comeBack?: T;
         errors_?:

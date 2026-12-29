@@ -22,7 +22,7 @@ Each feature lives in `src/features/<name>/` and brings its own rules, routes an
 
 | Feature | What it does |
 |---|---|
-| `rooms` | Teams for any game: codes, members, live updates, pointers, name, face and color |
+| `rooms` | Teams for any game: codes, members, live updates, pointers, chat, name, face and color |
 | `games` | The list of games (`list.ts`) and their rules on the server (`registry.ts`) |
 | `ko` | Kritzel-Omen: rules (`server/game.ts`), cards (`card.ts`), the pen (`ink.ts`), screens (`ui/`) |
 | `words` | The words to draw, the players' suggestions and the admin's yes or no |
@@ -39,17 +39,18 @@ Pages are in `src/app/(frontend)/[locale]/` (`de`, `en`), texts in `src/i18n/dic
 A team is a room in the server's memory (`rooms/server/store.ts`). Nothing about it is written to the database: no names, no drawings, no results. A restart or a deploy ends all running games. This needs exactly one server process.
 
 - **Address:** `/ko?tc=CODE`. Without a language it redirects to the visitor's own.
-- **Browser to server:** `POST /next/rooms/:code` with JSON (knock, join, look, leave, remove, point, play).
+- **Browser to server:** `POST /next/rooms/:code` with JSON (knock, join, look, leave, remove, point, say, play).
 - **Server to browser:** `GET /next/rooms/:code/live`, Server-Sent Events. Each member gets the room as they may see it, so nobody can read another player's word.
 - **Cookies:** one per room to come back after a reload, one with the name, face and color last used.
 - **The host** sets up the game, starts it, can pause it and can remove people.
 - **Pointers** (`rooms/ui/pointers.tsx`): screens are laid out differently, so a pointer only shows where it means the same to everybody. In a `LiveField`, a box with the same proportions on every screen, it is a cursor with name and face. On other things, such as a word on the table, the faces of whoever is there show up. The pointer of whoever's turn it is is bigger.
+- **Chat** (`rooms/ui/chat.tsx`): open whenever the game says so, in Kritzel-Omen not while drawing and striking. The room keeps the last 50 lines in memory; whoever leaves takes theirs along.
 
 ### Adding a game
 
-1. Write the rules as a `Game` (`rooms/server/game.ts`): `create`, `act`, `view`, `loose`, and `alarm` and `ring` if it has a clock.
+1. Write the rules as a `Game` (`rooms/server/game.ts`): `create`, `act`, `view`, `loose`, `chats`, and `alarm` and `ring` if it has a clock.
 2. Add it to `games/list.ts` and `games/registry.ts`.
-3. Make a page that wraps its screens in `RoomPage`.
+3. Make a page that wraps its screens in `RoomPage`, and put `Chat` where there is room for it.
 
 Teams, codes, names, live updates and pointers come with it.
 

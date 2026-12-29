@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanCode, isCode, makeCode } from "@/features/rooms/code";
 import { readLooks } from "@/features/rooms/me";
-import { cleanName, readPoint } from "@/features/rooms/protocol";
+import { cleanLine, cleanName, LINE_LENGTH, readPoint } from "@/features/rooms/protocol";
 import { type Game, RoomError } from "@/features/rooms/server/game";
 import {
   createRoom,
@@ -15,6 +15,7 @@ import {
   point,
   type Room,
   remove,
+  say,
   seatOf,
   viewOf,
 } from "@/features/rooms/server/store";
@@ -32,6 +33,8 @@ const counting: Game<{ n: number }> = {
   create: () => ({ n: 0 }),
   // Loose until the count begins; at 5 it counts on by itself, a second later.
   loose: ({ n }) => n === 0,
+  // Nobody chats at 3.
+  chats: ({ n }) => n !== 3,
   alarm: ({ n }) => (n === 5 ? due : null),
   ring: (state, { members, dismiss }) => {
     state.n = 100;
@@ -81,6 +84,17 @@ describe("a name", () => {
     expect(cleanName("x".repeat(40))).toHaveLength(16);
     expect(cleanName("   ")).toBe("");
     expect(cleanName({})).toBe("");
+  });
+});
+
+describe("a line of the chat", () => {
+  it("is one short line, with hearts and whole emojis", () => {
+    expect(cleanLine("  Haha\n <3\u202e  👨‍👩‍👧 ")).toBe("Haha <3 👨‍👩‍👧");
+    expect([...cleanLine("🦆".repeat(LINE_LENGTH + 9))]).toHaveLength(
+      LINE_LENGTH
+    );
+    expect(cleanLine(" \n ")).toBe("");
+    expect(cleanLine({ text: "x" })).toBe("");
   });
 });
 
@@ -211,6 +225,39 @@ describe("a room", () => {
     for (const bad of [null, "x", { at: "<b>", x: 0, y: 0 }, { at: "a" }]) {
       expect(readPoint(bad)).toBeNull();
     }
+  });
+
+  it("has a chat, open when the game says so, that a reload still finds", async () => {
+    const { room, seats } = open("Anna", "Ben");
+    const [anna, ben] = seats;
+    const { send } = watch(room, ben);
+    expect(send).toHaveBeenLastCalledWith("chat", []);
+    say(room, anna, " Hallo  Ben ");
+    const line = { n: 1, id: anna.id, name: "Anna", text: "Hallo Ben" };
+    expect(send).toHaveBeenLastCalledWith("chat", [
+      expect.objectContaining(line),
+    ]);
+    expect(() => say(room, anna, "  ")).toThrow(RoomError);
+    say(room, ben, "Na");
+
+    const later = watch(room, ben).send;
+    expect(later).toHaveBeenLastCalledWith("chat", [
+      expect.objectContaining(line),
+      expect.objectContaining({ n: 2, id: ben.id }),
+    ]);
+    // Never what someone's secret is.
+    expect(JSON.stringify(later.mock.calls)).not.toContain(anna.secret);
+
+    // Whoever goes takes their lines along; only the last ones are kept.
+    await leave(room, anna);
+    expect(room.chat.map(({ n }) => n)).toEqual([2]);
+    for (let i = 0; i < 60; i++) say(room, ben, `Nummer ${i}`);
+    expect(room.chat).toHaveLength(50);
+    expect(room.chat.at(-1)).toMatchObject({ n: 62, text: "Nummer 59" });
+
+    for (let i = 0; i < 3; i++) await play(room, ben, { type: "up" });
+    expect(viewOf(room, ben.id).chats).toBe(false);
+    expect(() => say(room, ben, "Psst")).toThrow(RoomError);
   });
 
   it("sends out who the game says is asleep – they may come back", async () => {
