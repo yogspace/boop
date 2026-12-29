@@ -564,6 +564,44 @@ describe("Kritzel-Omen", () => {
     expect(t.see("a").table[at].mine).toBe(false);
   });
 
+  it("has trophies at the end of a game, and none in the next", async () => {
+    const t = table("a", "b");
+    await t.act("a", { type: "rounds", rounds: 3 });
+    await t.act("b", { type: "level", level: 3 });
+    const clock = vi.spyOn(Date, "now");
+    const start = Date.now();
+    for (let round = 1; round <= 3; round++) {
+      await t.round();
+      await t.act("a", { type: "done", ...stroke(t, "a") });
+      await t.act("a", { type: "undone" });
+      clock.mockReturnValue(start + round * 60_000);
+      await t.act("a", { type: "ink", ...stroke(t, "a") });
+      await t.act("a", { type: "done", ...stroke(t, "a") });
+      clock.mockReturnValue(start + round * 60_000 + 1);
+      await t.act("b", { type: "done", ...stroke(t, "b") });
+      await strikeAll(t, ["a", "b"], true);
+      expect(t.see("a").trophies).toEqual([]);
+    }
+    clock.mockRestore();
+    await t.act("a", { type: "next" });
+    const { trophies } = t.see("b");
+    expect(trophies).toContainEqual(
+      expect.objectContaining({
+        kind: "hard",
+        who: [{ id: "b", name: "b", color: 1, avatar: 1 }],
+        value: 3,
+      })
+    );
+    // Taking back “done” takes back the time: it counts when it is final.
+    expect(trophies.find(({ kind }) => kind === "quick")?.who).toMatchObject([
+      { id: "a" },
+    ]);
+    // Both struck all they could rightly: nobody was better.
+    expect(trophies.some(({ kind }) => kind === "right")).toBe(false);
+    await t.act("a", { type: "again" });
+    expect(t.see("a").trophies).toEqual([]);
+  });
+
   it("votes on new words beside the result, whoever likes", async () => {
     const t = table("a", "b", "c");
     const names = ["a", "b", "c"];
