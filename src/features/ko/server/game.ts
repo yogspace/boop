@@ -673,6 +673,8 @@ export const createKo = ({
 
     // Who one is, is settled as the game begins.
     loose: isBefore,
+    // Not while a word would be given away.
+    chats: ({ phase }) => phase !== "draw" && phase !== "guess",
     alarm: (state) => state.until,
     ring: async (state, table) => {
       switch (state.phase) {

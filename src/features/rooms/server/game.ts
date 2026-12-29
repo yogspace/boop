@@ -50,6 +50,11 @@ export type Game<State = unknown> = {
    */
   loose: (state: State) => boolean;
   /**
+   * Whether the team can chat right now – not while a word could give
+   * something away.
+   */
+  chats: (state: State) => boolean;
+  /**
    * For a countdown: when `ring` is due (as Date.now()), or null. Asked
    * after every change.
    */

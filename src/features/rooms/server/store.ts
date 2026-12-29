@@ -5,8 +5,10 @@ import { AVATARS, isAvatar } from "../avatars";
 import { makeCode } from "../code";
 import { isColor, MARKERS } from "../colors";
 import {
+  cleanLine,
   cleanName,
   isIn,
+  type Line,
   type Looks,
   type Member,
   type RoomView,
@@ -33,8 +35,13 @@ const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const GRACE_MS = 4000;
 /** After this long without its host, a room gets another. */
 const HOST_MS = 30_000;
+/** So much of the chat is kept, for a reload and for who comes later. */
+const CHAT_LINES = 50;
 
-type Send = (event: "room" | "gone" | "point" | "pass", data: unknown) => void;
+type Send = (
+  event: "room" | "gone" | "point" | "pass" | "chat",
+  data: unknown
+) => void;
 
 type Seat = Omit<Member, "online"> & {
   secret: string;
@@ -51,6 +58,9 @@ export type Room = {
   host: string;
   seats: Map<string, Seat>;
   state: unknown;
+  chat: Line[];
+  /** How many lines there have been. */
+  said: number;
   createdAt: number;
   /** When the last connection closed; null while someone is there. */
   emptySince: number | null;
@@ -120,6 +130,7 @@ export const viewOf = (room: Room, me: string): RoomView => {
     host: room.host,
     members: [...table.members],
     loose: room.rules.loose(room.state),
+    chats: room.rules.chats(room.state),
     state: room.rules.view(room.state, me, table),
   };
 };
@@ -209,6 +220,8 @@ export const createRoom = (
     host: "",
     seats: new Map(),
     state: rules[game].create(),
+    chat: [],
+    said: 0,
     createdAt: Date.now(),
     emptySince: Date.now(),
     queue: Promise.resolve(),
@@ -369,6 +382,8 @@ export const listen = (room: Room, seat: Seat, locale: Locale, send: Send) => {
   mindHost(room);
   if (back) broadcast(room);
   else send("room", viewOf(room, seat.id));
+  // Also when there is none: from here on, lines are new.
+  send("chat", room.chat);
   return () => {
     seat.sends.delete(send);
     if (!seat.sends.size) settle(room, seat);
@@ -379,6 +394,8 @@ export const listen = (room: Room, seat: Seat, locale: Locale, send: Send) => {
 const unseat = async (room: Room, seat: Seat, reason: "out" | "asleep") => {
   clearTimeout(seat.timer);
   room.seats.delete(seat.id);
+  // Only here: who has read it already still does.
+  room.chat = room.chat.filter(({ id }) => id !== seat.id);
   for (const send of seat.sends) send("gone", { reason });
   if (room.host === seat.id) passHost(room);
   if ([...room.seats.values()].every((other) => !other.online)) {
@@ -425,6 +442,19 @@ export const point = (room: Room, seat: Seat, value: unknown) => {
   for (const other of room.seats.values()) {
     if (other === seat) continue;
     for (const send of other.sends) send("point", data);
+  }
+};
+
+/** Someone writes to the team – while the game lets them. */
+export const say = (room: Room, seat: Seat, value: unknown) => {
+  if (!room.rules.chats(room.state)) throw new RoomError("late", 409);
+  const text = cleanLine(value);
+  if (!text) throw new RoomError("unknown");
+  const { id, name, avatar, color } = seat;
+  const line: Line = { n: ++room.said, id, name, avatar, color, text };
+  room.chat = [...room.chat, line].slice(-CHAT_LINES);
+  for (const { sends } of room.seats.values()) {
+    for (const send of sends) send("chat", [line]);
   }
 };
 

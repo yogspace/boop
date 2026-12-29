@@ -16,6 +16,7 @@ import {
   play,
   point,
   remove,
+  say,
   viewOf,
 } from "@/features/rooms/server/store";
 import { DEFAULT_LOCALE, isLocale } from "@/i18n/config";
@@ -31,6 +32,8 @@ const tooManyLooks = rateLimit({ limit: 60, windowMs: 60 * 1000 });
 const tooManyMoves = rateLimit({ limit: 600, windowMs: 60 * 1000 });
 // Pointers come all the time, about 14 a second.
 const tooManyPoints = rateLimit({ limit: 1000, windowMs: 60 * 1000 });
+// Quick chatter is fine, flooding isn't.
+const tooManyLines = rateLimit({ limit: 20, windowMs: 30 * 1000 });
 
 /** Is there such a room, and is this browser in it? */
 export const GET = (request: Request, { params }: Props) =>
@@ -78,6 +81,10 @@ export const POST = (request: Request, { params }: Props) =>
         return answer({ ok: true });
       case "remove":
         await remove(room, seat, body.id);
+        return answer({ ok: true });
+      case "say":
+        if (tooManyLines(seat.id)) throw new RoomError("tooMany", 429);
+        say(room, seat, body.text);
         return answer({ ok: true });
       case "play":
         await play(room, seat, body.action);

@@ -8,6 +8,7 @@ import { CODE_PARAM, cleanCode, isCode } from "../code";
 import { keepLooks, myLooks } from "../me";
 import {
   isIn,
+  type Line,
   type Looks,
   type Point,
   type RoomInfo,
@@ -51,6 +52,13 @@ const setAddress = (code: string | null) => {
 type PointListener = (id: string, point: Point | null) => void;
 type PassListener = (data: unknown) => void;
 
+/** So much of the chat a browser remembers. */
+const CHAT_LINES = 200;
+
+/** `before`: up to this line it was there already when one came. */
+type Heard = { lines: Line[]; before: number };
+const NOTHING: Heard = { lines: [], before: 0 };
+
 export type Room<State> = {
   /** `none`: no code yet. `in`: with a seat – with a name, too, if `named`. */
   status: "none" | "loading" | "in" | "lost";
@@ -74,6 +82,9 @@ export type Room<State> = {
   onPoint: (listener: PointListener) => () => void;
   /** Hears what the game passes on without a new view (`Told`). */
   onPass: (listener: PassListener) => () => void;
+  /** The team's chat, as far as this browser has heard it. */
+  chat: Heard;
+  say: (text: string) => Promise<string | null>;
   /** A move in the game – resolves to what went wrong, or null. */
   play: (action: unknown) => Promise<string | null>;
 };
@@ -88,6 +99,7 @@ export const useRoom = <State>(game: GameSlug, locale: Locale): Room<State> => {
   const [status, setStatus] = useState<Room<State>["status"]>(
     code ? "loading" : "none"
   );
+  const [chat, setChat] = useState<(Heard & { code: string }) | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [live, setLive] = useState(true);
   /** Counted up to look again – the connection was refused. */
@@ -189,6 +201,21 @@ export const useRoom = <State>(game: GameSlug, locale: Locale): Room<State> => {
       const data = JSON.parse(event.data);
       for (const hear of passes.current) hear(data);
     });
+    source.addEventListener("chat", (event) => {
+      const said: Line[] = JSON.parse(event.data);
+      setChat((old) => {
+        if (old?.code !== code) {
+          return { code, lines: said, before: said.at(-1)?.n ?? 0 };
+        }
+        // After a new connection some come again.
+        const last = old.lines.at(-1)?.n ?? 0;
+        const fresh = said.filter(({ n }) => n > last);
+        return {
+          ...old,
+          lines: [...old.lines, ...fresh].slice(-CHAT_LINES),
+        };
+      });
+    });
     source.addEventListener("gone", (event) => {
       source.close();
       if (!leaving.current) lose(JSON.parse(event.data).reason ?? "out");
@@ -277,6 +304,8 @@ export const useRoom = <State>(game: GameSlug, locale: Locale): Room<State> => {
       passes.current.add(listener);
       return () => passes.current.delete(listener);
     }, []),
+    chat: chat?.code === code ? chat : NOTHING,
+    say: useCallback((text) => send({ do: "say", text }), [send]),
     play: useCallback((action) => send({ do: "play", action }), [send]),
   };
 };

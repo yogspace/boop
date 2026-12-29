@@ -348,6 +348,29 @@ export const People = (props: Props) => (
   </svg>
 );
 
+/** A speech bubble with three dots: the chat. */
+export const Speech = (props: Props) => (
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    {...base({ strokeWidth: 2.3, ...props })}
+  >
+    <path d="M12.2 4.2C17 4.1 20.8 6.8 20.8 10.9C20.8 15 17.2 17.6 12.4 17.6C11.4 17.6 10.4 17.5 9.5 17.3C8.2 18.8 6.5 19.7 4.4 20C5.4 18.7 5.9 17.4 5.9 15.9C4.2 14.7 3.2 13 3.2 11C3.2 6.9 7.3 4.3 12.2 4.2Z" />
+    <path d="M8.2 11L8.25 11.05M12.1 10.8L12.15 10.85M15.9 11L15.95 11.05" />
+  </svg>
+);
+
+/** Pointing down: fold it away. */
+export const Down = (props: Props) => (
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    {...base({ strokeWidth: 3, ...props })}
+  >
+    <path d="M5.2 9.2C7.6 11.2 9.9 13.4 12.1 15.9C14.2 13.4 16.4 11.3 18.9 9.1" />
+  </svg>
+);
+
 /** Two bars: a break. */
 export const Pause = (props: Props) => (
   <svg

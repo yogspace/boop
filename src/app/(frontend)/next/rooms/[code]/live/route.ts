@@ -11,8 +11,8 @@ const PING_MS = 25_000;
 /**
  * GET /next/rooms/:code/live?locale=de – the room as this member sees it, at once and
  * after every change (Server-Sent Events: `room`, or `gone`; `point`, where the others
- * point; and `pass`, something small of the game's). The open connection is
- * also what makes a member “online”.
+ * point; `chat`, lines of the team's chat; and `pass`, something small of the
+ * game's). The open connection is also what makes a member “online”.
  */
 export const GET = (
   request: Request,

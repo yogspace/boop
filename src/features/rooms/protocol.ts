@@ -31,6 +31,8 @@ export type RoomView<State = unknown> = {
   members: Member[];
   /** Name, face and color can be changed right now – the game says when. */
   loose: boolean;
+  /** The team can chat right now – the game says when. */
+  chats: boolean;
   state: State;
 };
 
@@ -57,6 +59,8 @@ export type RoomRequest =
   | { do: "remove"; id: string }
   /** Where one points, for the others to see. */
   | { do: "point"; point: Point | null }
+  /** A line for the chat. */
+  | { do: "say"; text: string }
   | { do: "play"; action: unknown };
 
 /**
@@ -76,6 +80,15 @@ export const readPoint = (value: unknown): Point | null => {
   return { at, x: part(x), y: part(y), ...(down === true && { down }) };
 };
 
+/**
+ * A line of the team's chat, counted up by `n`. With what they looked like
+ * then: they may have left since.
+ */
+export type Line = Pick<Member, "id" | "name" | "avatar" | "color"> & {
+  n: number;
+  text: string;
+};
+
 /** What went wrong – the words for it: `rooms.errors` in the dictionary. */
 export type Trouble = { error: string };
 
@@ -90,4 +103,22 @@ export const cleanName = (value: unknown) =>
         .trim()
         .slice(0, NAME_LENGTH)
         .trim()
+    : "";
+
+export const LINE_LENGTH = 200;
+
+/** One line, without what is not to be seen – but with every emoji whole. */
+export const cleanLine = (value: unknown) =>
+  typeof value === "string"
+    ? [
+        ...value
+          .replace(
+            /[\p{Cc}\p{Cs}\p{Co}\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu,
+            " "
+          )
+          .replace(/\s+/g, " ")
+          .trim(),
+      ]
+        .slice(0, LINE_LENGTH)
+        .join("")
     : "";

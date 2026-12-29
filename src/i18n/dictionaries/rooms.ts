@@ -46,6 +46,11 @@ const de = {
       "{name} aus dem Team entfernen?",
       (say) => (name: string) => say({ name })
     ),
+    chat: "Chat",
+    chatNew: template("{n} neu", (say) => (n: number) => say({ n })),
+    chatClose: "Chat einklappen",
+    chatPlaceholder: "Schreib etwas",
+    chatSend: "Senden",
     startOver: "Zurück zum Start",
     comeBack: "Wieder beitreten",
     errors: {
@@ -105,6 +110,11 @@ const en: Shape<typeof de> = {
     guest: "Guest",
     remove: "Remove {name}",
     removeSure: "Remove {name} from the team?",
+    chat: "Chat",
+    chatNew: "{n} new",
+    chatClose: "Close the chat",
+    chatPlaceholder: "Write something",
+    chatSend: "Send",
     startOver: "Back to the start",
     comeBack: "Join again",
     errors: {

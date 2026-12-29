@@ -17,6 +17,7 @@ import { SPRING, SWELL } from "@/components/motion";
 import { Button } from "@/components/ui";
 import { markerOf } from "@/features/rooms/colors";
 import { Avatar } from "@/features/rooms/ui/avatar";
+import { Chat, useChat } from "@/features/rooms/ui/chat";
 import { Hopping } from "@/features/rooms/ui/pointers";
 import { dictionaryOf } from "@/i18n/dictionaries";
 import { cn } from "@/lib/cn";
@@ -230,7 +231,8 @@ const BOX =
 /**
  * Around the game: a bar that stays at the bottom of the window. In the lobby
  * it has what the host sets (GameSetup); then the clock, the host's break and
- * the page's main thing to do (`DockAction`).
+ * the page's main thing to do (`DockAction`). Above it, or beside it where
+ * there is room, is the chat.
  */
 export const Docked = ({
   children,
@@ -241,6 +243,7 @@ export const Docked = ({
   const slots = useMemo(() => ({ action, note }), [action, note]);
   const { phase, players, turn } = props.view.state;
   const lobby = phase === "lobby";
+  const chat = <Chat {...props} {...useChat(props)} />;
   // While the words are struck out, the bar is in the color of whose turn it is.
   const now = players.find(({ id }) => id === turn?.id);
   return (
@@ -249,6 +252,7 @@ export const Docked = ({
       <AnimatePresence initial={false}>
         {lobby ? (
           <Bar key="lobby">
+            {chat}
             <div
               className={cn(BOX, "scribble-host flex-col gap-2 max-sm:w-full")}
               data-dock=""
@@ -258,6 +262,7 @@ export const Docked = ({
           </Bar>
         ) : (
           <Bar key="game">
+            {chat}
             <div className="pointer-events-auto empty:hidden" ref={setNote} />
             <div
               className={cn(
