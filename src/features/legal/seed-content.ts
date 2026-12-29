@@ -211,7 +211,7 @@ const english = () =>
 
     h3("Teams and games"),
     p(
-      "You don't need an account to play. You create a team or join one with a team code and enter a name. It doesn't have to be your real one. The following is then processed: this name, the avatar and color you pick, the language you read Boop in, whether you're connected right now, and what you do in the game, that is your drawings, the words you strike or suggest, and your vote. Everyone in your team sees your name, avatar, drawings and moves; whoever knows the team code can join."
+      "You don't need an account to play. You create a team or join one with a team code and enter a name. It doesn't have to be your real one. The following is then processed: this name, the avatar and color you pick, the language you read Boop in, whether you're connected right now, and what you do in the game, that is your drawings, the words you strike or suggest, your vote and what you write in the chat. Everyone in your team sees your name, avatar, drawings, moves and chat; whoever knows the team code can join."
     ),
     p(
       "All of this is only held in the server's memory and never written to the database. The server forgets your name, your moves and your chat messages when you leave the team or are removed after a round without activity. Drawings already revealed in the current round are forgotten with the next round. Everything else is forgotten along with the whole team: one hour after everyone has left, after 24 hours at the latest. While the page is open, it keeps a connection to the server through which it learns what the others are doing. Legal basis: Art. 6 (1) (b) GDPR. Without these details you can't play together."
