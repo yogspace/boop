@@ -20,7 +20,7 @@ const Lines = ({ card, level }: { card: Card; level: Level }) => {
   const shown = card.shown[level];
   return (
     <g
-      className="stroke-[#a3a39e]"
+      className="stroke-dots"
       fill="none"
       strokeLinecap="round"
       strokeWidth={5.5}

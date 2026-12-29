@@ -34,7 +34,7 @@ const GRACE_MS = 4000;
 /** After this long without its host, a room gets another. */
 const HOST_MS = 30_000;
 
-type Send = (event: "room" | "gone" | "point", data: unknown) => void;
+type Send = (event: "room" | "gone" | "point" | "pass", data: unknown) => void;
 
 type Seat = Omit<Member, "online"> & {
   secret: string;
@@ -439,6 +439,12 @@ export const play = (room: Room, seat: Seat, action: unknown) =>
       { ...tableOf(room, asleep), me: seat.id, host: room.host === seat.id }
     );
     if (result === "quiet") return;
+    if (result) {
+      for (const { sends } of room.seats.values()) {
+        for (const send of sends) send("pass", result.pass);
+      }
+      return;
+    }
     await dismiss(room, asleep);
     windUp(room);
     broadcast(room);

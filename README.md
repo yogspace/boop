@@ -1,6 +1,6 @@
 # Boop
 
-Small online games for a group of friends. No accounts: one person opens a team, the others join with its code. Everything looks as if drawn with a marker. Colors have a meaning: each player has their own, yellow is what the host sets, green goes on or is right, red leaves or is wrong (`src/styles.css`).
+Small online games for a group of friends. No accounts: one person opens a team, the others join with its code. Everything looks as if drawn with a marker. Colors have a meaning: each player has their own, yellow is what the host sets, green goes on or is right, red leaves or is wrong (`src/styles.css`). Each game has a color scheme for its page, too (`LOOKS` in `src/features/games/list.ts`). For Kritzel-Omen it is blue.
 
 Live: [boop.mxwr.de](https://boop.mxwr.de)
 
@@ -62,6 +62,7 @@ The phases: lobby, countdown (10 s), drawing, striking in turn, who drew what, a
 - The next round starts by itself after a minute, or right away if the host says so. A bar at the bottom always has what matters right now: in the lobby the settings (the others see only the values), then the clock, the break and the main button. A break the host asks for in the middle of a round begins at its end.
 - Whoever opens an invitation link sees the team at once and is asked for their name on top of it. Until then the others see them as not ready, and the game doesn't count them.
 - Whoever does nothing for a whole round is out and can join again. Below two players the game goes back to the lobby.
+- The field in the lobby is one card for the whole team. Everyone paints on its lines in their own color, and whoever comes last has the piece. It starts empty again with each new game.
 - Cards are made on the server from a number (`/next/ko/cards/:seed`), so all players see exactly the same lines. The lines fill a circle around the card, so the frame is full at every angle.
 
 ## Words

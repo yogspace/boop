@@ -334,6 +334,20 @@ export const Gear = (props: Props) => (
   </svg>
 );
 
+/** Two people: the team. */
+export const People = (props: Props) => (
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    {...base({ strokeWidth: 2.3, ...props })}
+  >
+    <path d="M8.9 3.9C11 3.8 12.5 5.4 12.4 7.5C12.3 9.6 10.8 11 8.8 10.9C6.8 10.8 5.4 9.3 5.5 7.3C5.6 5.4 7 4 8.9 3.9Z" />
+    <path d="M2.2 20.1C2.3 16.4 4.6 14.1 8.7 14C12.9 13.9 15.4 16.2 15.6 20" />
+    <path d="M15.7 4.3C17.6 4.3 18.8 5.7 18.7 7.6C18.6 9.4 17.4 10.6 15.8 10.6" />
+    <path d="M17.8 14.3C20.2 14.9 21.7 16.8 21.8 19.8" />
+  </svg>
+);
+
 /** Two bars: a break. */
 export const Pause = (props: Props) => (
   <svg

@@ -138,7 +138,7 @@ const Door = <State,>({
     // What is below stays to see and to scroll.
     <m.div
       animate={{ opacity: 1 }}
-      className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-card/60 p-4"
+      className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-bg/60 p-4"
       exit={{ opacity: 0 }}
       initial={{ opacity: 0 }}
     >

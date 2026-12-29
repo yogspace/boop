@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Cross, Gear, Star } from "@/components/doodles";
+import { Cross, People, Star } from "@/components/doodles";
 import { SPRING } from "@/components/motion";
 import { Button } from "@/components/ui";
 import type { Locale } from "@/i18n/config";
@@ -191,7 +191,7 @@ export const TeamBar = <State,>(props: BarProps<State>) => {
 
 /**
  * During the game only a line, for the game to have the room: how far it is
- * (`children`), leaving, and behind a gear the code – for the host the whole
+ * (`children`), leaving, and behind an icon the code – for the host the whole
  * team, too, to invite someone or send them out.
  */
 export const GameBar = <State,>({
@@ -203,7 +203,7 @@ export const GameBar = <State,>({
   const [open, setOpen] = useState(false);
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
-  const gear = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
 
   // Closes like a menu: with Escape, or a click anywhere else.
   useEffect(() => {
@@ -214,7 +214,7 @@ export const GameBar = <State,>({
     const typed = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       setOpen(false);
-      gear.current?.focus();
+      opener.current?.focus();
     };
     window.addEventListener("pointerdown", pressed);
     window.addEventListener("keydown", typed);
@@ -227,7 +227,7 @@ export const GameBar = <State,>({
   return (
     <section
       aria-label={t.doorTitle(view.code)}
-      // Above the game, for what the gear opens to lie over it.
+      // Above the game, for what the icon opens to lie over it.
       className="relative z-30 mb-3 flex min-h-10 animate-fade items-center justify-between gap-4"
     >
       <div className="min-w-0">{children}</div>
@@ -236,13 +236,13 @@ export const GameBar = <State,>({
           aria-controls={id}
           aria-expanded={open}
           aria-label={t.team}
-          className="flex h-10 w-10 items-center justify-center rounded-full transition-transform hover:rotate-45 active:scale-90 aria-expanded:rotate-90"
+          className="flex h-10 w-10 items-center justify-center rounded-full transition-transform hover:-rotate-6 hover:scale-110 active:scale-90 aria-expanded:scale-110"
           onClick={() => setOpen(!open)}
-          ref={gear}
+          ref={opener}
           title={t.team}
           type="button"
         >
-          <Gear className="h-6 w-6" />
+          <People className="h-6.5 w-6.5" />
         </button>
         <LeaveButton locale={locale} room={room} small />
         <AnimatePresence>

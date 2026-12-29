@@ -73,7 +73,7 @@ const OFF = "disabled:pointer-events-none disabled:opacity-40";
  * screen – a finger is less exact than a mouse – so closer up it is exact.
  */
 const REACH = { mouse: 8, touch: 9, eraser: 9 };
-const reachOf = (event: { pointerType: string }, unit: number) =>
+export const reachOf = (event: { pointerType: string }, unit: number) =>
   unit * (event.pointerType === "touch" ? REACH.touch : REACH.mouse);
 
 /** What a hovering mouse shows: where the pen would draw, the eraser rub. */

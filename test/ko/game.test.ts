@@ -444,6 +444,31 @@ describe("Kritzel-Omen", () => {
     expect(t.see("a")).toMatchObject({ phase: "draw", ink: [], angle: 0 });
   });
 
+  it("has a card in the lobby that all paint, one over the other", async () => {
+    const t = table("a", "b");
+    const paint = (me: string, ...ink: number[]) =>
+      t.act(me, { type: "paint", ink });
+    await paint("a", 3, 4);
+    await paint("b", 5, 1, 9, 2);
+    expect(t.see("a").paint).toEqual({
+      strokes: 2,
+      runs: [3, 2, 0, 5, 1, 1, 6, 1, 0, 9, 2, 1],
+    });
+    await expect(paint("a", 3)).rejects.toThrow("unknown");
+    await t.act("a", { type: "start" });
+    await paint("a", 5, 1);
+    expect(t.see("b").paint?.runs).toEqual([3, 4, 0, 9, 2, 1]);
+    // Too late, and gone with the next game.
+    await t.ring();
+    await paint("a", 20, 1);
+    expect(t.see("a").paint).toBeNull();
+    await t.leave("b");
+    expect(t.see("a")).toMatchObject({
+      phase: "lobby",
+      paint: { strokes: 4, runs: [] },
+    });
+  });
+
   it("keeps only what is in the frame as the card lies", async () => {
     const t = table("a", "b");
     await t.round();

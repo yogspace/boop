@@ -87,6 +87,11 @@ export type KoView = {
   /** Your own card – it stays from round to round, unless you change it
    * between two. */
   card: { seed: number; level: Level };
+  /**
+   * What everybody painted on the card in the lobby (`packPaint`), after so
+   * many strokes. Null once the game is on.
+   */
+  paint: { strokes: number; runs: number[] } | null;
   /** In this round (not: joined in the middle of it). */
   playing: boolean;
   word: string | null;
@@ -107,7 +112,18 @@ export type KoView = {
   winner: { id: number; votes: number; outcome: Outcome } | null;
 };
 
+/** A stroke on the lobby's card, passed on by itself. */
+export type KoPass = {
+  /** It is this one – a view that counts fewer doesn't have it yet. */
+  strokes: number;
+  by: string;
+  color: number;
+  ink: number[];
+};
+
 export type KoAction =
+  /** On the lobby's card: over whatever is there. */
+  | { type: "paint"; ink: number[] }
   | { type: "rounds"; rounds: number }
   | { type: "time"; seconds: number }
   | { type: "difficulty"; difficulty: Difficulty }

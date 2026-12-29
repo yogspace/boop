@@ -4,10 +4,9 @@ import type { CSSProperties } from "react";
 import { ArrowRight, Underline } from "@/components/doodles";
 import { BADGE, LinkButton } from "@/components/ui";
 import { JoinAny } from "@/features/games/join-any";
-import { GAMES, type GameSlug } from "@/features/games/list";
+import { GAMES, type GameSlug, LOOKS } from "@/features/games/list";
 import { demo } from "@/features/ko/demo";
 import { PLAYERS } from "@/features/ko/protocol";
-import { MARKERS } from "@/features/rooms/colors";
 import { getDictionary } from "@/features/translations/get-texts";
 import { isLocale, LOCALES } from "@/i18n/config";
 import { serverUrl } from "@/lib/server-url";
@@ -43,13 +42,13 @@ const KoPicture = () => {
       strokeLinejoin="round"
       viewBox={`0 0 ${width} ${height}`}
     >
-      <path className="stroke-[#a3a39e]" d={dots} strokeWidth={5.5} />
+      <path className="stroke-dots" d={dots} strokeWidth={5.5} />
       {/* Drawn once, as the page opens. */}
       <path
         className="animate-draw"
         d={ink}
         pathLength={1}
-        stroke={MARKERS[1]}
+        stroke={LOOKS.ko.tone}
         strokeDasharray="1 1"
         strokeWidth={13}
       />
@@ -112,7 +111,7 @@ const HubPage = async ({ params }: Props) => {
             <article
               className="scribble scribble-tone grid items-center gap-6 rounded-[32px] p-5 sm:p-8 md:grid-cols-[1.25fr_1fr] md:gap-10"
               key={slug}
-              style={{ "--tone": MARKERS[1] } as CSSProperties}
+              style={{ "--tone": LOOKS[slug].tone } as CSSProperties}
             >
               <KoPicture />
               <div>

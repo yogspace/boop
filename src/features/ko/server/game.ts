@@ -17,11 +17,12 @@ import {
 } from "@/features/words/word";
 import { DEFAULT_LOCALE, LOCALES, type Locale } from "@/i18n/config";
 import { isAngle, isLevel, type Level } from "../card";
-import { packInk, readInk, seenInk, unpackInk } from "../ink";
+import { packInk, packPaint, readInk, seenInk, unpackInk } from "../ink";
 import {
   CHANCE,
   DRAW_TIME,
   IDEAS,
+  type KoPass,
   type KoView,
   type Outcome,
   type Phase,
@@ -93,6 +94,10 @@ type State = {
   suggestions: { by: Player; locale: Locale; word: string }[];
   votes: Map<string, number>;
   winner: KoView["winner"];
+  /** The lobby's card: each piece's color. */
+  paint: Map<number, number>;
+  /** Counts on for as long as there is the room. */
+  strokes: number;
 };
 
 /**
@@ -245,6 +250,8 @@ export const createKo = ({
       suggestions: [],
       votes: new Map(),
       winner: null,
+      paint: new Map(),
+      strokes: state.strokes + 1,
     } satisfies Partial<State>);
     enter(state, "lobby");
   };
@@ -425,6 +432,10 @@ export const createKo = ({
     );
   };
 
+  /** Before the game, up to the end of its countdown. */
+  const isBefore = ({ phase, from }: State) =>
+    phase === "lobby" || (phase === "ready" && from === "lobby");
+
   const needHost = (turn: Turn) => {
     if (!turn.host) throw new RoomError("host", 403);
   };
@@ -472,6 +483,8 @@ export const createKo = ({
       suggestions: [],
       votes: new Map(),
       winner: null,
+      paint: new Map(),
+      strokes: 0,
     }),
 
     act: async (state, action, turn) => {
@@ -539,6 +552,19 @@ export const createKo = ({
             card.level = action.level;
           } else card.seed = Math.floor(random() * SEEDS);
           return;
+        }
+
+        case "paint": {
+          // Late ones, as the game begins, are no trouble.
+          if (!isBefore(state)) return "quiet";
+          const ink = readInk(action.ink);
+          const by = turn.members.find(({ id }) => id === me);
+          if (!ink || !by) throw new RoomError("unknown");
+          const { color } = by;
+          for (const piece of unpackInk(ink)) state.paint.set(piece, color);
+          state.strokes++;
+          const { strokes } = state;
+          return { pass: { strokes, by: me, color, ink } satisfies KoPass };
         }
 
         case "here":
@@ -646,8 +672,7 @@ export const createKo = ({
     },
 
     // Who one is, is settled as the game begins.
-    loose: ({ phase, from }) =>
-      phase === "lobby" || (phase === "ready" && from === "lobby"),
+    loose: isBefore,
     alarm: (state) => state.until,
     ring: async (state, table) => {
       switch (state.phase) {
@@ -737,6 +762,9 @@ export const createKo = ({
         // Four rounds: fewer mistakes than players; more rounds, more room.
         limit: Math.ceil((state.size * state.rounds) / 4),
         card: { ...cardFor(state, me) },
+        paint: isBefore(state)
+          ? { strokes: state.strokes, runs: packPaint(state.paint) }
+          : null,
         playing: Boolean(own),
         word: own ? wordIn(own.word, locale) : null,
         ink: phase === "draw" ? (own?.ink ?? []) : [],

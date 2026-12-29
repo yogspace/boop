@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { LOOKS } from "@/features/games/list";
 import { KoPage } from "@/features/ko/ui/ko-page";
 import { getDictionary } from "@/features/translations/get-texts";
 import { isLocale, LOCALES } from "@/i18n/config";
@@ -26,15 +27,19 @@ export const generateMetadata = async ({
   };
 };
 
+export const viewport: Viewport = { themeColor: LOOKS.ko.paper };
+
 /** Kritzel-Omen: /de/ko, with a team /de/ko?tc=BKRTM. */
 const Page = async ({ params }: Props) => {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   return (
     // The code is only known in the browser – the page is the same for all.
-    <Suspense>
-      <KoPage locale={locale} />
-    </Suspense>
+    <div data-scheme={LOOKS.ko.scheme}>
+      <Suspense>
+        <KoPage locale={locale} />
+      </Suspense>
+    </div>
   );
 };
 

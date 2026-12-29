@@ -23,6 +23,7 @@
  * - yellow (`scribble-sun`) is what the host sets for everyone;
  * - green (`scribble-go`) goes on, and is right;
  * - red (`scribble-danger`) goes away, and is wrong.
+ * Paper, ink and pencil are a game's own on its page (`data-scheme`, below).
  * Flat like a highlighter, no shadows; frames and words stay marker lines.
  */
 @theme {
@@ -34,6 +35,8 @@
   --color-muted: #6b6b6b;
   /* A light pencil line: dotted paper, hatching. */
   --color-line: #d9d9d6;
+  /* The dotted lines of a card, on white. */
+  --color-dots: #a3a39e;
   /* Paper grey – the one second tone, for a soft fill. */
   --color-soft: #f2f2ef;
   /*
@@ -173,6 +176,21 @@
   }
 }
 
+/*
+ * A game's scheme (features/games/list.ts): tinted paper and an ink to go
+ * with it, for the whole page around it, too. Boxes and cards stay white,
+ * players keep their markers.
+ */
+:root:has([data-scheme="blue"]) {
+  --color-bg: #dde8ff;
+  --color-ink: #111a3d;
+  /* 5.6:1 on the tinted paper. */
+  --color-muted: #4d5a7c;
+  --color-line: #b7c7ec;
+  --color-dots: #8fa3cf;
+  --color-soft: #eef3ff;
+}
+
 @layer base {
   /* A highlighted box colors itself, not the boxes in it. */
   :where(.scribble-sun, .scribble-tone, .scribble-right, .scribble-wrong) > * {
@@ -182,6 +200,7 @@
 
   html {
     background: var(--color-bg);
+    transition: background-color 400ms ease;
     color: var(--color-ink);
     -webkit-tap-highlight-color: transparent;
     /*
@@ -197,8 +216,9 @@
     font-family: var(--font-sans);
     font-weight: 500;
     -webkit-font-smoothing: antialiased;
-    /* Plain paper – nothing behind the drawing. */
+    /* Plain paper, white or a game's own – nothing behind the drawing. */
     background: var(--color-bg);
+    transition: background-color 400ms ease;
     /* Everything here is played with, not read: a drag marks no text. */
     -webkit-user-select: none;
     user-select: none;

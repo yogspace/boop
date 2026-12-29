@@ -49,6 +49,7 @@ const setAddress = (code: string | null) => {
 };
 
 type PointListener = (id: string, point: Point | null) => void;
+type PassListener = (data: unknown) => void;
 
 export type Room<State> = {
   /** `none`: no code yet. `in`: with a seat – with a name, too, if `named`. */
@@ -71,6 +72,8 @@ export type Room<State> = {
   point: (point: Point | null) => Promise<void>;
   /** Hears where the others point, until what it returns is called. */
   onPoint: (listener: PointListener) => () => void;
+  /** Hears what the game passes on without a new view (`Told`). */
+  onPass: (listener: PassListener) => () => void;
   /** A move in the game – resolves to what went wrong, or null. */
   play: (action: unknown) => Promise<string | null>;
 };
@@ -95,6 +98,7 @@ export const useRoom = <State>(game: GameSlug, locale: Locale): Room<State> => {
   );
   const leaving = useRef(false);
   const pointers = useRef(new Set<PointListener>());
+  const passes = useRef(new Set<PassListener>());
 
   const lose = useCallback((reason: string) => {
     setView(null);
@@ -181,6 +185,10 @@ export const useRoom = <State>(game: GameSlug, locale: Locale): Room<State> => {
       const { id, point } = JSON.parse(event.data);
       for (const hear of pointers.current) hear(id, point);
     });
+    source.addEventListener("pass", (event) => {
+      const data = JSON.parse(event.data);
+      for (const hear of passes.current) hear(data);
+    });
     source.addEventListener("gone", (event) => {
       source.close();
       if (!leaving.current) lose(JSON.parse(event.data).reason ?? "out");
@@ -264,6 +272,10 @@ export const useRoom = <State>(game: GameSlug, locale: Locale): Room<State> => {
     onPoint: useCallback((listener) => {
       pointers.current.add(listener);
       return () => pointers.current.delete(listener);
+    }, []),
+    onPass: useCallback((listener) => {
+      passes.current.add(listener);
+      return () => passes.current.delete(listener);
     }, []),
     play: useCallback((action) => send({ do: "play", action }), [send]),
   };

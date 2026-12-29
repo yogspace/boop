@@ -88,7 +88,7 @@ export const CardArt = ({
       strokeLinejoin="round"
       transform={turnBy(angle)}
     >
-      <path className="stroke-[#a3a39e]" d={dots} strokeWidth={5.5} />
+      <path className="stroke-dots" d={dots} strokeWidth={5.5} />
       {drawn && (
         <path
           d={drawn}

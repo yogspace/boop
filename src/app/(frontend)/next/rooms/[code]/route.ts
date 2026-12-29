@@ -26,9 +26,9 @@ export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ code: string }> };
 
 // Asking for codes, so nobody can try them all – per address. Playing – per
-// member, generous: a drawing is sent along as it grows.
+// member, generous: what is painted in the lobby goes out several times a second.
 const tooManyLooks = rateLimit({ limit: 60, windowMs: 60 * 1000 });
-const tooManyMoves = rateLimit({ limit: 240, windowMs: 60 * 1000 });
+const tooManyMoves = rateLimit({ limit: 600, windowMs: 60 * 1000 });
 // Pointers come all the time, about 14 a second.
 const tooManyPoints = rateLimit({ limit: 1000, windowMs: 60 * 1000 });
 

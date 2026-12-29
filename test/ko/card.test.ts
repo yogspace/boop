@@ -13,10 +13,12 @@ import {
   inkPath,
   offsets,
   packInk,
+  packPaint,
   penFor,
   readInk,
   seenInk,
   unpackInk,
+  unpackPaint,
 } from "@/features/ko/ink";
 
 const SEEDS = [0, 1, 42, 1234567, 2 ** 31 - 1];
@@ -84,6 +86,18 @@ describe("ink", () => {
     const ink = new Set([5, 1, 2, 3, 9]);
     expect(packInk(ink)).toEqual([1, 3, 5, 1, 9, 1]);
     expect(unpackInk(packInk(ink))).toEqual(ink);
+  });
+
+  it("of several colors is packed into runs of one, and back", () => {
+    const paint = new Map([
+      [7, 2],
+      [3, 0],
+      [4, 0],
+      [5, 1],
+      [0, 0],
+    ]);
+    expect(packPaint(paint)).toEqual([0, 1, 0, 3, 2, 0, 5, 1, 1, 7, 1, 2]);
+    expect(unpackPaint(packPaint(paint))).toEqual(paint);
   });
 
   it("is refused when it is none", () => {

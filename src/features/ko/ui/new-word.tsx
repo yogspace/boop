@@ -68,7 +68,7 @@ const Ball = ({ best, won }: { best?: Suggestion; won: boolean }) => (
           <path
             className="boil"
             d="M56 104C60 74 92 58 112 74C130 90 112 116 94 106C78 94 100 62 146 78M70 128C96 138 126 132 144 108"
-            stroke="#a3a39e"
+            stroke="var(--color-dots)"
             strokeDasharray="0 9"
           />
         )}

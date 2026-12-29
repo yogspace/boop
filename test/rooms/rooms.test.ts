@@ -39,6 +39,7 @@ const counting: Game<{ n: number }> = {
   },
   act: async (state, action, { members }) => {
     known = members.map(({ name }) => name);
+    if (action.type === "wave") return { pass: "hello" };
     if (action.type !== "up") throw new RoomError("unknown");
     const { n } = state;
     await Promise.resolve();
@@ -133,6 +134,16 @@ describe("a room", () => {
     await expect(play(room, seats[0], { type: "?" })).rejects.toThrow();
     await play(room, seats[0], { type: "up" });
     expect(viewOf(room, seats[0].id).state).toBe(4);
+  });
+
+  it("passes on what is small to everyone, without a new view", async () => {
+    const { room, seats } = open("Anna", "Ben");
+    const sends = seats.map((seat) => watch(room, seat).send);
+    for (const send of sends) send.mockClear();
+    await play(room, seats[0], { type: "wave" });
+    for (const send of sends) {
+      expect(send.mock.calls).toEqual([["pass", "hello"]]);
+    }
   });
 
   it("lets people change their looks – no color twice, not while it is on", async () => {

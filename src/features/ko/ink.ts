@@ -54,6 +54,29 @@ export const readInk = (value: unknown): number[] | null => {
   return value as number[];
 };
 
+/** What all paint together on one card: each piece's color. */
+export type Paint = ReadonlyMap<number, number>;
+
+/** For sending: runs of pieces in one color, as first, count, color … */
+export const packPaint = (paint: Paint): number[] => {
+  const runs: number[] = [];
+  let last = -2;
+  for (const [piece, color] of [...paint].sort(([a], [b]) => a - b)) {
+    if (piece === last + 1 && runs.at(-1) === color) runs[runs.length - 2]++;
+    else runs.push(piece, 1, color);
+    last = piece;
+  }
+  return runs;
+};
+
+export const unpackPaint = (runs: readonly number[]): Map<number, number> => {
+  const paint = new Map<number, number>();
+  for (let i = 0; i + 2 < runs.length; i += 3) {
+    for (let j = 0; j < runs[i + 1]; j++) paint.set(runs[i] + j, runs[i + 2]);
+  }
+  return paint;
+};
+
 const at = (line: number[], i: number) => `${line[i * 2]} ${line[i * 2 + 1]}`;
 
 /** Each line's dots as a path of points (round line ends). */

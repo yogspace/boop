@@ -21,6 +21,13 @@ export type Turn = Table & {
   host: boolean;
 };
 
+/**
+ * What a move means for the others: they get their view anew – unless it is
+ * “quiet”, nobody needs to hear of it, or only `pass` goes to everyone as it
+ * is: something small that happens many times a second.
+ */
+export type Told = "quiet" | { pass: unknown } | undefined;
+
 export type Game<State = unknown> = {
   slug: GameSlug;
   maxMembers: number;
@@ -28,14 +35,13 @@ export type Game<State = unknown> = {
   /**
    * Someone did something – `action` comes from a browser, unchecked.
    * Changes the state in place or throws a `RoomError`. One at a time per
-   * room, also while it waits for something. “quiet”: nobody else needs to
-   * hear of it.
+   * room, also while it waits for something.
    */
   act: (
     state: State,
     action: Record<string, unknown>,
     turn: Turn
-  ) => Promise<"quiet" | undefined> | "quiet" | undefined;
+  ) => Promise<Told> | Told;
   /** What `me` gets to see. Never more: it is sent to their browser. */
   view: (state: State, me: string, table: Table) => unknown;
   /**
