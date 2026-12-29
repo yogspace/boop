@@ -104,21 +104,22 @@ const Members = <State,>({
         {view.members.map((member) => (
           <m.li
             animate={{ opacity: member.online ? 1 : 0.45, scale: 1 }}
+            // In their color, with a dashed line until they are in.
             className={cn(
-              "flex items-center gap-1.5 rounded-full py-1 pr-3 pl-1.5 font-bold text-sm transition-[background-color] duration-300",
-              !isIn(member) &&
-                "scribble scribble-sm scribble-thin scribble-dashed scribble-clear"
+              "scribble scribble-sm scribble-thin flex items-center gap-1.5 rounded-full py-1 pr-3 pl-1.5 font-bold text-sm",
+              !isIn(member) && "scribble-dashed scribble-clear"
             )}
             exit={{ opacity: 0, scale: 0.4 }}
             initial={{ opacity: 0, scale: 0.4 }}
             key={member.id}
             layout
             style={
-              isIn(member)
-                ? {
-                    background: `color-mix(in srgb, ${markerOf(member.color)} 13%, white)`,
-                  }
-                : ({ "--color-ink": markerOf(member.color) } as CSSProperties)
+              {
+                "--color-ink": markerOf(member.color),
+                ...(isIn(member) && {
+                  "--scribble-fill": `color-mix(in srgb, ${markerOf(member.color)} 13%, white)`,
+                }),
+              } as CSSProperties
             }
             title={member.online ? undefined : t.away}
             transition={SPRING.bouncy}

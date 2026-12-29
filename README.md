@@ -1,6 +1,6 @@
 # Boop
 
-Small online games for a group of friends. No accounts: one person opens a team, the others join with its code. Everything looks as if drawn with a marker. Colors have a meaning: each player has their own, yellow is what the host sets, green goes on or is right, red leaves or is wrong (`src/styles.css`). Each game has a color scheme for its page, too (`LOOKS` in `src/features/games/list.ts`). For Kritzel-Omen it is blue.
+Small online games for a group of friends. No accounts: one person opens a team, the others join with its code. Everything looks as if drawn with a marker. Colors have a meaning: each player has their own, green goes on or is right, red leaves or is wrong (`src/styles.css`). Each game has a color scheme for its page, too (`LOOKS` in `src/features/games/list.ts`). For Kritzel-Omen it is blue, and what the host sets is in a stronger blue.
 
 Live: [boop.mxwr.de](https://boop.mxwr.de)
 

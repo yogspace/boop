@@ -74,7 +74,7 @@ export const Clock = ({ view }: Pick<ScreenProps, "view">) => {
       className={cn(
         "scribble scribble-sm flex animate-pop-in items-center justify-center rounded-full font-black tabular-nums transition-colors duration-300",
         ready ? "h-14 w-14 text-3xl" : "px-3.5 py-1 text-lg",
-        ready ? "scribble-sun" : soon ? "scribble-danger" : "scribble-thin"
+        ready ? "scribble-host" : soon ? "scribble-danger" : "scribble-thin"
       )}
       role="timer"
     >
@@ -250,7 +250,7 @@ export const Docked = ({
         {lobby ? (
           <Bar key="lobby">
             <div
-              className={cn(BOX, "scribble-sun flex-col gap-2 max-sm:w-full")}
+              className={cn(BOX, "scribble-host flex-col gap-2 max-sm:w-full")}
               data-dock=""
             >
               <GameSetup {...props} />

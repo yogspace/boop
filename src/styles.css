@@ -20,7 +20,9 @@
  * Color always means something:
  * - a player's marker (features/rooms/colors.ts) is that player: their face,
  *   pointer and drawing, their turn, their part of a page (`scribble-tone`);
- * - yellow (`scribble-sun`) is what the host sets for everyone;
+ * - the host's (`scribble-host`) is the way in and what is set for everyone:
+ *   yellow, or on a game's page a stronger shade of its own;
+ * - yellow (`scribble-sun`) marks what was missed, and what won;
  * - green (`scribble-go`) goes on, and is right;
  * - red (`scribble-danger`) goes away, and is wrong.
  * Paper, ink and pencil are a game's own on its page (`data-scheme`, below).
@@ -48,8 +50,10 @@
   --color-danger-deep: #8c1414;
   /* On with it, or right. White on it 4.9:1. */
   --color-go: #12813f;
-  /* A yellow highlighter, for what the host sets. */
+  /* A yellow highlighter. */
   --color-sun: #fff0bf;
+  /* What the host sets, and the way into a team. */
+  --color-host: #fff0bf;
 
   --font-sans: "Satoshi", ui-rounded, system-ui, sans-serif;
 
@@ -189,11 +193,18 @@
   --color-line: #b7c7ec;
   --color-dots: #8fa3cf;
   --color-soft: #eef3ff;
+  --color-host: #a9c5ff;
 }
 
 @layer base {
   /* A highlighted box colors itself, not the boxes in it. */
-  :where(.scribble-sun, .scribble-tone, .scribble-right, .scribble-wrong) > * {
+  :where(
+    .scribble-host,
+    .scribble-sun,
+    .scribble-tone,
+    .scribble-right,
+    .scribble-wrong
+  ) > * {
     --scribble-fill: initial;
     --scribble-wash: initial;
   }
@@ -440,6 +451,15 @@
 @utility scribble-sun {
   --scribble-fill: var(--color-sun);
   --color-muted: #5c5c5c;
+
+  &::before {
+    display: block;
+  }
+}
+
+@utility scribble-host {
+  --scribble-fill: var(--color-host);
+  --color-muted: color-mix(in srgb, var(--color-ink) 72%, var(--color-host));
 
   &::before {
     display: block;

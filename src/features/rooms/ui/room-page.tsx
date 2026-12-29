@@ -73,7 +73,7 @@ const Choose = <State,>({
   };
 
   return (
-    <Card className="scribble-sun mx-auto flex max-w-md flex-col gap-5">
+    <Card className="scribble-host mx-auto flex max-w-md flex-col gap-5">
       <CodeForm
         label={t.join}
         locale={locale}
@@ -150,7 +150,7 @@ const Door = <State,>({
         ref={box}
         role="dialog"
       >
-        <Card className="scribble-sun">
+        <Card className="scribble-host">
           <h2 className="mb-5 text-2xl" id={title}>
             {t.doorTitle(room.code)}
           </h2>
